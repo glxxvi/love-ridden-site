@@ -40,7 +40,7 @@ function resolveRef(ref, roster) {
     if (num != null) {
       const p = roster.find(r => r._side === 'OPP' && Number(r.wornNumber) === num);
       const name = ref.name || (p ? p.displayName : '');
-      return { key: `OPP:#${num}`, team: 'OPP', num, name, id: null };
+      return { key: `OPP:#${num}`, team: 'OPP', num, name: name || `#${num}`, id: null };
     }
     if (ref.name) return { key: `OPP:${ref.name}`, team: 'OPP', num: null, name: ref.name, id: null };
     return null;
@@ -181,6 +181,11 @@ function applyPlay(ev, st, book, roster) {
   else if (kind === 'pass') creditPass(book, f);
   else if (kind === 'sack') creditSack(book, f);
   else if (kind === 'tackle') creditTackle(book, f);
+  else if (kind === 'spike') {
+    book.team(off, 'plays');
+    book.team(off, 'pass.att');
+    if (f.passer) book.add(f.passer, 'pass.att');
+  }
   if (f.fumble) creditFumble(book, f);
 
       // Advance state
@@ -215,19 +220,24 @@ function applyScore(ev, st, book, roster) {
     interceptor: resolveRef(ev.interceptor, roster),
     kicker: resolveRef(ev.kicker, roster),
     distance: ev.distance || 0,
+    forcedBy: resolveRef(ev.forcedBy, roster),
+    causedBy: resolveRef(ev.causedBy, roster),
   };
 
   let add = 0;
   if (type.startsWith('td')) { add = 6; book.team(team, 'td'); }
   else if (type === 'fg') { add = 3; book.team(team, 'fg'); }
   else if (type === 'safety') { add = 2; book.team(F.other(team), 'safety'); book.team(team, 'safety', 1); }
+  if (type === 'safety' && f.causedBy) book.add(f.causedBy, 'def.tkl');
   st.score[team] = (st.score[team] || 0) + add;
 
   // individual TD credit
   if (type === 'td_rush' && f.carrier) { book.add(f.carrier, 'rush.att'); book.add(f.carrier, 'rush.yds', f.yards); book.add(f.carrier, 'pts', 6); }
   if (type === 'td_pass' && f.passer) { book.add(f.passer, 'pass.att'); book.add(f.passer, 'pass.cmp'); book.add(f.passer, 'pass.yds', f.yards); book.add(f.passer, 'pass.td'); if (f.receiver) { book.add(f.receiver, 'rec.rec'); book.add(f.receiver, 'rec.yds', f.yards); book.add(f.receiver, 'rec.td'); book.add(f.receiver, 'pts', 6); } }
   if (type === 'td_int_return' && f.returner) { book.add(f.returner, 'def.inttd'); book.add(f.returner, 'pts', 6); }
-  if (type === 'td_fumble_return' && f.returner) { book.add(f.returner, 'def.frtd'); book.add(f.returner, 'pts', 6); }
+  if (type === 'td_fumble_return') {
+    if (f.returner) { book.add(f.returner, 'def.frtd'); book.add(f.returner, 'pts', 6); }
+    if (f.forcedBy) book.add(f.forcedBy, 'def.ff'); }
   if (type === 'td_kick_return' && f.returner) { book.add(f.returner, 'kr.td'); book.add(f.returner, 'pts', 6); }
   if (type === 'td_punt_return' && f.returner) { book.add(f.returner, 'pr.td'); book.add(f.returner, 'pts', 6); }
   if (type === 'fg' && f.kicker) { book.add(f.kicker, 'kick.fga'); book.add(f.kicker, 'kick.fgm'); book.add(f.kicker, 'pts', 3); book.max(f.kicker, 'kick.fglong', f.distance); }
@@ -297,6 +307,9 @@ function applyPossession(ev, st, book, roster) {
     book.add(f.kicker, 'punt.att'); book.add(f.kicker, 'punt.yds', grossYds); book.max(f.kicker, 'punt.long', grossYds);
     book.team(off, 'punt.att'); book.team(off, 'punt.yds', grossYds);
     if (f.returner) { book.add(f.returner, 'pr.att'); }
+    const receivingTeam = F.other(off);
+    if (F.yardsFromOwnGoal(receivingTeam, to) <= 20) book.add(f.kicker, 'punt.in20');
+    if (f.returnYards) book.add(f.returner || {key:'?',team:'?',num:null,name:''}, 'pr.yds', f.returnYards);
   }
   if (reason === 'interception') {
   const off = st.offense;

@@ -257,13 +257,18 @@
     <div class="pad-display empty" id="pad-display">—</div>
 
     <div class="pad" id="pad-number" style="display:none">
-      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
-      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
-      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
-      <button data-key="back" class="action">←</button>
-      <button data-key="0">0</button>
-      <button data-key="skip" class="action">Skip</button>
-    </div>
+  <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+  <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+  <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+  <button data-key="back" class="action">←</button>
+  <button data-key="0">0</button>
+  <button data-key="ok" class="confirm">✓</button>
+</div>
+
+<div id="pad-extra" style="display:flex;gap:8px;margin-top:8px;justify-content:center">
+  <button id="pad-skip-btn" type="button" style="display:none;padding:6px 16px;background:transparent;border:1px solid var(--border);border-radius:999px;color:var(--text-dim);font-family:inherit;font-size:12px;cursor:pointer">Skip</button>
+  <button id="pad-fumble-btn" type="button" style="display:none;padding:6px 16px;background:transparent;border:1px solid var(--danger);border-radius:999px;color:var(--danger);font-family:inherit;font-size:12px;cursor:pointer">Fumble</button>
+</div>
 
     <div id="pad-yard" style="display:none;flex-direction:column;gap:10px;align-items:center;width:100%">
       <div class="side-toggle" id="side-toggle">
@@ -272,7 +277,6 @@
 </div>
       <div class="yard-row">
   <input id="yard-input" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Yard (0-50)" maxlength="2">
-  <button id="yard-fumble" style="display:none;width:auto;padding:0 14px;background:var(--bg-3);color:var(--text);border:1px solid var(--border)">Fumble</button>
   <button id="yard-submit">✓</button>
 </div>
     </div>

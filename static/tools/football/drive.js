@@ -98,16 +98,10 @@ if (!game.initialPossession) {
   });
 }
 
-// ---------- Current-offense helpers ----------
-function currentOff() {
-  return replay(setup, events).st.offense || 'US';
-}
-function offRef(num) {
-  return currentOff() === 'US' ? us(num) : opp(num);
-}
-function defRef(num) {
-  return currentOff() === 'US' ? opp(num) : us(num);
-}
+// ---------- Offense helpers ----------
+function currentOff() { return replay(setup, events).st.offense || 'US'; }
+function offRef(num) { return currentOff() === 'US' ? us(num) : opp(num); }
+function defRef(num) { return currentOff() === 'US' ? opp(num) : us(num); }
 
 // ---------- DOM ----------
 const $ = id => document.getElementById(id);
@@ -122,13 +116,13 @@ const undoBtn = $('btn-undo'), historyBtn = $('btn-history');
 const playTypeChips = document.querySelectorAll('.chip');
 const logDialog = $('log-dialog'), logList = $('log-list'), logClose = $('log-close');
 const toast = $('toast');
-
 const ovScore = $('ov-score'), ovPoss = $('ov-possession'), ovTry = $('ov-try');
 
 // ---------- State ----------
 let mode = 'idle';
 let activeKind = null;
 let numBuffer = '';
+let numBufferDirty = false;
 let sideChoice = 'own';
 let currentPosTeam = 'US';
 let flow = null;
@@ -215,7 +209,11 @@ function renderLog(g) {
 }
 function maybeAutoOpen(g) {
   if (g.st.awaitingTry && pendingOverlay !== 'try') { openTryOverlay(g.st.awaitingTry.team); return; }
-  if (g.st.awaitingPossession && pendingOverlay !== 'possession') { openPossessionOverlay(g.st.awaitingPossession.reason); return; }
+  if (g.st.awaitingPossession && pendingOverlay !== 'possession') {
+    const reason = g.st.awaitingPossession.reason;
+    openPossessionOverlay(reason, { inheritSpot: g.st.pos });
+    return;
+  }
 }
 
 // ---------- Flows ----------
@@ -239,59 +237,56 @@ function makeFlow(kind) {
             offense: otherTeam(currentOff()),
             fumbledBy: data.carrier || null,
           });
-        } else {
-          render(); showToast('Run logged');
-        }
+        } else { render(); showToast('Run logged'); }
       },
     };
 
     case 'pass': return {
-      steps: [
-        { key: 'passer',   prompt: 'Passer #', type: 'number', defaultRef: STARTING_QB },
-        { key: 'receiver', prompt: 'Receiver #', type: 'number' },
-        { key: 'completion', prompt: 'Result', type: 'choice',
-          options: [
-            { label: 'Complete', value: 'complete' },
-            { label: 'Incomplete', value: 'incomplete' },
-            { label: 'Intercepted', value: 'int' },
-          ] },
-        { key: 'spot',        prompt: 'Ball ended on',     type: 'yard',   posTeam: 'off', when: d => d.completion === 'complete' },
-        { key: 'interceptor', prompt: 'Intercepted by #',  type: 'number', when: d => d.completion === 'int' },
-        { key: 'returnSpot',  prompt: 'Returned to',       type: 'yard',   posTeam: 'def', when: d => d.completion === 'int' },
-      ],
-      allowFumble: d => d.completion === 'complete',
-      onSubmit(data, extra) {
-        if (data.completion === 'int') {
-          pushEvent({
-            type: 'possession', reason: 'interception',
-            offense: otherTeam(currentOff()),
-            spot: data.returnSpot,
-            passer: data.passer ? offRef(data.passer) : null,
-            receiver: data.receiver ? offRef(data.receiver) : null,
-            interceptor: data.interceptor ? defRef(data.interceptor) : null,
-          });
-          persist(); render(); showToast('Interception logged');
-          return;
-        }
-        pushEvent({
-          type: 'play', kind: 'pass',
-          passer: data.passer ? offRef(data.passer) : null,
-          receiver: data.receiver ? offRef(data.receiver) : null,
-          completed: data.completion === 'complete',
-          spot: data.spot,
-        });
-        persist();
-        if (extra === 'fumble' && data.completion === 'complete') {
-          openPossessionOverlay('fumble', {
-            offense: otherTeam(currentOff()),
-            fumbledBy: data.receiver || null,
-          });
-        } else {
-          render();
-          showToast(data.completion === 'complete' ? 'Pass complete' : 'Incomplete logged');
-        }
-      },
-    };
+  steps: [
+    { key: 'passer',   prompt: 'Passer #', type: 'number', defaultRef: STARTING_QB },
+    { key: 'completion', prompt: 'Result', type: 'choice',
+      options: [
+        { label: 'Complete', value: 'complete' },
+        { label: 'Incomplete', value: 'incomplete' },
+        { label: 'Intercepted', value: 'int' },
+      ] },
+    { key: 'receiver',    prompt: 'Receiver #',    type: 'number', when: d => d.completion === 'complete' },
+    { key: 'spot',        prompt: 'Ball ended on', type: 'yard',   posTeam: 'off', when: d => d.completion === 'complete' },
+    { key: 'interceptor', prompt: 'Intercepted by #', type: 'number', when: d => d.completion === 'int' },
+    { key: 'returnSpot',  prompt: 'Returned to',   type: 'yard',   posTeam: 'def', when: d => d.completion === 'int' },
+  ],
+  allowFumble: d => d.completion === 'complete',
+  onSubmit(data, extra) {
+    if (data.completion === 'int') {
+      pushEvent({
+        type: 'possession', reason: 'interception',
+        offense: otherTeam(currentOff()),
+        spot: data.returnSpot,
+        passer: data.passer ? offRef(data.passer) : null,
+        interceptor: data.interceptor ? defRef(data.interceptor) : null,
+      });
+      persist(); render(); showToast('Interception logged');
+      return;
+    }
+    pushEvent({
+      type: 'play', kind: 'pass',
+      passer: data.passer ? offRef(data.passer) : null,
+      receiver: data.receiver ? offRef(data.receiver) : null,
+      completed: data.completion === 'complete',
+      spot: data.spot,
+    });
+    persist();
+    if (extra === 'fumble' && data.completion === 'complete') {
+      openPossessionOverlay('fumble', {
+        offense: otherTeam(currentOff()),
+        fumbledBy: data.receiver || null,
+      });
+    } else {
+      render();
+      showToast(data.completion === 'complete' ? 'Pass complete' : 'Incomplete logged');
+    }
+  },
+};
 
     case 'sack': return {
       steps: [
@@ -316,24 +311,37 @@ function makeFlow(kind) {
             offense: otherTeam(currentOff()),
             fumbledBy: data.passer || null,
           });
-        } else {
-          render(); showToast('Sack logged');
-        }
+        } else { render(); showToast('Sack logged'); }
       },
     };
 
     case 'kneel': return {
-      steps: [{ key: 'spot', prompt: 'Kneel end spot', type: 'yard', posTeam: 'off' }],
+      steps: [
+        { key: 'passer', prompt: 'QB #', type: 'number', defaultRef: STARTING_QB },
+        { key: 'spot',   prompt: 'Kneel end spot', type: 'yard', posTeam: 'off' },
+      ],
       onSubmit(data) {
-        pushEvent({ type: 'play', kind: 'kneel', spot: data.spot });
+        const g = replay(setup, events);
+        pushEvent({
+          type: 'play', kind: 'kneel',
+          passer: data.passer ? offRef(data.passer) : null,
+          spot: data.spot ?? g.st.pos,
+        });
         persist(); render(); showToast('Kneel logged');
       },
     };
 
     case 'spike': return {
-      steps: [{ key: 'spot', prompt: 'Spike end spot', type: 'yard', posTeam: 'off' }],
+      steps: [
+        { key: 'passer', prompt: 'QB #', type: 'number', defaultRef: STARTING_QB },
+      ],
       onSubmit(data) {
-        pushEvent({ type: 'play', kind: 'spike', spot: data.spot });
+        const g = replay(setup, events);
+        pushEvent({
+          type: 'play', kind: 'spike',
+          passer: data.passer ? offRef(data.passer) : null,
+          spot: g.st.pos,
+        });
         persist(); render(); showToast('Spike logged');
       },
     };
@@ -341,7 +349,7 @@ function makeFlow(kind) {
   return null;
 }
 
-// ---------- Chip handlers ----------
+// ---------- Chips ----------
 playTypeChips.forEach(chip => {
   chip.addEventListener('click', () => {
     const kind = chip.dataset.kind;
@@ -368,17 +376,22 @@ function stepEnter() {
   numBuffer = '';
 
   if (step.type === 'number') {
-    mode = 'number';
-    const def = step.defaultRef && step.defaultRef.num ? ` (${step.defaultRef.num})` : '';
-    padHeader.textContent = step.prompt + def;
-  } else if (step.type === 'yard') {
+  mode = 'number';
+  numBuffer = step.defaultRef && step.defaultRef.num ? String(step.defaultRef.num) : '';
+  numBufferDirty = false;
+  padHeader.textContent = step.prompt;
+}
+    else if (step.type === 'yard') {
     mode = 'yard';
     padHeader.textContent = step.prompt;
     const g = replay(setup, events);
     currentPosTeam = step.posTeam === 'def' ? otherTeam(g.st.offense) : g.st.offense;
-    sideChoice = 'own';
+    const prevSpot = g.st.pos;
+    const { side } = F.yardLine(prevSpot);
+    sideChoice = (!side || side === currentPosTeam) ? 'own' : 'opp';
     yardInput.value = '';
-  } else if (step.type === 'choice') {
+  }
+   else if (step.type === 'choice') {
     mode = 'choice';
     padHeader.textContent = step.prompt;
   }
@@ -390,18 +403,22 @@ function renderPad() {
   padYard.style.display = mode === 'yard' ? 'flex' : 'none';
   $('pad-choice').style.display = mode === 'choice' ? 'flex' : 'none';
 
+  const skipBtn = $('pad-skip-btn');
+  const fumbleBtn = $('pad-fumble-btn');
+
   if (mode === 'number') {
     padDisplay.textContent = numBuffer || '—';
     padDisplay.classList.toggle('empty', !numBuffer);
+    const step = flow.steps[flow.idx];
+    skipBtn.style.display = (step.defaultRef || step.optional) ? 'block' : 'none';
+    fumbleBtn.style.display = 'none';
   } else if (mode === 'yard') {
     padDisplay.textContent = sideChoice === 'own' ? 'Own' : 'Opp';
     padDisplay.classList.remove('empty');
     sideToggle.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.side === sideChoice));
-    const fumbleBtn = $('yard-fumble');
-    if (fumbleBtn) {
-      const allowed = typeof flow.allowFumble === 'function' ? flow.allowFumble(flow.data) : !!flow.allowFumble;
-      fumbleBtn.style.display = allowed ? 'block' : 'none';
-    }
+    skipBtn.style.display = 'none';
+    const allowed = typeof flow.allowFumble === 'function' ? flow.allowFumble(flow.data) : !!flow.allowFumble;
+    fumbleBtn.style.display = allowed ? 'block' : 'none';
     setTimeout(() => yardInput.focus(), 20);
   } else if (mode === 'choice') {
     padDisplay.textContent = '—';
@@ -422,9 +439,13 @@ function renderPad() {
         wrap.appendChild(b);
       });
     }
+    skipBtn.style.display = 'none';
+    fumbleBtn.style.display = 'none';
   } else {
     padDisplay.textContent = '—';
     padDisplay.classList.add('empty');
+    skipBtn.style.display = 'none';
+    fumbleBtn.style.display = 'none';
   }
 }
 
@@ -434,24 +455,40 @@ padNumber.addEventListener('click', e => {
   if (!btn) return;
   const key = btn.dataset.key;
   const step = flow.steps[flow.idx];
-  if (key === 'back') numBuffer = numBuffer.slice(0, -1);
-  else if (key === 'skip') {
-    if (step.defaultRef) { flow.data[step.key] = step.defaultRef.num; flow.idx++; stepEnter(); }
-    else if (step.optional) { flow.data[step.key] = null; flow.idx++; stepEnter(); }
-    return;
+  if (key === 'back') {
+    if (!numBufferDirty) { numBuffer = ''; numBufferDirty = true; }
+    else numBuffer = numBuffer.slice(0, -1);
   } else if (key === 'ok') {
-    if (!numBuffer) return;
-    flow.data[step.key] = Number(numBuffer);
+    const val = numBuffer || (step.defaultRef ? String(step.defaultRef.num) : null);
+    if (val == null) return;
+    flow.data[step.key] = Number(val);
     flow.idx++;
     stepEnter();
     return;
   } else if (/^\d$/.test(key)) {
+    if (!numBufferDirty) { numBuffer = ''; numBufferDirty = true; }
     if (numBuffer.length < 2) numBuffer += key;
   }
   renderPad();
 });
 
-// ---------- Yard entry ----------
+$('pad-skip-btn').addEventListener('click', () => {
+  if (!flow) return;
+  const step = flow.steps[flow.idx];
+  if (step.defaultRef) {
+    flow.data[step.key] = Number(numBuffer) || step.defaultRef.num;
+    flow.idx++;
+    stepEnter();
+  } else if (step.optional) {
+    flow.data[step.key] = null;
+    flow.idx++;
+    stepEnter();
+  }
+});
+
+$('pad-fumble-btn').addEventListener('click', () => submitYard('fumble'));
+
+// ---------- Yard ----------
 sideToggle.addEventListener('click', e => {
   const btn = e.target.closest('button');
   if (!btn) return;
@@ -460,7 +497,6 @@ sideToggle.addEventListener('click', e => {
 });
 yardInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitYard(null); });
 $('yard-submit').addEventListener('click', () => submitYard(null));
-$('yard-fumble').addEventListener('click', () => submitYard('fumble'));
 
 function submitYard(extra) {
   const val = Number(yardInput.value);
@@ -501,8 +537,8 @@ $('fab-penalty').addEventListener('click', () => showToast('Penalty — next inc
 // SCORE OVERLAY
 // ============================================================
 const SCORE_TYPES = [
-  { id: 'td_rush',            label: 'TD — Rush' },
   { id: 'td_pass',            label: 'TD — Pass' },
+  { id: 'td_rush',            label: 'TD — Rush' },
   { id: 'td_int_return',      label: 'Pick Six' },
   { id: 'td_fumble_return',   label: 'Fumble Return TD' },
   { id: 'td_kick_return',     label: 'Kick Return TD' },
@@ -511,10 +547,16 @@ const SCORE_TYPES = [
   { id: 'safety',             label: 'Safety' },
 ];
 
-let scoreDraft = { team: 'US', type: 'td_rush', made: true };
+const OFFENSIVE_SCORES = ['td_pass', 'td_rush', 'fg'];
+
+let scoreDraft = { team: 'US', type: 'td_pass', made: true };
 
 function openScoreOverlay() {
   pendingOverlay = 'score';
+  const g = replay(setup, events);
+  scoreDraft.type = 'td_pass';
+  scoreDraft.team = g.st.offense;
+  scoreDraft.made = true;
   ovScore.classList.remove('hidden');
   renderScoreOverlay();
 }
@@ -522,21 +564,44 @@ function closeScoreOverlay() { pendingOverlay = null; ovScore.classList.add('hid
 
 function renderScoreOverlay() {
   const t = scoreDraft.type;
+    const g = replay(setup, events);
+  const offTeam = g.st.offense;
+
+  // Determine if team is locked based on score type
+  let forcedTeam = null;
+  if (['td_pass', 'td_rush', 'fg'].includes(t)) forcedTeam = offTeam;
+  else if (t === 'safety') forcedTeam = otherTeam(offTeam);
+  if (forcedTeam) scoreDraft.team = forcedTeam;
+  const locked = forcedTeam !== null;
+
   const needs = {
     passer: t === 'td_pass',
     receiver: t === 'td_pass',
     carrier: t === 'td_rush',
     returner: ['td_int_return','td_fumble_return','td_kick_return','td_punt_return'].includes(t),
+    forcedBy: t === 'td_fumble_return',
+    causedBy: t === 'safety',
     kicker: t === 'fg',
     distance: t === 'fg',
-    yards: ['td_rush','td_pass','td_int_return','td_fumble_return','td_kick_return','td_punt_return'].includes(t),
+    yards: ['td_pass','td_rush','td_int_return','td_fumble_return','td_kick_return','td_punt_return'].includes(t),
   };
+
+  // Auto-fill yards with yards-to-goal for offensive TDs
+  const ytg = F.yardsToGoal(offTeam, g.st.pos);
+  const prefillYards = (t === 'td_pass' || t === 'td_rush') ? ytg : '';
+
+  const teamA = escapeHtml(game.teams.US.short||'US');
+  const teamB = escapeHtml(game.teams.OPP.short||'OPP');
+  const lockUS = locked && offTeam !== 'US';
+  const lockOPP = locked && offTeam !== 'OPP';
+
   ovScore.querySelector('#ov-score-body').innerHTML = `
     <div class="ov-row"><label>Team</label>
       <div class="seg">
-        <button data-sfield="team" data-svalue="US"  class="${scoreDraft.team==='US'?'active':''}">${escapeHtml(game.teams.US.short||'US')}</button>
-        <button data-sfield="team" data-svalue="OPP" class="${scoreDraft.team==='OPP'?'active':''}">${escapeHtml(game.teams.OPP.short||'OPP')}</button>
+        <button data-sfield="team" data-svalue="US"  class="${scoreDraft.team==='US'?'active':''}" ${lockUS?'disabled style="opacity:0.35;cursor:not-allowed"':''}>${teamA}</button>
+        <button data-sfield="team" data-svalue="OPP" class="${scoreDraft.team==='OPP'?'active':''}" ${lockOPP?'disabled style="opacity:0.35;cursor:not-allowed"':''}>${teamB}</button>
       </div>
+      ${locked ? `<div style="font-size:11px;color:var(--text-dim);margin-top:4px">Offensive score — locked to ${escapeHtml(game.teams[offTeam].short||offTeam)}</div>` : ''}
     </div>
     <div class="ov-row"><label>Type</label>
       <select id="score-type">
@@ -547,20 +612,33 @@ function renderScoreOverlay() {
     ${needs.receiver ? `<div class="ov-row"><label>Receiver #</label><input id="s-receiver" inputmode="numeric"></div>` : ''}
     ${needs.carrier  ? `<div class="ov-row"><label>Carrier #</label><input id="s-carrier" inputmode="numeric"></div>` : ''}
     ${needs.returner ? `<div class="ov-row"><label>Returner #</label><input id="s-returner" inputmode="numeric"></div>` : ''}
+    ${needs.forcedBy ? `<div class="ov-row"><label>Forced by #</label><input id="s-forcedby" inputmode="numeric"></div>` : ''}
+    ${needs.causedBy ? `<div class="ov-row"><label>Caused by # (tackled in end zone)</label><input id="s-causedby" inputmode="numeric"></div>` : ''}
     ${needs.kicker   ? `<div class="ov-row"><label>Kicker #</label><input id="s-kicker" inputmode="numeric" placeholder="${STARTING_K?STARTING_K.num:''}"></div>` : ''}
-    ${needs.yards    ? `<div class="ov-row"><label>Yards</label><input id="s-yards" inputmode="numeric"></div>` : ''}
+    ${needs.yards    ? `<div class="ov-row"><label>Yards</label><input id="s-yards" inputmode="numeric" value="${prefillYards}"></div>` : ''}
     ${needs.distance ? `<div class="ov-row"><label>Distance</label><input id="s-distance" inputmode="numeric"></div>` : ''}
     ${t === 'fg'     ? `<div class="ov-row"><label>Result</label><div class="seg">
       <button data-sfield="made" data-svalue="true"  class="${scoreDraft.made?'active':''}">Made</button>
       <button data-sfield="made" data-svalue="false" class="${!scoreDraft.made?'active':''}">Missed</button>
     </div></div>` : ''}
+    ${t === 'safety' ? `<div style="font-size:12px;color:var(--danger);margin:12px 0;padding:10px;background:rgba(255,107,107,0.1);border-radius:6px;border:1px solid var(--danger)">
+      ⚠ Safety: <strong>${escapeHtml(game.teams[scoreDraft.team].short||scoreDraft.team)}</strong> receives 2 points (defense scores).
+    </div>` : ''}
   `;
   ovScore.querySelectorAll('[data-sfield]').forEach(b => {
     b.addEventListener('click', () => {
+      if (b.disabled) return;
       const f = b.dataset.sfield, v = b.dataset.svalue;
       if (f === 'made') scoreDraft.made = v === 'true';
       else scoreDraft[f] = v;
-      renderScoreOverlay();
+      // In-place toggle only for `made` — team/type rebuild is fine since they don't hold text
+      if (f === 'made') {
+        b.parentElement.querySelectorAll('button').forEach(x => {
+          x.classList.toggle('active', x.dataset.svalue === v);
+        });
+      } else {
+        renderScoreOverlay();
+      }
     });
   });
   ovScore.querySelector('#score-type').addEventListener('change', e => {
@@ -584,10 +662,15 @@ function submitScore() {
   } else if (['td_int_return','td_fumble_return','td_kick_return','td_punt_return'].includes(t)) {
     const r = grab('s-returner'); if (r) ev.returner = isUS ? us(r) : opp(r);
     ev.yards = grab('s-yards') || 0;
+    if (t === 'td_fumble_return') {
+      const fb = grab('s-forcedby'); if (fb) ev.forcedBy = isUS ? us(fb) : opp(fb);
+    }
   } else if (t === 'fg') {
     const k = grab('s-kicker'); if (k) ev.kicker = isUS ? us(k) : opp(k);
     ev.distance = grab('s-distance') || 0;
     if (!scoreDraft.made) ev.missed = true;
+  } else if (t === 'safety') {
+    const cb = grab('s-causedby'); if (cb) ev.causedBy = isUS ? us(cb) : opp(cb);
   }
 
   pushEvent(ev); persist(); closeScoreOverlay(); render(); showToast('Score logged');
@@ -608,22 +691,95 @@ const POSS_TYPES = [
   { id: 'downs',       label: 'Turnover on Downs' },
 ];
 
-let possDraft = { reason: 'kickoff', offense: 'US', touchback: false, fairCatch: false, prefillFumbledBy: null };
+let possDraft = {};
+
+function autoNewOffense(reason, currentOff) {
+  switch (reason) {
+    case 'kickoff': {
+      // If the most recent event was a score or try, the scoring team just kicked off
+      const last = events[events.length - 1];
+      if (last && (last.type === 'score' || last.type === 'try')) {
+        return otherTeam(last.team);
+      }
+      return otherTeam(currentOff);
+    }
+    case 'punt':
+    case 'interception':
+    case 'fumble':
+    case 'blocked_punt':
+    case 'blocked_fg':
+    case 'downs':
+      return otherTeam(currentOff);
+    default:
+      return currentOff;
+  }
+}
 
 function openPossessionOverlay(reason, preset = {}) {
   pendingOverlay = 'possession';
-  possDraft.reason = reason || 'kickoff';
-  possDraft.offense = preset.offense || 'US';
-  possDraft.touchback = false;
-  possDraft.fairCatch = false;
-  possDraft.prefillFumbledBy = preset.fumbledBy || null;
+  const g = replay(setup, events);
+  const curOff = g.st.offense;
+  const newReason = reason || 'kickoff';
+  possDraft = {
+    reason: newReason,
+    offense: preset.offense || autoNewOffense(newReason, curOff),
+    touchback: false,
+    fairCatch: false,
+    prefillFumbledBy: preset.fumbledBy || null,
+    prefillPasser: preset.passer || null,
+    prefillReceiver: preset.receiver || null,
+    inheritSpot: preset.inheritSpot ?? null,
+    kickSpotOwn: 40,       // default: kicking team's own 40 for kickoffs
+    catchSpot: '',
+    returnEnd: '',
+    // cached input values across re-renders
+    v_kicker: '', v_returner: '', v_passer: '', v_intended: '', v_interceptor: '',
+    v_recov: '', v_fum: '', v_force: '', v_block: '', v_spot: '', v_catch: '',
+    v_override: '', v_returnEnd: '',
+  };
+  // Pre-fill inherit spot (turnover on downs)
+  if (possDraft.inheritSpot != null) {
+    const { side, yd } = F.yardLine(possDraft.inheritSpot);
+    if (side) {
+      possDraft.sideChoice = side === possDraft.offense ? 'own' : 'opp';
+      possDraft.v_spot = String(yd);
+    } else {
+      possDraft.sideChoice = 'own';
+      possDraft.v_spot = '50';
+    }
+  } else {
+    possDraft.sideChoice = 'own';
+  }
+  if (newReason === 'interception') possDraft.v_passer = String(preset.passer || (STARTING_QB ? STARTING_QB.num : '')) || '';
+  if (newReason === 'fumble') possDraft.v_fum = String(preset.fumbledBy || '') || '';
+
   ovPoss.classList.remove('hidden');
   renderPossOverlay();
 }
 function closePossOverlay() { pendingOverlay = null; ovPoss.classList.add('hidden'); }
 
+function savePossInputs() {
+  const grab = id => ovPoss.querySelector('#'+id)?.value ?? '';
+  possDraft.v_kicker = grab('p-kicker');
+  possDraft.v_returner = grab('p-returner');
+  possDraft.v_passer = grab('p-passer');
+  possDraft.v_intended = grab('p-intended');
+  possDraft.v_interceptor = grab('p-interceptor');
+  possDraft.v_recov = grab('p-recov');
+  possDraft.v_fum = grab('p-fum');
+  possDraft.v_force = grab('p-force');
+  possDraft.v_block = grab('p-block');
+  possDraft.v_spot = grab('p-spot');
+  possDraft.v_catch = grab('p-catch');
+  possDraft.v_returnEnd = grab('p-return-end');
+  possDraft.v_override = grab('p-override');
+}
+
 function renderPossOverlay() {
   const r = possDraft.reason;
+  const g = replay(setup, events);
+  const kickingTeam = otherTeam(possDraft.offense);
+
   ovPoss.querySelector('#ov-poss-body').innerHTML = `
     <div class="ov-row"><label>Reason</label>
       <select id="poss-reason">
@@ -636,81 +792,177 @@ function renderPossOverlay() {
         <button data-pfield="offense" data-pvalue="OPP" class="${possDraft.offense==='OPP'?'active':''}">${escapeHtml(game.teams.OPP.short||'OPP')}</button>
       </div>
     </div>
-    ${r==='kickoff'||r==='punt'||r==='blocked_punt' ? `<div class="ov-row"><label>Kicker #</label><input id="p-kicker" inputmode="numeric"></div>` : ''}
-    ${r==='kickoff'||r==='punt' ? `<div class="ov-row"><label>Returner #</label><input id="p-returner" inputmode="numeric"></div>` : ''}
-    ${r==='interception' ? `<div class="ov-row"><label>Passer #</label><input id="p-passer" inputmode="numeric" placeholder="${STARTING_QB?STARTING_QB.num:''}"></div>` : ''}
-    ${r==='interception' ? `<div class="ov-row"><label>Intended Receiver #</label><input id="p-intended" inputmode="numeric"></div>` : ''}
-    ${r==='interception' ? `<div class="ov-row"><label>Interceptor #</label><input id="p-interceptor" inputmode="numeric"></div>` : ''}
-    ${r==='fumble'||r==='blocked_punt'||r==='blocked_fg' ? `<div class="ov-row"><label>Recovered by #</label><input id="p-recov" inputmode="numeric"></div>` : ''}
-    ${r==='fumble' ? `<div class="ov-row"><label>Fumbled by #</label><input id="p-fum" inputmode="numeric" value="${possDraft.prefillFumbledBy ?? ''}"></div>` : ''}
-    ${r==='fumble' ? `<div class="ov-row"><label>Forced by #</label><input id="p-force" inputmode="numeric"></div>` : ''}
-    ${r==='blocked_punt'||r==='blocked_fg' ? `<div class="ov-row"><label>Blocked by #</label><input id="p-block" inputmode="numeric"></div>` : ''}
-    ${r==='punt'||r==='kickoff' ? `<div class="ov-row"><label>Distance</label><input id="p-dist" inputmode="numeric"></div>` : ''}
-    ${r==='kickoff'||r==='punt' ? `<div class="ov-row"><label>Touchback</label><div class="seg">
-      <button data-pfield="touchback" data-pvalue="false" class="${!possDraft.touchback?'active':''}">No</button>
-      <button data-pfield="touchback" data-pvalue="true"  class="${possDraft.touchback?'active':''}">Yes</button>
-    </div></div>` : ''}
-    ${r==='kickoff'||r==='punt' ? `<div class="ov-row"><label>Fair Catch</label><div class="seg">
-      <button data-pfield="fairCatch" data-pvalue="false" class="${!possDraft.fairCatch?'active':''}">No</button>
-      <button data-pfield="fairCatch" data-pvalue="true"  class="${possDraft.fairCatch?'active':''}">Yes</button>
-    </div></div>` : ''}
-    <div class="ov-row"><label>New Spot</label>
-      <div style="display:flex;gap:6px">
-        <button class="side-btn active" data-pside="own">Own</button>
-        <button class="side-btn" data-pside="opp">Opp</button>
-        <input id="p-spot" inputmode="numeric" placeholder="0–50" style="flex:1">
+
+    ${(r==='kickoff'||r==='punt'||r==='blocked_punt'||r==='blocked_fg') ? `
+      <div class="ov-row"><label>Kicker #</label><input id="p-kicker" inputmode="numeric" value="${possDraft.v_kicker}"></div>
+    ` : ''}
+    ${(r==='kickoff'||r==='punt') ? `
+      <div class="ov-row"><label>Returner #</label><input id="p-returner" inputmode="numeric" value="${possDraft.v_returner}"></div>
+      <div class="ov-row"><label>Caught at</label>
+        <div style="display:flex;gap:6px">
+          <button class="side-btn" data-catchside="own">Own</button>
+          <button class="side-btn" data-catchside="opp">Opp</button>
+          <input id="p-catch" inputmode="numeric" placeholder="0–50" value="${possDraft.v_catch}" style="flex:1">
+        </div>
       </div>
-    </div>
-  `;
+      <div class="ov-row"><label>Tackled at</label>
+        <div style="display:flex;gap:6px">
+          <button class="side-btn" data-returnside="own">Own</button>
+          <button class="side-btn" data-returnside="opp">Opp</button>
+          <input id="p-return-end" inputmode="numeric" placeholder="0–50" value="${possDraft.v_returnEnd}" style="flex:1">
+        </div>
+      </div>
+      <div class="ov-row"><label>Kick spot (own)</label><input id="p-override" inputmode="numeric" placeholder="40" value="${possDraft.v_override}"></div>
+      <div class="ov-row"><label>Touchback</label><div class="seg">
+        <button data-pfield="touchback" data-pvalue="false" class="${!possDraft.touchback?'active':''}">No</button>
+        <button data-pfield="touchback" data-pvalue="true"  class="${possDraft.touchback?'active':''}">Yes</button>
+      </div></div>
+      <div class="ov-row"><label>Fair Catch</label><div class="seg">
+        <button data-pfield="fairCatch" data-pvalue="false" class="${!possDraft.fairCatch?'active':''}">No</button>
+        <button data-pfield="fairCatch" data-pvalue="true"  class="${possDraft.fairCatch?'active':''}">Yes</button>
+      </div></div>
+    ` : ''}
+
+    ${r==='interception' ? `
+      <div class="ov-row"><label>Passer #</label><input id="p-passer" inputmode="numeric" placeholder="${STARTING_QB?STARTING_QB.num:''}" value="${possDraft.v_passer}"></div>
+      <div class="ov-row"><label>Intended Receiver #</label><input id="p-intended" inputmode="numeric" value="${possDraft.v_intended}"></div>
+      <div class="ov-row"><label>Interceptor #</label><input id="p-interceptor" inputmode="numeric" value="${possDraft.v_interceptor}"></div>
+    ` : ''}
+
+    ${(r==='fumble'||r==='blocked_punt'||r==='blocked_fg') ? `
+      <div class="ov-row"><label>Recovered by #</label><input id="p-recov" inputmode="numeric" value="${possDraft.v_recov}"></div>
+    ` : ''}
+    ${r==='fumble' ? `
+      <div class="ov-row"><label>Fumbled by #</label><input id="p-fum" inputmode="numeric" value="${possDraft.prefillFumbledBy ?? possDraft.v_fum}"></div>
+      <div class="ov-row"><label>Forced by #</label><input id="p-force" inputmode="numeric" value="${possDraft.v_force}"></div>
+    ` : ''}
+    ${(r==='blocked_punt'||r==='blocked_fg') ? `
+      <div class="ov-row"><label>Blocked by #</label><input id="p-block" inputmode="numeric" value="${possDraft.v_block}"></div>
+    ` : ''}
+
+    ${(r !== 'kickoff' && r !== 'punt') ? `
+      <div class="ov-row"><label>New Spot</label>
+        <div style="display:flex;gap:6px">
+          <button class="side-btn" data-pside="own">Own</button>
+          <button class="side-btn" data-pside="opp">Opp</button>
+          <input id="p-spot" inputmode="numeric" placeholder="0–50" value="${possDraft.v_spot}" style="flex:1">
+        </div>
+      </div>
+    ` : ''}  `;
+
+  // Toggles update in place (do NOT re-render — would wipe typed fields)
   ovPoss.querySelectorAll('[data-pfield]').forEach(b => {
     b.addEventListener('click', () => {
       const f = b.dataset.pfield, v = b.dataset.pvalue;
       if (f === 'touchback' || f === 'fairCatch') possDraft[f] = v === 'true';
       else possDraft[f] = v;
-      renderPossOverlay();
+      b.parentElement.querySelectorAll('button').forEach(x => {
+        x.classList.toggle('active', x.dataset.pvalue === v);
+      });
     });
   });
+
+  // Reason change: save inputs, re-render
   ovPoss.querySelector('#poss-reason').addEventListener('change', e => {
-    possDraft.reason = e.target.value; renderPossOverlay();
+    savePossInputs();
+    possDraft.reason = e.target.value;
+    renderPossOverlay();
   });
-  let pside = 'own';
-  const sb = ovPoss.querySelectorAll('[data-pside]');
-  sb.forEach(b => b.addEventListener('click', () => {
-    pside = b.dataset.pside;
-    sb.forEach(x => x.classList.toggle('active', x.dataset.pside === pside));
-  }));
-  ovPoss._getSide = () => pside;
+
+  // Side toggles
+  ['catchside', 'returnside', 'pside'].forEach(attr => {
+    const btns = ovPoss.querySelectorAll(`[data-${attr}]`);
+    if (!btns.length) return;
+    let current = 'own';
+    btns.forEach(b => b.addEventListener('click', () => {
+      current = b.dataset[attr];
+      btns.forEach(x => x.classList.toggle('active', x.dataset[attr] === current));
+      possDraft[attr] = current;
+    }));
+    possDraft[attr] = 'own';
+  });
+
+  // Restore toggle active states from possDraft after any re-render
+  ovPoss.querySelectorAll('[data-catchside]').forEach(x => x.classList.toggle('active', x.dataset.catchside === (possDraft.catchside || 'own')));
+  ovPoss.querySelectorAll('[data-returnside]').forEach(x => x.classList.toggle('active', x.dataset.returnside === (possDraft.returnside || 'own')));
+  ovPoss.querySelectorAll('[data-pside]').forEach(x => x.classList.toggle('active', x.dataset.pside === (possDraft.pside || possDraft.sideChoice || 'own')));
+  ovPoss.querySelectorAll('[data-pfield="offense"]').forEach(x => x.classList.toggle('active', x.dataset.pvalue === possDraft.offense));
+  ovPoss.querySelectorAll('[data-pfield="touchback"]').forEach(x => x.classList.toggle('active', (x.dataset.pvalue === 'true') === possDraft.touchback));
+  ovPoss.querySelectorAll('[data-pfield="fairCatch"]').forEach(x => x.classList.toggle('active', (x.dataset.pvalue === 'true') === possDraft.fairCatch));
 }
 
 function submitPossession() {
+  savePossInputs();
   const r = possDraft.reason;
-  const grab = id => { const el = ovPoss.querySelector('#'+id); const v = el ? Number(el.value) : NaN; return Number.isFinite(v) && v >= 0 ? v : null; };
-  const side = (ovPoss._getSide && ovPoss._getSide()) || 'own';
-  const yardVal = grab('p-spot');
-  if (yardVal == null) { showToast('Enter spot yard'); return; }
-  const posTeam = side === 'own' ? possDraft.offense : otherTeam(possDraft.offense);
-  const spot = F.pos(posTeam, yardVal);
+  const grab = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; };
+  const grabVal = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
 
-  const ev = { type: 'possession', reason: r, offense: possDraft.offense, spot };
-  const oldOff = otherTeam(possDraft.offense); // team that HAD the ball before this event
+  const offense = possDraft.offense;
+  const oldOff = otherTeam(offense);  // the team that had the ball before this event
+  const kickingTeam = otherTeam(offense);
+
+  // New spot: for kickoff/punt with catch/return fields, compute from return end; else use p-spot
+  let spot = null;
+  const sideMap = { own: offense, opp: otherTeam(offense) };
 
   if (r === 'kickoff' || r === 'punt') {
-    const k = grab('p-kicker');    if (k)   ev.kicker   = possDraft.offense === 'US' ? opp(k) : us(k);
-    const ret = grab('p-returner'); if (ret) ev.returner = possDraft.offense === 'US' ? us(ret) : opp(ret);
-    const d = grab('p-dist');       if (d)   ev.distance = d;
-    ev.touchback = possDraft.touchback;
-    ev.fairCatch = possDraft.fairCatch;
-  } else if (r === 'interception') {
-    const p = grab('p-passer');     if (p)  ev.passer     = oldOff === 'US' ? us(p) : opp(p);
-    const ir = grab('p-intended');  if (ir) ev.receiver   = oldOff === 'US' ? us(ir) : opp(ir);
-    const i = grab('p-interceptor'); if (i) ev.interceptor = possDraft.offense === 'US' ? us(i) : opp(i);
-  } else if (r === 'fumble') {
-    const rec = grab('p-recov'); if (rec) ev.recoveredBy = possDraft.offense === 'US' ? us(rec) : opp(rec);
-    const fum = grab('p-fum');   if (fum) ev.fumbledBy   = oldOff === 'US' ? us(fum) : opp(fum);
-    const fr = grab('p-force');  if (fr)  ev.forcedBy    = possDraft.offense === 'US' ? us(fr) : opp(fr);
-  } else if (r === 'blocked_punt' || r === 'blocked_fg') {
-    const rec = grab('p-recov'); if (rec) ev.recoveredBy = possDraft.offense === 'US' ? us(rec) : opp(rec);
-    const blk = grab('p-block'); if (blk) ev.blockedBy   = possDraft.offense === 'US' ? opp(blk) : us(blk);
+    if (!possDraft.touchback) {
+      const retSide = possDraft.returnside || 'own';
+      const retYd = grab(possDraft.v_returnEnd);
+      const catchSide = possDraft.catchside || 'own';
+      const catchYd = grab(possDraft.v_catch);
+      if (retYd != null) spot = F.pos(sideMap[retSide], retYd);
+      else if (catchYd != null) spot = F.pos(sideMap[catchSide], catchYd);
+      if (spot == null) { showToast('Enter catch or return end'); return; }
+    }
+  } else {
+    const pside = possDraft.pside || possDraft.sideChoice || 'own';
+    const yardVal = grab(possDraft.v_spot);
+    if (yardVal != null) spot = F.pos(sideMap[pside], yardVal);
+    if (spot == null) { showToast('Enter new spot'); return; }
+  }
+
+  const ev = { type: 'possession', reason: r, offense };
+  if (spot != null) ev.spot = spot;
+
+  // Kickoff/punt: compute distance + return yards
+  if ((r === 'kickoff' || r === 'punt') && !possDraft.touchback) {
+    const kickYardOwn = grab(possDraft.v_override) ?? (r === 'kickoff' ? 40 : null);
+    const kickSpotAbs = kickYardOwn != null
+      ? F.pos(kickingTeam, kickYardOwn)
+      : (r === 'punt' ? replay(setup, events).st.pos : F.pos(kickingTeam, 40));
+
+    const catchSide = possDraft.catchside || 'own';
+    const catchYd = grab(possDraft.v_catch);
+    if (catchYd != null) {
+      const catchSpotAbs = F.pos(sideMap[catchSide], catchYd);
+      ev.distance = Math.abs(catchSpotAbs - kickSpotAbs);
+      if (spot != null && spot !== catchSpotAbs) {
+        ev.returnYards = Math.abs(spot - catchSpotAbs);
+      }
+    }
+  }
+
+  // Individual refs
+  if (r === 'kickoff' || r === 'punt' || r === 'blocked_punt' || r === 'blocked_fg') {
+    const k = grabVal(possDraft.v_kicker); if (k) ev.kicker = kickingTeam === 'US' ? us(k) : opp(k);
+  }
+  if (r === 'kickoff' || r === 'punt') {
+    const ret = grabVal(possDraft.v_returner); if (ret) ev.returner = offense === 'US' ? us(ret) : opp(ret);
+  }
+  if (r === 'interception') {
+    const p = grabVal(possDraft.v_passer);     if (p)  ev.passer     = oldOff === 'US' ? us(p) : opp(p);
+    const ir = grabVal(possDraft.v_intended);  if (ir) ev.receiver   = oldOff === 'US' ? us(ir) : opp(ir);
+    const i = grabVal(possDraft.v_interceptor); if (i) ev.interceptor = offense === 'US' ? us(i) : opp(i);
+  }
+  if (r === 'fumble') {
+    const rec = grabVal(possDraft.v_recov); if (rec) ev.recoveredBy = offense === 'US' ? us(rec) : opp(rec);
+    const fum = grabVal(possDraft.v_fum);   if (fum) ev.fumbledBy   = oldOff === 'US' ? us(fum) : opp(fum);
+    const fr = grabVal(possDraft.v_force);  if (fr)  ev.forcedBy    = offense === 'US' ? us(fr) : opp(fr);
+  }
+  if (r === 'blocked_punt' || r === 'blocked_fg') {
+    const rec = grabVal(possDraft.v_recov); if (rec) ev.recoveredBy = offense === 'US' ? us(rec) : opp(rec);
+    const blk = grabVal(possDraft.v_block); if (blk) ev.blockedBy   = offense === 'US' ? opp(blk) : us(blk);
   }
 
   pushEvent(ev); persist(); closePossOverlay(); render(); showToast('Possession logged');
@@ -754,7 +1006,10 @@ function renderTryOverlay() {
       const f = b.dataset.tfield, v = b.dataset.tvalue;
       if (f === 'good') tryDraft.good = v === 'true';
       else tryDraft[f] = v;
-      renderTryOverlay();
+      b.parentElement.querySelectorAll('button').forEach(x => {
+        x.classList.toggle('active', x.dataset.tvalue === v || x.dataset.tvalue === b.dataset.tvalue);
+      });
+      if (f === 'tryType') renderTryOverlay();
     });
   });
 }
