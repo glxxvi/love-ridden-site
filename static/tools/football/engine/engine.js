@@ -299,16 +299,19 @@ function applyPossession(ev, st, book, roster) {
     if (f.returner) { book.add(f.returner, 'pr.att'); }
   }
   if (reason === 'interception') {
-    const off = st.offense;
-    book.team(off, 'pass.att'); book.team(off, 'to.int');
-    if (f.passer) { book.add(f.passer, 'pass.att'); book.add(f.passer, 'pass.int'); }
-    if (f.interceptor) book.add(f.interceptor, 'def.int');
-  }
+  const off = st.offense;
+  book.team(off, 'pass.att'); book.team(off, 'to.int');
+  if (f.passer) { book.add(f.passer, 'pass.att'); book.add(f.passer, 'pass.int'); }
+  if (f.interceptor) book.add(f.interceptor, 'def.int');
+  if (f.receiver) book.add(f.receiver, 'rec.tgt');       // ← intended receiver gets a target
+}
   if (reason === 'fumble' && f.recoveredBy) {
-    book.add(f.recoveredBy, 'def.fr');
-    const off = st.offense;
-    book.team(off, 'to.fum');
-  }
+  book.add(f.recoveredBy, 'def.fr');
+  const off = st.offense;
+  book.team(off, 'to.fum');
+  if (f.fumbledBy) { book.add(f.fumbledBy, 'fum.n'); book.add(f.fumbledBy, 'fum.lost'); }  // ← fumbler charged
+  if (f.forcedBy) book.add(f.forcedBy, 'def.ff');                                            // ← forced-fumble credit
+}
   if (reason === 'blocked_punt' && f.blockedBy) book.add(f.blockedBy, 'def.blk');
   if (reason === 'blocked_fg' && f.blockedBy) book.add(f.blockedBy, 'def.blk');
 

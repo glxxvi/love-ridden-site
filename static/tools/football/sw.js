@@ -1,4 +1,4 @@
-// sw.js — stale-while-revalidate, HTTP-cache-safe. v15.
+// sw.js — stale-while-revalidate, HTTP-cache-safe. v16.
 const VERSION = 'v18';
 const CACHE = `safb-${VERSION}`;
 const SHELL = [
