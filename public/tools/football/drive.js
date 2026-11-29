@@ -46,13 +46,16 @@ const setup = {
   initialScore: game.initialScore, initialClock: game.initialClock,
 };
 
+const rootStyle = document.documentElement.style;
 if (game.teams.US?.primary) {
-  document.documentElement.style.setProperty('--team-primary', game.teams.US.primary);
-  document.documentElement.style.setProperty('--team-primary-fg', game.teams.US.secondary || '#052418');
-  document.documentElement.style.setProperty('--us-logo', game.teams.US.primary);
+  rootStyle.setProperty('--team-primary', game.teams.US.primary);
+  rootStyle.setProperty('--team-primary-fg', game.teams.US.secondary || '#052418');
+  rootStyle.setProperty('--us-color', game.teams.US.primary);
+  rootStyle.setProperty('--us-fg', game.teams.US.secondary || '#ffffff');
 }
 if (game.teams.OPP?.primary) {
-  document.documentElement.style.setProperty('--opp-logo', game.teams.OPP.primary);
+  rootStyle.setProperty('--opp-color', game.teams.OPP.primary);
+  rootStyle.setProperty('--opp-fg', game.teams.OPP.secondary || '#ffffff');
 }
 document.body.style.visibility = 'visible';
 
@@ -60,8 +63,27 @@ function initialsOf(name) {
   if (!name) return '?';
   return name.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase();
 }
-document.querySelector('.team.us .logo').textContent = game.teams.US.abbr || initialsOf(game.teams.US.short);
-document.querySelector('.team.opp .logo').textContent = game.teams.OPP.abbr || initialsOf(game.teams.OPP.short);
+const abbrOf = t => game.teams[t].abbr || initialsOf(game.teams[t].short || game.teams[t].name);
+function paintLogo(t) {
+  const el = document.getElementById(t === 'US' ? 'logo-us' : 'logo-opp');
+  const showInitials = () => { el.className = `logo initials ${t === 'US' ? 'us' : 'opp'}`; el.textContent = abbrOf(t); };
+  const url = game.teams[t].logo;
+  if (!url) return showInitials();
+  const img = new Image();
+  img.alt = '';
+  img.onerror = showInitials;        // offline / missing file → colored initials
+  img.src = url;
+  el.className = 'logo';
+  el.replaceChildren(img);
+}
+paintLogo('US'); paintLogo('OPP');
+// Top bar: "San Augustine" over "Wolves" (place name over mascot, split from the full team name)
+for (const t of ['US', 'OPP']) {
+  const full = game.teams[t].name || '', place = game.teams[t].short || full;
+  const mascot = full.toLowerCase().startsWith(place.toLowerCase()) ? full.slice(place.length).trim() : '';
+  document.getElementById(t === 'US' ? 'name-us' : 'name-opp').textContent = place || abbrOf(t);
+  document.getElementById(t === 'US' ? 'mascot-us' : 'mascot-opp').textContent = mascot;
+}
 
 if (game.teams.US?.logo) {
   document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(link => {
@@ -120,7 +142,10 @@ const $ = id => document.getElementById(id);
 const scoreUS = $('score-us'), scoreOpp = $('score-opp'), meta = $('meta');
 const possUS = $('poss-us'), possOpp = $('poss-opp');
 const situationEl = $('situation'), lastPlayEl = $('last-play');
-const ballGroup = $('ball-group');
+const fieldEl = $('field'), ballMarker = $('ball-marker'), losLine = $('los-line'), ltgLine = $('ltg-line');
+const dirArrow = $('dir-arrow'), spotLabel = $('spot-label'), chipTeam = $('chip-team');
+const capTag = $('cap-tag'), capText = $('cap-text'), capScroll = $('cap-scroll');
+const metaQ = $('meta-q'), metaT = $('meta-t'), metaHint = $('meta-hint');
 const padHeader = $('pad-header'), padDisplay = $('pad-display');
 const padNumber = $('pad-number'), padYard = $('pad-yard');
 const sideToggle = $('side-toggle'), yardInput = $('yard-input');
@@ -144,7 +169,11 @@ let pendingOverlay = null;
 function escapeHtml(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+// The TV caption already confirms every logged play, so plain "logged" confirmations stay quiet;
+// warnings and errors still pop up.
+const QUIET_TOASTS = /( logged|^Pass complete|^Clock set)$/;
 function showToast(msg) {
+  if (QUIET_TOASTS.test(msg)) return;
   toast.textContent = msg;
   toast.classList.add('show');
   clearTimeout(showToast._t);
@@ -187,8 +216,8 @@ function render() {
   } catch (err) {
     console.error(err);
     situationEl.textContent = 'ERROR';
-    situationEl.style.color = '#ff6b6b';
-    lastPlayEl.textContent = err.message || String(err);
+    situationEl.style.color = 'var(--danger)';
+    showToast(err.message || String(err));
   }
 }
 function renderScoreboard(g) {
@@ -198,23 +227,102 @@ function renderScoreboard(g) {
   const lastEntry = g.entries[g.entries.length - 1];
   const lastEv = events[events.length - 1];
   const wantClock = lastEntry && lastEntry.needsClock && lastEv && lastEv.type !== 'clock';
-  meta.textContent = `Q${s.quarter} · ${s.clock ? s.clock.text : '12:00'}${wantClock ? ' · ⏱ set clock' : ''}`;
+  metaQ.textContent = s.quarter >= 5 ? 'OT' : F.ordinal(s.quarter);
+  metaT.textContent = s.clock ? s.clock.text : '12:00';
+  metaHint.textContent = wantClock ? '⏱ tap to set' : '';
   possUS.classList.toggle('active', s.offense === 'US');
   possOpp.classList.toggle('active', s.offense === 'OPP');
 }
+// pos 0..100 (yards from OUR goal line) → % across the field graphic, which includes two 10-yard end zones
+const xPct = pos => ((10 + pos) / 120) * 100;
+
+// ---------- camera ----------
+// The field keeps its proportions (1200 × 505.6 drawing units) and fills the stage's height, so it is
+// wider than the phone. The camera keeps the ball a little behind center so more of the field AHEAD
+// of the offense is visible, and stops at the field's ends — near a goal line the end zone fills that edge.
+const stageEl = $('stage');
+const FIELD_RATIO = 1200 / 505.6;
+const CAM_LEAD = 0.38;            // ball sits 38% across the screen, offense attacking toward the 62%
+let camState = null;
+function panCamera(pos, offense, awaiting, instant = false) {
+  camState = { pos, offense, awaiting };
+  const vw = stageEl.clientWidth, w = stageEl.clientHeight * FIELD_RATIO;
+  rootStyle.setProperty('--world-w', `${w}px`);
+  let cam;
+  if (w <= vw) cam = (vw - w) / 2;
+  else {
+    const frac = awaiting || !offense ? 0.5 : offense === 'US' ? CAM_LEAD : 1 - CAM_LEAD;
+    cam = vw * frac - (xPct(pos) / 100) * w;
+    cam = Math.min(0, Math.max(vw - w, cam));
+  }
+  if (instant) fieldEl.classList.add('no-anim');
+  rootStyle.setProperty('--cam', `${cam}px`);
+  if (instant) requestAnimationFrame(() => fieldEl.classList.remove('no-anim'));
+}
 function renderField(g) {
-  const x = 100 + g.st.pos * 10;
-  ballGroup.setAttribute('transform', `translate(${x}, 320)`);
+  const s = g.st;
+  const awaiting = !!(s.awaitingTry || s.awaitingPossession || !s.offense);
+  const x = xPct(s.pos);
+  ballMarker.style.left = losLine.style.left = `${x}%`;
+  panCamera(s.pos, s.offense, awaiting);
+  fieldEl.classList.toggle('awaiting', awaiting);
+  const showLtg = !awaiting && s.ltg != null && !F.isGoalToGo(s.offense, s.ltg);
+  ltgLine.hidden = !showLtg;
+  if (showLtg) ltgLine.style.left = `${xPct(s.ltg)}%`;
+  // the team with the ball colors the ring, arrows and the down & distance tag
+  const offT = s.offense === 'OPP' ? 'OPP' : 'US', defT = otherTeam(offT);
+  const cv = t => (t === 'US' ? 'var(--us-color)' : 'var(--opp-color)');
+  const fv = t => (t === 'US' ? 'var(--us-fg)' : 'var(--opp-fg)');
+  rootStyle.setProperty('--off-color', cv(offT));
+  rootStyle.setProperty('--off-fg', fv(offT));
+  rootStyle.setProperty('--def-color', cv(defT));
+  chipTeam.textContent = abbrOf(offT);
+  dirArrow.className = `dir ${s.offense === 'OPP' ? 'left' : 'right'}`;
+  dirArrow.textContent = s.offense === 'OPP' ? '‹‹‹' : '›››';
+  const { side, yd } = F.yardLine(s.pos);
+  spotLabel.textContent = side ? `${abbrOf(side)} ${yd}` : 'Midfield';
 }
 function renderSituation(g) {
   const s = g.st;
   if (s.awaitingTry) situationEl.textContent = `PAT needed — ${g.names[s.awaitingTry.team]}`;
   else if (s.awaitingPossession) situationEl.textContent = 'Possession update needed';
-  else situationEl.textContent = `${F.downAndDistance(s.offense, s.down, s.pos, s.ltg)} · ${F.spotText(s.offense, s.pos, g.names)}`;
-  situationEl.style.color = 'var(--team-primary)';
+  else situationEl.textContent = F.downAndDistance(s.offense, s.down, s.pos, s.ltg);
+  situationEl.style.color = '';
+}
+// ---------- TV caption ----------
+// A new play pops a caption up over the bottom of the field. Long text scrolls to its end, scrolls
+// back to the start once, holds, then the caption drops away. Tap it to open the play-by-play.
+let capShownId = null, capAnim = null, capTimer = null;
+function hideCaption() { lastPlayEl.classList.remove('show'); }
+function showCaption(entry) {
+  clearTimeout(capTimer);
+  if (capAnim) { capAnim.cancel(); capAnim = null; }
+  capTag.textContent = (entry.title || entry.type || '').replace(/^Big Play: /, '★ ');
+  capScroll.textContent = entry.text || '';
+  capScroll.style.transform = 'translateX(0)';
+  lastPlayEl.classList.add('show');
+  requestAnimationFrame(() => {
+    const over = capScroll.scrollWidth - capText.clientWidth;
+    if (over <= 4) { capTimer = setTimeout(hideCaption, 5000); return; }
+    const pxPerSec = 55, hold = 900;
+    const run = (over / pxPerSec) * 1000, back = run * 0.6;
+    const total = hold + run + hold + back + hold;
+    const at = ms => ms / total;
+    capAnim = capScroll.animate([
+      { transform: 'translateX(0)', offset: 0 },
+      { transform: 'translateX(0)', offset: at(hold) },
+      { transform: `translateX(${-over}px)`, offset: at(hold + run) },
+      { transform: `translateX(${-over}px)`, offset: at(hold + run + hold) },
+      { transform: 'translateX(0)', offset: at(hold + run + hold + back) },
+      { transform: 'translateX(0)', offset: 1 },
+    ], { duration: total, easing: 'ease-in-out', fill: 'forwards' });
+    capAnim.onfinish = () => { capTimer = setTimeout(hideCaption, 1200); };
+  });
 }
 function renderLastPlay(g) {
-  lastPlayEl.textContent = g.entries.length ? (g.entries[g.entries.length - 1].text || '—') : '—';
+  const e = g.entries[g.entries.length - 1];
+  if (!e) { hideCaption(); capShownId = null; return; }
+  if (e.id !== capShownId) { capShownId = e.id; showCaption(e); }
 }
 function renderLog(g) {
   logList.innerHTML = g.entries.slice().reverse().map(e => `
@@ -422,7 +530,8 @@ function stepEnter() {
 }
 
 function renderPad() {
-  padNumber.style.display = mode === 'number' ? 'grid' : 'none';
+  document.body.classList.toggle('entering', mode !== 'idle');
+  padNumber.style.display = (mode === 'number' || mode === 'yard') ? 'grid' : 'none';
   padYard.style.display = mode === 'yard' ? 'flex' : 'none';
   $('pad-choice').style.display = mode === 'choice' ? 'flex' : 'none';
 
@@ -436,13 +545,16 @@ function renderPad() {
     skipBtn.style.display = (getDefault(step) || step.optional) ? 'block' : 'none';
     fumbleBtn.style.display = 'none';
   } else if (mode === 'yard') {
-    padDisplay.textContent = sideChoice === 'own' ? 'Own' : 'Opp';
-    padDisplay.classList.remove('empty');
-    sideToggle.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.side === sideChoice));
+    const sideTeam = sideChoice === 'own' ? currentPosTeam : otherTeam(currentPosTeam);
+    padDisplay.textContent = `${abbrOf(sideTeam)} ${yardInput.value || '—'}`;
+    padDisplay.classList.toggle('empty', !yardInput.value);
+    sideToggle.querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', b.dataset.side === sideChoice);
+      b.textContent = `${b.dataset.side === 'own' ? 'Own' : 'Opp'} · ${abbrOf(b.dataset.side === 'own' ? currentPosTeam : otherTeam(currentPosTeam))}`;
+    });
     skipBtn.style.display = 'none';
     const allowed = typeof flow.allowFumble === 'function' ? flow.allowFumble(flow.data) : !!flow.allowFumble;
     fumbleBtn.style.display = allowed ? 'block' : 'none';
-    setTimeout(() => yardInput.focus(), 20);
   } else if (mode === 'choice') {
     padDisplay.textContent = '—';
     padDisplay.classList.add('empty');
@@ -477,6 +589,14 @@ padNumber.addEventListener('click', e => {
   const btn = e.target.closest('button');
   if (!btn) return;
   const key = btn.dataset.key;
+  if (!key || !flow) return;               // Skip / Fumble have their own handlers
+  if (mode === 'yard') {
+    if (key === 'back') yardInput.value = yardInput.value.slice(0, -1);
+    else if (key === 'ok') { submitYard(null); return; }
+    else if (/^\d$/.test(key) && yardInput.value.length < 2) yardInput.value += key;
+    renderPad();
+    return;
+  }
   const step = flow.steps[flow.idx];
   if (key === 'back') {
     if (!numBufferDirty) { numBuffer = ''; numBufferDirty = true; }
@@ -512,6 +632,21 @@ $('pad-skip-btn').addEventListener('click', () => {
 });
 
 $('pad-fumble-btn').addEventListener('click', () => submitYard('fumble'));
+$('pad-cancel').addEventListener('click', () => {
+  flow = null; mode = 'idle'; activeKind = null;
+  playTypeChips.forEach(c => c.classList.remove('active'));
+  renderPad();
+});
+// hardware keyboard (tablets / testing on a laptop): digits, Backspace, Enter, Escape
+document.addEventListener('keydown', e => {
+  if (mode === 'idle' || document.querySelector('dialog[open]') || document.querySelector('.overlay:not(.hidden)')) return;
+  if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'hidden') return;
+  const k = /^\d$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'back' : e.key === 'Enter' ? 'ok' : null;
+  if (e.key === 'Escape') { $('pad-cancel').click(); return; }
+  if (!k) return;
+  const b = padNumber.querySelector(`[data-key="${k}"]`);
+  if (b && padNumber.style.display !== 'none') { e.preventDefault(); b.click(); }
+});
 
 // ---------- Yard ----------
 sideToggle.addEventListener('click', e => {
@@ -553,7 +688,28 @@ undoBtn.addEventListener('click', () => {
   if (events.length <= BASE_EVENTS) return;
   events.pop(); persist(); render();
 });
-lastPlayEl.addEventListener('click', () => logDialog.showModal());
+// Tapping the caption opens Undo / Play-by-play. Tapping the field brings the last caption back.
+const capMenu = $('cap-menu'), capMenuWhat = $('cap-menu-what');
+function openCapMenu() {
+  clearTimeout(capTimer);
+  if (capAnim) capAnim.pause();
+  const e = replay(setup, events).entries.at(-1);
+  capMenuWhat.textContent = e ? `Last: ${e.text}` : '';
+  capMenu.hidden = false;
+  document.body.classList.add('menu-open');
+}
+function closeCapMenu(keepCaption = false) {
+  if (capMenu.hidden) return;
+  capMenu.hidden = true;
+  document.body.classList.remove('menu-open');
+  if (capAnim) capAnim.play();
+  if (!keepCaption) { clearTimeout(capTimer); capTimer = setTimeout(hideCaption, 2500); }
+}
+lastPlayEl.addEventListener('click', e => { e.stopPropagation(); capMenu.hidden ? openCapMenu() : closeCapMenu(); });
+capMenu.addEventListener('click', e => e.stopPropagation());
+document.addEventListener('click', () => closeCapMenu());
+undoBtn.addEventListener('click', () => { closeCapMenu(true); showToast('Play undone'); });
+historyBtn.addEventListener('click', () => closeCapMenu());
 historyBtn.addEventListener('click', () => logDialog.showModal());
 logClose.addEventListener('click', () => logDialog.close());
 
@@ -1362,6 +1518,27 @@ $('gm-import').addEventListener('change', async e => {
   keep.push(makeSnapshot('Autosave (before load)'));
   writeSaves(keep);
   applySnapshot(data);
+});
+
+// keep the floating buttons just above the controls, whatever their height
+const controlsEl = $('controls');
+const topbarEl = document.querySelector('.topbar');
+const syncControlsH = () => {
+  rootStyle.setProperty('--controls-h', `${controlsEl.offsetHeight}px`);
+  // floating buttons: vertically centered on the field, on the screen edges
+  const sr = stageEl.getBoundingClientRect(), colH = document.querySelector('.fab-col').offsetHeight || 122;
+  rootStyle.setProperty('--stage-top', `${sr.top}px`);
+  rootStyle.setProperty('--fab-top', `${sr.top + (sr.height - colH) / 2}px`);
+  if (camState) panCamera(camState.pos, camState.offense, camState.awaiting, true);
+};
+if ('ResizeObserver' in window) { const ro = new ResizeObserver(syncControlsH); ro.observe(controlsEl); ro.observe(stageEl); }
+window.addEventListener('resize', syncControlsH);
+syncControlsH();
+
+stageEl.addEventListener('click', e => {
+  if (e.target.closest('#last-play, #cap-menu') || mode !== 'idle') return;
+  const last = replay(setup, events).entries.at(-1);
+  if (last && !lastPlayEl.classList.contains('show')) showCaption(last);
 });
 
 // ---------- Boot ----------

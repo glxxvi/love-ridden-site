@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Game Scorer</title>
@@ -12,6 +16,13 @@
     font-family: 'Geist Mono';
     src: url('./fonts/GeistMono-VariableFont_wght.ttf') format('truetype');
     font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Oswald';
+    src: url('./fonts/Oswald-VariableFont_wght.ttf') format('truetype');
+    font-weight: 200 700;
     font-style: normal;
     font-display: swap;
   }
@@ -38,6 +49,8 @@
     --radius-sm: 8px;
     --us-logo: #e6c66a;
     --opp-logo: #4a9dd4;
+    --us-color: #e6c66a; --us-fg: #1a1207;
+    --opp-color: #4a9dd4; --opp-fg: #071a2a;
   }
   .dev-badge {
     position: fixed; top: 8px; right: 8px;
@@ -49,93 +62,238 @@
   input, textarea, select { -webkit-user-select: text; user-select: text; }
   html, body { height: 100%; }
   body {
-    display: flex; flex-direction: column;
     background: var(--bg); color: var(--text);
     font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 15px; -webkit-font-smoothing: antialiased;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
-    overscroll-behavior: none; user-select: none;
+    overscroll-behavior: none; user-select: none; -webkit-user-select: none;
+    overflow: hidden; touch-action: manipulation;
+  }
+  button { font-family: inherit; -webkit-tap-highlight-color: transparent; }
+
+  /* top bar · stage (field, centered) · controls */
+  .app {
+    height: 100vh; height: 100dvh;
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
-  /* SCOREBOARD */
-  .scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 8px 20px 0; gap: 12px; }
-  .team { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .team.opp { justify-self: end; } .team.us { justify-self: start; }
-  .logo { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 2px solid var(--bg); box-shadow: 0 0 0 1.5px var(--border); text-transform: uppercase; }
-  .team.us .logo { background: var(--us-logo); color: #1a1207; }
-  .team.opp .logo { background: var(--opp-logo); color: #071a2a; }
-  .possession-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: background 0.2s, box-shadow 0.2s; }
-  .possession-dot.active { background: var(--ball); box-shadow: 0 0 8px var(--ball); }
-  .center-score { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 130px; }
-  .scores { display: flex; align-items: baseline; gap: 8px; font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -1px; }
-  .scores .dash { color: var(--text-dim); font-size: 20px; font-weight: 400; }
-  .meta { font-size: 11px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; cursor: pointer; padding: 4px 8px; border-radius: 999px; }
+  /* ---------- TOP BAR: logos + clock ---------- */
+  .topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 8px 14px 0; }
+  .sb-team { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+  .logo-wrap { position: relative; }
+  .logo {
+    width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; overflow: hidden;
+    background: var(--bg-2); color: var(--text); flex: none;
+  }
+  .logo img { width: 100%; height: 100%; object-fit: contain; }
+  .logo.initials.us { background: var(--us-color); color: var(--us-fg); }
+  .logo.initials.opp { background: var(--opp-color); color: var(--opp-fg); }
+  .tb-name { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.15; max-width: 100%; }
+  .tb-city { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text); }
+  .tb-mascot { font-size: 10px; font-weight: 500; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-dim); }
+  .tb-mascot:empty { display: none; }
+  .possession-dot { position: absolute; right: -2px; bottom: 2px; width: 11px; height: 11px; border: 2px solid var(--bg); border-radius: 50%; background: transparent; transition: background .2s, box-shadow .2s; }
+  .possession-dot.active { background: var(--ball); box-shadow: 0 0 10px var(--ball); }
+  .tb-center { width: 136px; display: flex; flex-direction: column; gap: 6px; }
+  .tb-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tb-btn {
+    height: 30px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-2); color: var(--text-dim);
+    display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 11px; font-weight: 600; letter-spacing: .4px; cursor: pointer;
+  }
+  .tb-btn svg { width: 14px; height: 14px; }
+  .tb-btn:active { background: var(--bg-3); color: var(--text); }
+  .meta {
+    display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%;
+    background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px; padding: 5px 12px;
+    color: var(--text); cursor: pointer;
+  }
   .meta:active { background: var(--bg-3); }
+  .meta .q { font-size: 10px; color: var(--text-dim); letter-spacing: 1.5px; text-transform: uppercase; }
+  .meta .t { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .meta .hint { font-size: 9px; color: var(--ball); letter-spacing: .5px; }
+  .meta .hint:empty { display: none; }
 
-  /* FIELD */
-  .field-wrap { position: relative; margin: 8px 0 4px; padding: 0 4px; }
-  .field-wrap svg { display: block; width: 100%; height: auto; }
+  /* ---------- STAGE + FIELD ---------- */
+  /* the stage is the camera: the field fills its height (same proportions as before), runs wider
+     than the screen, and pans to follow the ball */
+  .stage { position: relative; overflow: hidden; min-height: 0; }
+  .field {
+    position: absolute; top: 0; left: 0; height: 100%; width: var(--world-w, 250%);
+    transform: translateX(var(--cam, 0px)); transition: transform .65s cubic-bezier(.22, .8, .24, 1);
+    will-change: transform;
+  }
+  .field.no-anim { transition: none; }
+  .turf { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ez { position: absolute; top: 0; bottom: 0; width: calc(100% / 12); display: flex; align-items: center; justify-content: center; }
+  .ez span { writing-mode: vertical-rl; font-size: 11px; font-weight: 800; letter-spacing: 5px; text-transform: uppercase; opacity: .55; }
+  .ez.us { left: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--us-color) 42%, transparent), color-mix(in srgb, var(--us-color) 16%, transparent)); }
+  .ez.us span { transform: rotate(180deg); }
+  .ez.opp { right: 0; background: linear-gradient(270deg, color-mix(in srgb, var(--opp-color) 42%, transparent), color-mix(in srgb, var(--opp-color) 16%, transparent)); }
 
-  /* SITUATION */
-  .situation { text-align: center; font-size: 17px; font-weight: 600; color: var(--team-primary); padding: 2px 16px; letter-spacing: 0.5px; }
-  .last-play { display: block; text-align: center; font-size: 11px; color: var(--text-dim); padding: 4px 16px 8px; line-height: 1.4; cursor: pointer; background: none; border: none; font-family: inherit; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .last-play:active { color: var(--text); }
+  /* scores sit on the field, just above the far hashes */
+  .field-scores { position: absolute; left: 0; right: 0; top: 2.5%; display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; pointer-events: none; z-index: 3; }
+  .fs { display: flex; flex-direction: column; align-items: center; }
+  .fs.us { grid-column: 1; } .fs.opp { grid-column: 3; }
+  .score {
+    font-family: 'Oswald', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+    font-size: 96px; font-weight: 600; line-height: .9; letter-spacing: 0;
+    display: inline-block;
+    font-variant-numeric: tabular-nums; text-shadow: 0 4px 18px rgba(0,0,0,.6);
+    -webkit-text-stroke: 5px #000; paint-order: stroke fill;
+  }
+  .fs .bar { width: 64px; height: 4px; border-radius: 2px; margin-top: 6px; opacity: .9; }
+  .fs.us .bar { background: var(--us-color); box-shadow: 0 0 12px var(--us-color); }
+  .fs.opp .bar { background: var(--opp-color); box-shadow: 0 0 12px var(--opp-color); }
 
-  /* PLAY TYPE */
-  .play-types { display: flex; gap: 6px; padding: 8px 16px 4px; justify-content: center; flex-wrap: wrap; }
-  .chip { padding: 8px 14px; border-radius: 999px; background: var(--bg-2); color: var(--text-dim); border: 1px solid var(--border); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  /* line of scrimmage + line to gain */
+  .fline { position: absolute; top: 0; bottom: 0; width: 3px; transform: translateX(-50%); transition: left .35s ease; pointer-events: none; }
+  .fline.los { background: rgba(120, 180, 255, .9); box-shadow: 0 0 10px rgba(120,180,255,.7); }
+  .fline.ltg { background: var(--ball); box-shadow: 0 0 10px var(--ball); opacity: .9; }
+  .fline[hidden] { display: none; }
+
+  /* the ball rides the NEAR hash; its down tag hangs just below */
+  .ball-marker { position: absolute; top: 37.6%; transform: translate(-50%, -50%); transition: left .35s ease; display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 2; }
+  .ball { width: 36px; height: 22px; filter: drop-shadow(0 0 9px rgba(255, 204, 51, .6)); position: relative; z-index: 1; }
+  .ball-ring { position: absolute; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--off-color, var(--ball)); top: 50%; left: 50%; transform: translate(-50%, -50%); animation: pulse 2.2s ease-out infinite; }
+  @keyframes pulse { 0% { transform: translate(-50%,-50%) scale(.55); opacity: .8; } 100% { transform: translate(-50%,-50%) scale(1.25); opacity: 0; } }
+  .dir { position: absolute; top: 50%; transform: translateY(-50%); font-size: 16px; font-weight: 800; color: var(--off-color, var(--text)); letter-spacing: -3px; }
+  .dir.right { left: calc(100% + 12px); } .dir.left { right: calc(100% + 12px); }
+  .field.awaiting .ball-ring, .field.awaiting .dir { display: none; }
+  /* down tag: offense color → defense color */
+  .ball-chip {
+    position: absolute; top: calc(100% + 7px); white-space: nowrap; display: flex; align-items: stretch;
+    border: 2px solid var(--off-color); border-radius: 9px; overflow: hidden;
+    background: rgba(12, 12, 13, .74); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    box-shadow: 0 6px 18px rgba(0,0,0,.55);
+  }
+  .chip-team { background: var(--off-color); color: var(--off-fg); font-size: 10px; font-weight: 800; letter-spacing: 1px; padding: 0 7px; display: flex; align-items: center; }
+  .chip-body { padding: 3px 9px 3px 8px; text-align: left; }
+  .ball-chip #situation { font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.15; }
+  .ball-chip #spot-label { font-size: 9px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; }
+  .field.awaiting .chip-team { display: none; }
+
+  /* edge fade: page background → transparent */
+  .fade {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 12%, transparent 30%, transparent 86%, var(--bg) 100%);
+  }
+
+  /* ---------- TV CAPTION (play-by-play) ---------- */
+  .caption {
+    position: absolute; left: 2%; right: 2%; bottom: 6.5%; height: 34px; z-index: 4;
+    display: flex; align-items: stretch; border-radius: 6px; overflow: hidden; cursor: pointer;
+    background: rgba(8, 8, 9, .9); box-shadow: 0 6px 20px rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.08);
+    opacity: 0; transform: translateY(10px); transition: opacity .25s, transform .25s; pointer-events: none;
+  }
+  .caption.show { opacity: 1; transform: none; pointer-events: auto; }
+  .cap-tag { flex: none; max-width: 42%; padding: 0 11px; background: var(--off-color); color: var(--off-fg); font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+  .cap-tag span { overflow: hidden; text-overflow: ellipsis; }
+  .cap-text { flex: 1; overflow: hidden; position: relative; }
+  .cap-more {
+    flex: none; display: flex; align-items: center; gap: 2px; padding: 0 10px; color: var(--text);
+    border-left: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.07);
+  }
+  .cap-more svg { width: 15px; height: 15px; }
+  .cap-more svg:last-child { width: 13px; height: 13px; opacity: .7; }
+  .caption.show .cap-more { animation: cue 1.6s ease-out .5s 2; }
+  @keyframes cue { 0%, 100% { background: rgba(255,255,255,.07); } 40% { background: color-mix(in srgb, var(--off-color) 55%, transparent); } }
+  .cap-scroll { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 0 10px; line-height: 32px; font-size: 16px; color: var(--text); will-change: transform; }
+
+  .cap-menu {
+    position: absolute; left: 2%; right: 2%; bottom: calc(6.5% + 42px); z-index: 6;
+    display: flex; flex-direction: column; gap: 8px; padding: 10px;
+    background: rgba(14, 14, 16, .96); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.65); transform-origin: bottom center; animation: menuIn .16s ease-out;
+  }
+  .cap-menu[hidden] { display: none; }
+  @keyframes menuIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+  .cap-menu-what { font-size: 11px; color: var(--text-dim); letter-spacing: .5px; padding: 0 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cap-btn {
+    height: 56px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-2); color: var(--text);
+    display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 16px; font-weight: 700; cursor: pointer; text-align: left;
+  }
+  .cap-btn svg { width: 22px; height: 22px; flex: none; }
+  .cap-btn:active { background: var(--bg-3); }
+  .cap-btn.danger { color: #ff8a80; border-color: color-mix(in srgb, var(--danger) 55%, var(--border)); background: color-mix(in srgb, var(--danger) 10%, var(--bg-2)); }
+  .cap-btn:disabled { opacity: .35; }
+
+  /* ---------- CONTROLS ---------- */
+  .controls { padding: 6px 12px 10px; display: flex; flex-direction: column; }
+  .idle-ui, .entry-ui { display: flex; flex-direction: column; gap: 8px; }
+  body:not(.entering) .entry-ui { display: none; }
+  body.entering .entry-ui {
+    position: fixed; z-index: 30; left: calc(10px + env(safe-area-inset-left)); right: calc(10px + env(safe-area-inset-right));
+    bottom: calc(var(--controls-h, 190px) + 8px + env(safe-area-inset-bottom));
+    padding: 12px; border-radius: 18px;
+    background: rgba(14, 14, 16, .93); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.1); box-shadow: 0 -10px 40px rgba(0,0,0,.55);
+    animation: popUp .18s ease-out;
+  }
+  @keyframes popUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  body.entering .caption { opacity: 0; pointer-events: none; }
+
+  .row-main, .row-sub { display: grid; gap: 8px; }
+  .row-main { grid-template-columns: 1fr 1fr; }
+  .row-sub { grid-template-columns: repeat(3, 1fr); }
+  .chip {
+    height: 50px; border-radius: var(--radius); background: var(--bg-2); color: var(--text); border: 1px solid var(--border);
+    font-size: 14px; font-weight: 700; letter-spacing: .3px; cursor: pointer;
+  }
+  .row-main .chip { height: 64px; font-size: 19px; letter-spacing: 1px; text-transform: uppercase;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--team-primary) 26%, var(--bg-2)), var(--bg-2));
+    border-color: color-mix(in srgb, var(--team-primary) 60%, var(--border)); }
+  .chip:active { filter: brightness(1.25); }
   .chip.active { background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); }
-  .chip:active:not(.active) { background: var(--bg-3); }
 
-  /* PAD */
-  .pad-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 16px 12px; gap: 10px; }
-  .pad-header { font-size: 12px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
-  .pad-display { font-size: 40px; font-weight: 700; color: var(--text); min-height: 48px; display: flex; align-items: center; justify-content: center; letter-spacing: 2px; }
-  .pad-display.empty { color: var(--text-dim); font-size: 24px; letter-spacing: 1px; }
+  .bottom-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 2px; }
+  .bottom-row button { height: 36px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: transparent; color: var(--text-dim); font-size: 12px; cursor: pointer; }
+  .bottom-row button:active { background: var(--bg-3); color: var(--text); }
+  .bottom-row button:disabled { opacity: .35; }
 
-  .pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 8px; justify-content: center; }
-  .pad button { height: 64px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-2); color: var(--text); font-family: inherit; font-size: 24px; font-weight: 500; cursor: pointer; transition: background 0.08s; }
-  .pad button:active { background: var(--bg-3); }
-  .pad button.action { background: var(--bg-3); font-size: 18px; }
-  .pad button.confirm { background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); }
-  .pad button.confirm:disabled { background: var(--bg-3); color: var(--text-dim); border-color: var(--border); }
+  /* ---------- FLOATING ACTION BUTTONS (edges, above everything) ---------- */
+  /* they float beside the scores, over the field's upper corners: the ball never travels there */
+  .fab-col { position: fixed; z-index: 20; display: flex; flex-direction: column; gap: 58px; top: var(--fab-top, 40%); }
+  .fab-col.left { left: calc(10px + env(safe-area-inset-left)); }
+  .fab-col.right { right: calc(10px + env(safe-area-inset-right)); }
+  body.entering .fab-col, body.menu-open .fab-col { display: none; }
+  .fab {
+    width: 56px; height: 56px; border-radius: 50%; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font-size: 9px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+    color: var(--text); background: rgba(24, 24, 27, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.12); box-shadow: 0 8px 22px rgba(0,0,0,.55);
+    transition: transform .12s;
+  }
+  .fab:active { transform: scale(.92); }
+  .fab svg { width: 19px; height: 19px; }
+  .fab.act-score { color: var(--ball); border-color: color-mix(in srgb, var(--ball) 55%, transparent); }
+  .fab.flag { color: #ffd54a; }
+  .fab.big { color: #ff8a65; }
 
-  /* SIDE TOGGLE */
+  /* ---------- ENTRY PAD ---------- */
+  .entry-head { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 8px; }
+  .pad-cancel { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-2); color: var(--text-dim); font-size: 16px; cursor: pointer; }
+  .pad-header { font-size: 11px; color: var(--text-dim); letter-spacing: 1.2px; text-transform: uppercase; }
+  .pad-display { font-size: 32px; font-weight: 800; min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+  .pad-display.empty { color: var(--text-dim); }
+  #pad-yard { justify-content: center; }
   .side-toggle { display: inline-flex; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--border); overflow: hidden; }
-  .side-toggle button { padding: 6px 14px; border: none; background: transparent; color: var(--text-dim); font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; cursor: pointer; transition: all 0.15s; }
+  .side-toggle button { padding: 8px 22px; border: none; background: transparent; color: var(--text-dim); font-size: 13px; font-weight: 700; letter-spacing: .5px; cursor: pointer; }
   .side-toggle button.active { background: var(--team-primary); color: var(--team-primary-fg); }
-
-  /* YARD INPUT */
-  .yard-row { display: flex; gap: 8px; align-items: center; justify-content: center; width: 100%; max-width: 320px; }
-  .yard-row input { flex: 1; height: 56px; text-align: center; font-family: inherit; font-size: 28px; font-weight: 600; background: var(--bg-2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); }
-  .yard-row input:focus { outline: none; border-color: var(--team-primary); }
-  .yard-row button { height: 56px; width: 56px; border-radius: var(--radius-sm); border: none; background: var(--team-primary); color: var(--team-primary-fg); font-family: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
-
-  /* CHOICE PAD */
-  #pad-choice { display: flex; gap: 12px; }
-  .choice-btn { min-width: 120px; padding: 20px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-2); color: var(--text); font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
+  .pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .pad button { height: 50px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-2); color: var(--text); font-size: 22px; font-weight: 600; cursor: pointer; }
+  .pad button:active { background: var(--bg-3); }
+  .pad .pad-row { grid-column: 1 / -1; display: flex; gap: 6px; }
+  .pad .pad-row button { flex: 1; font-size: 15px; }
+  .pad .pad-row .confirm { flex: 2; background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); font-size: 20px; font-weight: 800; }
+  .pad .pad-row .ghost { color: var(--text-dim); font-size: 13px; }
+  .pad .pad-row .danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, var(--border)); font-size: 13px; }
+  #pad-choice { display: flex; gap: 8px; }
+  .choice-btn { flex: 1; padding: 22px 6px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-2); color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer; }
   .choice-btn:active { background: var(--bg-3); }
-  .choice-btn.danger {
-    border-color: var(--danger);
-    color: var(--danger);
-  }
-  .choice-btn.danger:active {
-    background: rgba(255,107,107,0.15);
-  }
-
-  /* FABS */
-  .fab { position: fixed; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-3); color: var(--text); font-family: inherit; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.5); z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: transform 0.15s, background 0.15s; }
-  .fab:active { transform: scale(0.94); background: var(--border); }
-  .fab svg { width: 20px; height: 20px; }
-  .fab-left { left: 8px; } .fab-right { right: 8px; }
-  .fab-1 { top: 46%; } .fab-2 { top: calc(46% + 64px); }
-
-  /* BOTTOM */
-  .bottom-row { display: flex; justify-content: space-between; padding: 8px 16px 12px; gap: 8px; }
-  .bottom-row button { flex: 1; padding: 10px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-2); color: var(--text); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.1s; }
-  .bottom-row button:active { background: var(--bg-3); }
-  .bottom-row button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .choice-btn.danger { border-color: var(--danger); color: var(--danger); }
 
   /* DIALOGS */
   dialog { border: 1px solid var(--border); background: var(--bg-2); color: var(--text); border-radius: var(--radius); padding: 24px; width: min(90vw, 340px); font-family: inherit; }
@@ -145,7 +303,7 @@
   dialog menu button { flex: 1; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-3); color: var(--text); font-family: inherit; font-size: 14px; cursor: pointer; }
 
   /* TOAST */
-  .toast { position: fixed; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: var(--bg-3); color: var(--text); padding: 10px 18px; border-radius: 999px; font-size: 13px; border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 100; white-space: nowrap; }
+  .toast { position: fixed; left: 50%; bottom: calc(var(--controls-h, 190px) + 84px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: var(--bg-3); color: var(--text); padding: 10px 18px; border-radius: 999px; font-size: 13px; border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 100; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   /* LOG */
@@ -157,7 +315,7 @@
 
 
   /* STATS */
-  .st-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding-top: env(safe-area-inset-top); flex-wrap: wrap; }
+  .st-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
   .st-bar h2 { margin: 0; flex: 1; padding: 0; min-width: 70px; }
   .st-seg { display: flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
   .st-seg button { padding: 7px 14px; border: none; background: var(--bg-2); color: var(--text-dim); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
@@ -200,14 +358,20 @@
 
   /* OVERLAYS */
   .overlay {
-    position: fixed; inset: 0; z-index: 200;
-    background: var(--bg);
-    display: flex; flex-direction: column;
-    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
-    overflow-y: auto;
+    position: fixed; z-index: 200;
+    left: calc(10px + env(safe-area-inset-left)); right: calc(10px + env(safe-area-inset-right));
+    top: calc(var(--stage-top, 120px) + 4px);
+    bottom: calc(var(--controls-h, 190px) + 8px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; padding: 16px 16px 0; overflow-y: auto; overscroll-behavior: contain;
+    border-radius: 18px; background: rgba(12, 12, 14, .95); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,.1); box-shadow: 0 18px 50px rgba(0,0,0,.6);
+    animation: popUp .18s ease-out;
   }
+  /* while a card is open the controls underneath rest, and the floating buttons step aside */
+  body:has(.overlay:not(.hidden)) .controls { opacity: .35; pointer-events: none; }
+  body:has(.overlay:not(.hidden)) .fab-col { display: none; }
   .overlay.hidden { display: none; }
-  .overlay h2 { font-size: 14px; color: var(--team-primary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; padding-top: env(safe-area-inset-top); }
+  .overlay h2 { font-size: 14px; color: var(--team-primary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
   .ov-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
   .ov-row > label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
   .ov-row input, .ov-row select {
@@ -221,137 +385,120 @@
   .ov-row .seg button.active { background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); }
   .ov-row .side-btn { padding: 10px; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: inherit; font-size: 13px; cursor: pointer; }
   .ov-row .side-btn.active { background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); }
-  .ov-actions { display: flex; gap: 12px; margin-top: 20px; }
+  .ov-actions { display: flex; gap: 12px; margin-top: auto; position: sticky; bottom: 0; padding: 12px 0 16px; background: linear-gradient(transparent, rgba(12,12,14,.98) 30%); }
   .ov-actions button { flex: 1; padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-3); color: var(--text); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
   .ov-actions button.primary { background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); }
 </style>
 </head>
 <body style="visibility:hidden">
 
-  <header class="scoreboard">
-    <div class="team us">
-      <div class="logo">LR</div>
-      <div class="possession-dot" id="poss-us"></div>
-    </div>
-    <div class="center-score">
-      <div class="scores">
-        <span id="score-us">0</span>
-        <span class="dash">—</span>
-        <span id="score-opp">0</span>
+  <div class="app">
+  <header class="topbar">
+    <div class="sb-team us"><div class="logo-wrap"><div class="logo" id="logo-us"></div><span class="possession-dot" id="poss-us"></span></div><div class="tb-name"><span class="tb-city" id="name-us"></span><span class="tb-mascot" id="mascot-us"></span></div></div>
+    <div class="tb-center">
+      <div class="tb-actions">
+        <button class="tb-btn" id="btn-game" type="button" aria-label="Save or load game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg>Save</button>
+        <button class="tb-btn" id="btn-stats" type="button" aria-label="Stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
       </div>
-      <div class="meta" id="meta">Q1 · 12:00</div>
+      <button class="meta" id="meta" type="button" aria-label="Set game clock"><span class="q" id="meta-q">1st</span><span class="t" id="meta-t">12:00</span><span class="hint" id="meta-hint"></span></button>
     </div>
-    <div class="team opp">
-      <div class="logo">PFX</div>
-      <div class="possession-dot" id="poss-opp"></div>
-    </div>
+    <div class="sb-team opp"><div class="logo-wrap"><div class="logo" id="logo-opp"></div><span class="possession-dot" id="poss-opp"></span></div><div class="tb-name"><span class="tb-city" id="name-opp"></span><span class="tb-mascot" id="mascot-opp"></span></div></div>
   </header>
 
-  <div class="field-wrap">
-    <svg viewBox="0 0 1200 640" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="fade" cx="50%" cy="50%" r="62%">
-          <stop offset="30%" stop-color="white" stop-opacity="1"/>
-          <stop offset="75%" stop-color="white" stop-opacity="0.35"/>
-          <stop offset="100%" stop-color="white" stop-opacity="0"/>
-        </radialGradient>
-        <mask id="fadeMask"><rect width="1200" height="640" fill="url(#fade)"/></mask>
-        <filter id="glow"><feGaussianBlur stdDeviation="7"/></filter>
-      </defs>
-      <g mask="url(#fadeMask)">
-        <rect width="1200" height="640" fill="#0d5a37"/>
-        <rect width="1200" height="640" fill="url(#fade)" opacity="0.15"/>
-        <rect x="0" y="0" width="100" height="640" fill="#0a3e26"/>
-        <rect x="1100" y="0" width="100" height="640" fill="#0a3e26"/>
-        <g stroke="white" stroke-width="1.5" opacity="0.55">
-          <line x1="100" y1="0" x2="100" y2="640"/><line x1="1100" y1="0" x2="1100" y2="640"/>
-          <line x1="200" y1="0" x2="200" y2="640"/><line x1="300" y1="0" x2="300" y2="640"/>
-          <line x1="400" y1="0" x2="400" y2="640"/><line x1="500" y1="0" x2="500" y2="640"/>
-          <line x1="600" y1="0" x2="600" y2="640" stroke-width="2.5" opacity="0.8"/>
-          <line x1="700" y1="0" x2="700" y2="640"/><line x1="800" y1="0" x2="800" y2="640"/>
-          <line x1="900" y1="0" x2="900" y2="640"/><line x1="1000" y1="0" x2="1000" y2="640"/>
-        </g>
-        <g stroke="white" stroke-width="1.5" opacity="0.35">
-          <line x1="150" y1="280" x2="150" y2="360"/><line x1="250" y1="280" x2="250" y2="360"/>
-          <line x1="350" y1="280" x2="350" y2="360"/><line x1="450" y1="280" x2="450" y2="360"/>
-          <line x1="550" y1="280" x2="550" y2="360"/><line x1="650" y1="280" x2="650" y2="360"/>
-          <line x1="750" y1="280" x2="750" y2="360"/><line x1="850" y1="280" x2="850" y2="360"/>
-          <line x1="950" y1="280" x2="950" y2="360"/><line x1="1050" y1="280" x2="1050" y2="360"/>
-        </g>
-      </g>
-      <g id="ball-group" transform="translate(350, 320)">
-        <circle r="20" fill="#ffcc33" opacity="0.5" filter="url(#glow)"/>
-        <circle r="9" fill="#ffcc33" stroke="#0a0a0b" stroke-width="2.5"/>
-      </g>
-    </svg>
-  </div>
-
-  <div class="situation" id="situation">1st &amp; 10</div>
-  <button class="last-play" id="last-play" type="button">—</button>
-
-  <div class="play-types" id="play-types">
-    <button class="chip" data-kind="run">Rush</button>
-    <button class="chip" data-kind="pass">Pass</button>
-    <button class="chip" data-kind="sack">Sack</button>
-    <button class="chip" data-kind="kneel">Kneel</button>
-    <button class="chip" data-kind="spike">Spike</button>
-  </div>
-
-  <main class="pad-area" id="pad-area">
-    <div class="pad-header" id="pad-header">Select a play type</div>
-    <div class="pad-display empty" id="pad-display">—</div>
-
-    <div class="pad" id="pad-number" style="display:none">
-  <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
-  <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
-  <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
-  <button data-key="back" class="action">←</button>
-  <button data-key="0">0</button>
-  <button data-key="ok" class="confirm">✓</button>
-</div>
-
-<div id="pad-extra" style="display:flex;gap:8px;margin-top:8px;justify-content:center">
-  <button id="pad-skip-btn" type="button" style="display:none;padding:6px 16px;background:transparent;border:1px solid var(--border);border-radius:999px;color:var(--text-dim);font-family:inherit;font-size:12px;cursor:pointer">Skip</button>
-  <button id="pad-fumble-btn" type="button" style="display:none;padding:6px 16px;background:transparent;border:1px solid var(--danger);border-radius:999px;color:var(--danger);font-family:inherit;font-size:12px;cursor:pointer">Fumble</button>
-</div>
-
-    <div id="pad-yard" style="display:none;flex-direction:column;gap:10px;align-items:center;width:100%">
-      <div class="side-toggle" id="side-toggle">
-  <button data-side="own">Own</button>
-  <button data-side="opp">Opp</button>
-</div>
-      <div class="yard-row">
-  <input id="yard-input" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Yard line (1-50)" maxlength="2">
-  <button id="yard-submit">✓</button>
-</div>
-    </div>
-
-    <div id="pad-choice" style="display:none"></div>
+  <main class="stage" id="stage">
+      <div class="field" id="field">
+        <svg class="turf" viewBox="0 204.4 1200 505.6" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="turfShade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0c281b"/><stop offset=".55" stop-color="#103422"/><stop offset="1" stop-color="#0d2c1e"/>
+        </linearGradient></defs>
+        <rect width="1200" height="760" fill="url(#turfShade)"/>
+        <rect x="100" y="0" width="50" height="750" fill="#fff" opacity=".02"/><rect x="200" y="0" width="50" height="750" fill="#fff" opacity=".02"/><rect x="300" y="0" width="50" height="750" fill="#fff" opacity=".02"/><rect x="400" y="0" width="50" height="750" fill="#fff" opacity=".02"/><rect x="500" y="0" width="50" height="750" fill="#fff" opacity=".02"/><rect x="600" y="0" width="50" height="750" fill="#fff" opacity=".02"/><rect x="700" y="0" width="50" height="750" fill="#fff" opacity=".02"/><rect x="800" y="0" width="50" height="750" fill="#fff" opacity=".02"/><rect x="900" y="0" width="50" height="750" fill="#fff" opacity=".02"/><rect x="1000" y="0" width="50" height="750" fill="#fff" opacity=".02"/>
+        <rect x="0" y="750" width="1200" height="10" fill="#000" opacity=".25"/>
+        <g stroke="#fff"><line x1="100" y1="0" x2="100" y2="750" stroke-width="3" opacity="0.5"/><line x1="150" y1="0" x2="150" y2="750" stroke-width="1.0" opacity="0.16"/><line x1="200" y1="0" x2="200" y2="750" stroke-width="1.6" opacity="0.3"/><line x1="250" y1="0" x2="250" y2="750" stroke-width="1.0" opacity="0.16"/><line x1="300" y1="0" x2="300" y2="750" stroke-width="1.6" opacity="0.3"/><line x1="350" y1="0" x2="350" y2="750" stroke-width="1.0" opacity="0.16"/><line x1="400" y1="0" x2="400" y2="750" stroke-width="1.6" opacity="0.3"/><line x1="450" y1="0" x2="450" y2="750" stroke-width="1.0" opacity="0.16"/><line x1="500" y1="0" x2="500" y2="750" stroke-width="1.6" opacity="0.3"/><line x1="550" y1="0" x2="550" y2="750" stroke-width="1.0" opacity="0.16"/><line x1="600" y1="0" x2="600" y2="750" stroke-width="2.4" opacity="0.3"/><line x1="650" y1="0" x2="650" y2="750" stroke-width="1.0" opacity="0.16"/><line x1="700" y1="0" x2="700" y2="750" stroke-width="1.6" opacity="0.3"/><line x1="750" y1="0" x2="750" y2="750" stroke-width="1.0" opacity="0.16"/><line x1="800" y1="0" x2="800" y2="750" stroke-width="1.6" opacity="0.3"/><line x1="850" y1="0" x2="850" y2="750" stroke-width="1.0" opacity="0.16"/><line x1="900" y1="0" x2="900" y2="750" stroke-width="1.6" opacity="0.3"/><line x1="950" y1="0" x2="950" y2="750" stroke-width="1.0" opacity="0.16"/><line x1="1000" y1="0" x2="1000" y2="750" stroke-width="1.6" opacity="0.3"/><line x1="1050" y1="0" x2="1050" y2="750" stroke-width="1.0" opacity="0.16"/><line x1="1100" y1="0" x2="1100" y2="750" stroke-width="3" opacity="0.5"/><line x1="100" y1="750" x2="1100" y2="750" stroke-width="3" opacity=".45"/></g>
+        <g stroke="#fff" stroke-width="1.2" opacity=".22"><line x1="110" y1="385.4466666666667" x2="110" y2="403.4466666666667"/><line x1="110" y1="29.89333333333343" x2="110" y2="47.89333333333343"/><line x1="110" y1="736" x2="110" y2="750"/><line x1="120" y1="385.4466666666667" x2="120" y2="403.4466666666667"/><line x1="120" y1="29.89333333333343" x2="120" y2="47.89333333333343"/><line x1="120" y1="736" x2="120" y2="750"/><line x1="130" y1="385.4466666666667" x2="130" y2="403.4466666666667"/><line x1="130" y1="29.89333333333343" x2="130" y2="47.89333333333343"/><line x1="130" y1="736" x2="130" y2="750"/><line x1="140" y1="385.4466666666667" x2="140" y2="403.4466666666667"/><line x1="140" y1="29.89333333333343" x2="140" y2="47.89333333333343"/><line x1="140" y1="736" x2="140" y2="750"/><line x1="160" y1="385.4466666666667" x2="160" y2="403.4466666666667"/><line x1="160" y1="29.89333333333343" x2="160" y2="47.89333333333343"/><line x1="160" y1="736" x2="160" y2="750"/><line x1="170" y1="385.4466666666667" x2="170" y2="403.4466666666667"/><line x1="170" y1="29.89333333333343" x2="170" y2="47.89333333333343"/><line x1="170" y1="736" x2="170" y2="750"/><line x1="180" y1="385.4466666666667" x2="180" y2="403.4466666666667"/><line x1="180" y1="29.89333333333343" x2="180" y2="47.89333333333343"/><line x1="180" y1="736" x2="180" y2="750"/><line x1="190" y1="385.4466666666667" x2="190" y2="403.4466666666667"/><line x1="190" y1="29.89333333333343" x2="190" y2="47.89333333333343"/><line x1="190" y1="736" x2="190" y2="750"/><line x1="210" y1="385.4466666666667" x2="210" y2="403.4466666666667"/><line x1="210" y1="29.89333333333343" x2="210" y2="47.89333333333343"/><line x1="210" y1="736" x2="210" y2="750"/><line x1="220" y1="385.4466666666667" x2="220" y2="403.4466666666667"/><line x1="220" y1="29.89333333333343" x2="220" y2="47.89333333333343"/><line x1="220" y1="736" x2="220" y2="750"/><line x1="230" y1="385.4466666666667" x2="230" y2="403.4466666666667"/><line x1="230" y1="29.89333333333343" x2="230" y2="47.89333333333343"/><line x1="230" y1="736" x2="230" y2="750"/><line x1="240" y1="385.4466666666667" x2="240" y2="403.4466666666667"/><line x1="240" y1="29.89333333333343" x2="240" y2="47.89333333333343"/><line x1="240" y1="736" x2="240" y2="750"/><line x1="260" y1="385.4466666666667" x2="260" y2="403.4466666666667"/><line x1="260" y1="29.89333333333343" x2="260" y2="47.89333333333343"/><line x1="260" y1="736" x2="260" y2="750"/><line x1="270" y1="385.4466666666667" x2="270" y2="403.4466666666667"/><line x1="270" y1="29.89333333333343" x2="270" y2="47.89333333333343"/><line x1="270" y1="736" x2="270" y2="750"/><line x1="280" y1="385.4466666666667" x2="280" y2="403.4466666666667"/><line x1="280" y1="29.89333333333343" x2="280" y2="47.89333333333343"/><line x1="280" y1="736" x2="280" y2="750"/><line x1="290" y1="385.4466666666667" x2="290" y2="403.4466666666667"/><line x1="290" y1="29.89333333333343" x2="290" y2="47.89333333333343"/><line x1="290" y1="736" x2="290" y2="750"/><line x1="310" y1="385.4466666666667" x2="310" y2="403.4466666666667"/><line x1="310" y1="29.89333333333343" x2="310" y2="47.89333333333343"/><line x1="310" y1="736" x2="310" y2="750"/><line x1="320" y1="385.4466666666667" x2="320" y2="403.4466666666667"/><line x1="320" y1="29.89333333333343" x2="320" y2="47.89333333333343"/><line x1="320" y1="736" x2="320" y2="750"/><line x1="330" y1="385.4466666666667" x2="330" y2="403.4466666666667"/><line x1="330" y1="29.89333333333343" x2="330" y2="47.89333333333343"/><line x1="330" y1="736" x2="330" y2="750"/><line x1="340" y1="385.4466666666667" x2="340" y2="403.4466666666667"/><line x1="340" y1="29.89333333333343" x2="340" y2="47.89333333333343"/><line x1="340" y1="736" x2="340" y2="750"/><line x1="360" y1="385.4466666666667" x2="360" y2="403.4466666666667"/><line x1="360" y1="29.89333333333343" x2="360" y2="47.89333333333343"/><line x1="360" y1="736" x2="360" y2="750"/><line x1="370" y1="385.4466666666667" x2="370" y2="403.4466666666667"/><line x1="370" y1="29.89333333333343" x2="370" y2="47.89333333333343"/><line x1="370" y1="736" x2="370" y2="750"/><line x1="380" y1="385.4466666666667" x2="380" y2="403.4466666666667"/><line x1="380" y1="29.89333333333343" x2="380" y2="47.89333333333343"/><line x1="380" y1="736" x2="380" y2="750"/><line x1="390" y1="385.4466666666667" x2="390" y2="403.4466666666667"/><line x1="390" y1="29.89333333333343" x2="390" y2="47.89333333333343"/><line x1="390" y1="736" x2="390" y2="750"/><line x1="410" y1="385.4466666666667" x2="410" y2="403.4466666666667"/><line x1="410" y1="29.89333333333343" x2="410" y2="47.89333333333343"/><line x1="410" y1="736" x2="410" y2="750"/><line x1="420" y1="385.4466666666667" x2="420" y2="403.4466666666667"/><line x1="420" y1="29.89333333333343" x2="420" y2="47.89333333333343"/><line x1="420" y1="736" x2="420" y2="750"/><line x1="430" y1="385.4466666666667" x2="430" y2="403.4466666666667"/><line x1="430" y1="29.89333333333343" x2="430" y2="47.89333333333343"/><line x1="430" y1="736" x2="430" y2="750"/><line x1="440" y1="385.4466666666667" x2="440" y2="403.4466666666667"/><line x1="440" y1="29.89333333333343" x2="440" y2="47.89333333333343"/><line x1="440" y1="736" x2="440" y2="750"/><line x1="460" y1="385.4466666666667" x2="460" y2="403.4466666666667"/><line x1="460" y1="29.89333333333343" x2="460" y2="47.89333333333343"/><line x1="460" y1="736" x2="460" y2="750"/><line x1="470" y1="385.4466666666667" x2="470" y2="403.4466666666667"/><line x1="470" y1="29.89333333333343" x2="470" y2="47.89333333333343"/><line x1="470" y1="736" x2="470" y2="750"/><line x1="480" y1="385.4466666666667" x2="480" y2="403.4466666666667"/><line x1="480" y1="29.89333333333343" x2="480" y2="47.89333333333343"/><line x1="480" y1="736" x2="480" y2="750"/><line x1="490" y1="385.4466666666667" x2="490" y2="403.4466666666667"/><line x1="490" y1="29.89333333333343" x2="490" y2="47.89333333333343"/><line x1="490" y1="736" x2="490" y2="750"/><line x1="510" y1="385.4466666666667" x2="510" y2="403.4466666666667"/><line x1="510" y1="29.89333333333343" x2="510" y2="47.89333333333343"/><line x1="510" y1="736" x2="510" y2="750"/><line x1="520" y1="385.4466666666667" x2="520" y2="403.4466666666667"/><line x1="520" y1="29.89333333333343" x2="520" y2="47.89333333333343"/><line x1="520" y1="736" x2="520" y2="750"/><line x1="530" y1="385.4466666666667" x2="530" y2="403.4466666666667"/><line x1="530" y1="29.89333333333343" x2="530" y2="47.89333333333343"/><line x1="530" y1="736" x2="530" y2="750"/><line x1="540" y1="385.4466666666667" x2="540" y2="403.4466666666667"/><line x1="540" y1="29.89333333333343" x2="540" y2="47.89333333333343"/><line x1="540" y1="736" x2="540" y2="750"/><line x1="560" y1="385.4466666666667" x2="560" y2="403.4466666666667"/><line x1="560" y1="29.89333333333343" x2="560" y2="47.89333333333343"/><line x1="560" y1="736" x2="560" y2="750"/><line x1="570" y1="385.4466666666667" x2="570" y2="403.4466666666667"/><line x1="570" y1="29.89333333333343" x2="570" y2="47.89333333333343"/><line x1="570" y1="736" x2="570" y2="750"/><line x1="580" y1="385.4466666666667" x2="580" y2="403.4466666666667"/><line x1="580" y1="29.89333333333343" x2="580" y2="47.89333333333343"/><line x1="580" y1="736" x2="580" y2="750"/><line x1="590" y1="385.4466666666667" x2="590" y2="403.4466666666667"/><line x1="590" y1="29.89333333333343" x2="590" y2="47.89333333333343"/><line x1="590" y1="736" x2="590" y2="750"/><line x1="610" y1="385.4466666666667" x2="610" y2="403.4466666666667"/><line x1="610" y1="29.89333333333343" x2="610" y2="47.89333333333343"/><line x1="610" y1="736" x2="610" y2="750"/><line x1="620" y1="385.4466666666667" x2="620" y2="403.4466666666667"/><line x1="620" y1="29.89333333333343" x2="620" y2="47.89333333333343"/><line x1="620" y1="736" x2="620" y2="750"/><line x1="630" y1="385.4466666666667" x2="630" y2="403.4466666666667"/><line x1="630" y1="29.89333333333343" x2="630" y2="47.89333333333343"/><line x1="630" y1="736" x2="630" y2="750"/><line x1="640" y1="385.4466666666667" x2="640" y2="403.4466666666667"/><line x1="640" y1="29.89333333333343" x2="640" y2="47.89333333333343"/><line x1="640" y1="736" x2="640" y2="750"/><line x1="660" y1="385.4466666666667" x2="660" y2="403.4466666666667"/><line x1="660" y1="29.89333333333343" x2="660" y2="47.89333333333343"/><line x1="660" y1="736" x2="660" y2="750"/><line x1="670" y1="385.4466666666667" x2="670" y2="403.4466666666667"/><line x1="670" y1="29.89333333333343" x2="670" y2="47.89333333333343"/><line x1="670" y1="736" x2="670" y2="750"/><line x1="680" y1="385.4466666666667" x2="680" y2="403.4466666666667"/><line x1="680" y1="29.89333333333343" x2="680" y2="47.89333333333343"/><line x1="680" y1="736" x2="680" y2="750"/><line x1="690" y1="385.4466666666667" x2="690" y2="403.4466666666667"/><line x1="690" y1="29.89333333333343" x2="690" y2="47.89333333333343"/><line x1="690" y1="736" x2="690" y2="750"/><line x1="710" y1="385.4466666666667" x2="710" y2="403.4466666666667"/><line x1="710" y1="29.89333333333343" x2="710" y2="47.89333333333343"/><line x1="710" y1="736" x2="710" y2="750"/><line x1="720" y1="385.4466666666667" x2="720" y2="403.4466666666667"/><line x1="720" y1="29.89333333333343" x2="720" y2="47.89333333333343"/><line x1="720" y1="736" x2="720" y2="750"/><line x1="730" y1="385.4466666666667" x2="730" y2="403.4466666666667"/><line x1="730" y1="29.89333333333343" x2="730" y2="47.89333333333343"/><line x1="730" y1="736" x2="730" y2="750"/><line x1="740" y1="385.4466666666667" x2="740" y2="403.4466666666667"/><line x1="740" y1="29.89333333333343" x2="740" y2="47.89333333333343"/><line x1="740" y1="736" x2="740" y2="750"/><line x1="760" y1="385.4466666666667" x2="760" y2="403.4466666666667"/><line x1="760" y1="29.89333333333343" x2="760" y2="47.89333333333343"/><line x1="760" y1="736" x2="760" y2="750"/><line x1="770" y1="385.4466666666667" x2="770" y2="403.4466666666667"/><line x1="770" y1="29.89333333333343" x2="770" y2="47.89333333333343"/><line x1="770" y1="736" x2="770" y2="750"/><line x1="780" y1="385.4466666666667" x2="780" y2="403.4466666666667"/><line x1="780" y1="29.89333333333343" x2="780" y2="47.89333333333343"/><line x1="780" y1="736" x2="780" y2="750"/><line x1="790" y1="385.4466666666667" x2="790" y2="403.4466666666667"/><line x1="790" y1="29.89333333333343" x2="790" y2="47.89333333333343"/><line x1="790" y1="736" x2="790" y2="750"/><line x1="810" y1="385.4466666666667" x2="810" y2="403.4466666666667"/><line x1="810" y1="29.89333333333343" x2="810" y2="47.89333333333343"/><line x1="810" y1="736" x2="810" y2="750"/><line x1="820" y1="385.4466666666667" x2="820" y2="403.4466666666667"/><line x1="820" y1="29.89333333333343" x2="820" y2="47.89333333333343"/><line x1="820" y1="736" x2="820" y2="750"/><line x1="830" y1="385.4466666666667" x2="830" y2="403.4466666666667"/><line x1="830" y1="29.89333333333343" x2="830" y2="47.89333333333343"/><line x1="830" y1="736" x2="830" y2="750"/><line x1="840" y1="385.4466666666667" x2="840" y2="403.4466666666667"/><line x1="840" y1="29.89333333333343" x2="840" y2="47.89333333333343"/><line x1="840" y1="736" x2="840" y2="750"/><line x1="860" y1="385.4466666666667" x2="860" y2="403.4466666666667"/><line x1="860" y1="29.89333333333343" x2="860" y2="47.89333333333343"/><line x1="860" y1="736" x2="860" y2="750"/><line x1="870" y1="385.4466666666667" x2="870" y2="403.4466666666667"/><line x1="870" y1="29.89333333333343" x2="870" y2="47.89333333333343"/><line x1="870" y1="736" x2="870" y2="750"/><line x1="880" y1="385.4466666666667" x2="880" y2="403.4466666666667"/><line x1="880" y1="29.89333333333343" x2="880" y2="47.89333333333343"/><line x1="880" y1="736" x2="880" y2="750"/><line x1="890" y1="385.4466666666667" x2="890" y2="403.4466666666667"/><line x1="890" y1="29.89333333333343" x2="890" y2="47.89333333333343"/><line x1="890" y1="736" x2="890" y2="750"/><line x1="910" y1="385.4466666666667" x2="910" y2="403.4466666666667"/><line x1="910" y1="29.89333333333343" x2="910" y2="47.89333333333343"/><line x1="910" y1="736" x2="910" y2="750"/><line x1="920" y1="385.4466666666667" x2="920" y2="403.4466666666667"/><line x1="920" y1="29.89333333333343" x2="920" y2="47.89333333333343"/><line x1="920" y1="736" x2="920" y2="750"/><line x1="930" y1="385.4466666666667" x2="930" y2="403.4466666666667"/><line x1="930" y1="29.89333333333343" x2="930" y2="47.89333333333343"/><line x1="930" y1="736" x2="930" y2="750"/><line x1="940" y1="385.4466666666667" x2="940" y2="403.4466666666667"/><line x1="940" y1="29.89333333333343" x2="940" y2="47.89333333333343"/><line x1="940" y1="736" x2="940" y2="750"/><line x1="960" y1="385.4466666666667" x2="960" y2="403.4466666666667"/><line x1="960" y1="29.89333333333343" x2="960" y2="47.89333333333343"/><line x1="960" y1="736" x2="960" y2="750"/><line x1="970" y1="385.4466666666667" x2="970" y2="403.4466666666667"/><line x1="970" y1="29.89333333333343" x2="970" y2="47.89333333333343"/><line x1="970" y1="736" x2="970" y2="750"/><line x1="980" y1="385.4466666666667" x2="980" y2="403.4466666666667"/><line x1="980" y1="29.89333333333343" x2="980" y2="47.89333333333343"/><line x1="980" y1="736" x2="980" y2="750"/><line x1="990" y1="385.4466666666667" x2="990" y2="403.4466666666667"/><line x1="990" y1="29.89333333333343" x2="990" y2="47.89333333333343"/><line x1="990" y1="736" x2="990" y2="750"/><line x1="1010" y1="385.4466666666667" x2="1010" y2="403.4466666666667"/><line x1="1010" y1="29.89333333333343" x2="1010" y2="47.89333333333343"/><line x1="1010" y1="736" x2="1010" y2="750"/><line x1="1020" y1="385.4466666666667" x2="1020" y2="403.4466666666667"/><line x1="1020" y1="29.89333333333343" x2="1020" y2="47.89333333333343"/><line x1="1020" y1="736" x2="1020" y2="750"/><line x1="1030" y1="385.4466666666667" x2="1030" y2="403.4466666666667"/><line x1="1030" y1="29.89333333333343" x2="1030" y2="47.89333333333343"/><line x1="1030" y1="736" x2="1030" y2="750"/><line x1="1040" y1="385.4466666666667" x2="1040" y2="403.4466666666667"/><line x1="1040" y1="29.89333333333343" x2="1040" y2="47.89333333333343"/><line x1="1040" y1="736" x2="1040" y2="750"/><line x1="1060" y1="385.4466666666667" x2="1060" y2="403.4466666666667"/><line x1="1060" y1="29.89333333333343" x2="1060" y2="47.89333333333343"/><line x1="1060" y1="736" x2="1060" y2="750"/><line x1="1070" y1="385.4466666666667" x2="1070" y2="403.4466666666667"/><line x1="1070" y1="29.89333333333343" x2="1070" y2="47.89333333333343"/><line x1="1070" y1="736" x2="1070" y2="750"/><line x1="1080" y1="385.4466666666667" x2="1080" y2="403.4466666666667"/><line x1="1080" y1="29.89333333333343" x2="1080" y2="47.89333333333343"/><line x1="1080" y1="736" x2="1080" y2="750"/><line x1="1090" y1="385.4466666666667" x2="1090" y2="403.4466666666667"/><line x1="1090" y1="29.89333333333343" x2="1090" y2="47.89333333333343"/><line x1="1090" y1="736" x2="1090" y2="750"/></g>
+        <g fill="#fff" opacity=".24" font-family="Geist Mono, ui-monospace, monospace" font-weight="700" font-size="44" text-anchor="middle" dominant-baseline="middle" letter-spacing="5"><text x="202.5" y="610">10</text><text x="302.5" y="610">20</text><text x="402.5" y="610">30</text><text x="502.5" y="610">40</text><text x="602.5" y="610">50</text><text x="702.5" y="610">40</text><text x="802.5" y="610">30</text><text x="902.5" y="610">20</text><text x="1002.5" y="610">10</text></g>
+        <g fill="#fff" opacity=".22"><path d="M150 615 l14 -8 v16 z"/><path d="M250 615 l14 -8 v16 z"/><path d="M350 615 l14 -8 v16 z"/><path d="M450 615 l14 -8 v16 z"/><path d="M750 615 l-14 -8 v16 z"/><path d="M850 615 l-14 -8 v16 z"/><path d="M950 615 l-14 -8 v16 z"/><path d="M1050 615 l-14 -8 v16 z"/></g>
+      </svg>
+        <div class="ez us"></div>
+        <div class="ez opp"></div>
+        <div class="fline ltg" id="ltg-line" hidden></div>
+        <div class="fline los" id="los-line"></div>
+        <div class="ball-marker" id="ball-marker">
+          <div class="ball-ring"></div>
+          <svg class="ball" viewBox="0 0 42 26" aria-hidden="true">
+            <ellipse cx="21" cy="13" rx="19" ry="11" fill="#8a4b22" stroke="#ffcc33" stroke-width="1.8"/>
+            <path d="M6 13 Q21 5 36 13 Q21 21 6 13" fill="none" stroke="#5c2f12" stroke-width="1"/>
+            <line x1="14" y1="13" x2="28" y2="13" stroke="#fff" stroke-width="1.6"/>
+            <g stroke="#fff" stroke-width="1.4"><line x1="16" y1="10.5" x2="16" y2="15.5"/><line x1="19" y1="10.5" x2="19" y2="15.5"/><line x1="22" y1="10.5" x2="22" y2="15.5"/><line x1="25" y1="10.5" x2="25" y2="15.5"/></g>
+          </svg>
+          <div class="dir right" id="dir-arrow">›››</div>
+          <div class="ball-chip"><div class="chip-team" id="chip-team"></div><div class="chip-body"><div id="situation">1st &amp; 10</div><div id="spot-label"></div></div></div>
+        </div>
+      </div>
+      <div class="fade"></div>
+        <div class="caption" id="last-play" role="button" aria-label="Last play — open play-by-play">
+          <div class="cap-tag"><span id="cap-tag"></span></div>
+          <div class="cap-text" id="cap-text"><div class="cap-scroll" id="cap-scroll"></div></div>
+          <div class="cap-more" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 15l6-6 6 6"/></svg></div>
+        </div>
+      <div class="cap-menu" id="cap-menu" hidden>
+        <div class="cap-menu-what" id="cap-menu-what"></div>
+        <button class="cap-btn danger" id="btn-undo" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo this play</button>
+        <button class="cap-btn" id="btn-history" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Play-by-play</button>
+      </div>
+      <div class="field-scores">
+        <div class="fs us"><span class="score" id="score-us">0</span><span class="bar"></span></div>
+        <div class="fs opp"><span class="score" id="score-opp">0</span><span class="bar"></span></div>
+      </div>
   </main>
 
-  <div class="bottom-row">
-    <button id="btn-undo" disabled>Undo</button>
-    <button id="btn-history">History</button>
-    <button id="btn-stats">Stats</button>
-    <button id="btn-game">Game</button>
+  <section class="controls" id="controls">
+    <div class="idle-ui">
+      <div class="row-main" id="play-types">
+        <button class="chip" data-kind="run">Rush</button>
+        <button class="chip" data-kind="pass">Pass</button>
+      </div>
+      <div class="row-sub">
+        <button class="chip" data-kind="sack">Sack</button>
+        <button class="chip" data-kind="kneel">Kneel</button>
+        <button class="chip" data-kind="spike">Spike</button>
+      </div>
+    </div>
+
+    <div class="entry-ui">
+      <div class="entry-head">
+        <button class="pad-cancel" id="pad-cancel" type="button" aria-label="Cancel play">✕</button>
+        <div class="pad-header" id="pad-header">Select a play type</div>
+        <div class="pad-display empty" id="pad-display">—</div>
+      </div>
+      <div id="pad-yard" style="display:none">
+        <div class="side-toggle" id="side-toggle"><button data-side="own">Own</button><button data-side="opp">Opp</button></div>
+      </div>
+      <div class="pad" id="pad-number" style="display:none">
+        <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="4">4</button><button data-key="5">5</button>
+        <button data-key="6">6</button><button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="0">0</button>
+        <div class="pad-row">
+          <button data-key="back" class="ghost" aria-label="Delete">⌫</button>
+          <button id="pad-skip-btn" type="button" class="ghost" style="display:none">Skip</button>
+          <button id="pad-fumble-btn" type="button" class="danger" style="display:none">Fumble</button>
+          <button data-key="ok" class="confirm" aria-label="Confirm">✓</button>
+        </div>
+      </div>
+      <div id="pad-choice" style="display:none"></div>
+      <input id="yard-input" type="hidden"><button id="yard-submit" type="button" hidden></button>
+    </div>
+  </section>
   </div>
 
-  <button class="fab fab-left fab-1" id="fab-penalty" type="button">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
-    Flag
-  </button>
-  <button class="fab fab-left fab-2" id="fab-bigplay" type="button">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-    Big
-  </button>
-  <button class="fab fab-right fab-1" id="fab-score" type="button">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>
-    Score
-  </button>
-  <button class="fab fab-right fab-2" id="fab-possession" type="button">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-    Ball
-  </button>
+  <!-- floating action buttons: truly above everything, on the screen edges -->
+  <div class="fab-col left">
+    <button class="fab flag" id="fab-penalty" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Flag</button>
+    <button class="fab big" id="fab-bigplay" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Big</button>
+  </div>
+  <div class="fab-col right">
+    <button class="fab act-score" id="fab-score" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>Score</button>
+    <button class="fab" id="fab-possession" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg>Ball</button>
+  </div>
 
   <dialog id="log-dialog">
     <h2>Play-by-play</h2>

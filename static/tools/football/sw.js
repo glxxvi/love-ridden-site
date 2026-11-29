@@ -1,5 +1,5 @@
 // sw.js — stale-while-revalidate, HTTP-cache-safe.
-const VERSION = 'v24';
+const VERSION = 'v26';
 const CACHE = `safb-${VERSION}`;
 const SHELL = [
   './', './index.html', './app.js', './storage.js', './roster.js',
@@ -12,6 +12,7 @@ const SHELL = [
   './logos/Hemphill.png', './logos/Shelbyville.png', './logos/Timpson.png',
   './fonts/GeistMono-VariableFont_wght.ttf',
   './fonts/GeistMono-Italic-VariableFont_wght.ttf',
+  './fonts/Oswald-VariableFont_wght.ttf',
 ];
 
 // Precache with no-store so we don't inherit stale browser HTTP cache entries.
