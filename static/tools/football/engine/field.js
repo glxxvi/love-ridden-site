@@ -60,9 +60,9 @@ export function downAndDistance(team, down, p, ltg) {
  * `names` = { US: 'San Augustine', OPP: 'Opponent' }
  */
 export function spotText(offense, p, names) {
-  if (p === 50) return offense === 'US' ? 'ball on the 50' : `${names.OPP}'s ball on the 50`;
+  if (p === 50) return offense === 'US' ? 'ball on the 50' : `${names.OPP} ball on the 50`;
   const { side, yd } = yardLine(p);
   const onOwnSide = side === offense;
   if (offense === 'US') return `ball on ${onOwnSide ? 'own' : `${names.OPP}'s`} ${yd}`;
-  return `${names.OPP}'s ball on ${onOwnSide ? 'their own' : `${names.US}'s`} ${yd}`;
+  return `${names.OPP} ball on ${onOwnSide ? 'its own' : `${names.US}'s`} ${yd}`;
 }

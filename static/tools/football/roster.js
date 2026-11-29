@@ -29,7 +29,11 @@ function extractTag(s, tag) {
 }
 
 function extractNickname(s) {
-  const m = s.match(/[“"]([^”"]+)[”"]/);
+  // Nickname marks seen in roster sheets: "Max", “Max”, 'Jo', ‘Jo’, ''Jo'', (Jo), «Jo». Single quotes only count when
+  // they wrap a whole word, so apostrophes inside names (O'Neal, De'Andre) are left alone.
+  const m = s.match(/[“"«„]+([^”"»“]+)[”"»“]+/)
+    || s.match(/(?:^|\s)[‘'`´]+([^‘'’`´]+?)[’'`´]+(?=\s|$)/)
+    || s.match(/\(([^()]+)\)/);
   if (!m) return { name: s.trim(), nickname: null };
   const nickname = m[1].trim();
   const name = s.replace(m[0], '').replace(/\s+/g, ' ').trim();

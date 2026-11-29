@@ -44,10 +44,12 @@ export function derive(s) {
   return d;
 }
 
+const jn = n => (n !== null && n !== '' && Number.isFinite(Number(n)) ? Number(n) : 999);   // #0 sorts first, unknown last
+
 export function finalize(book, drives) {
   const players = [...book.players.values()]
     .map(p => ({ ...p, d: derive(p.s) }))
-    .sort((a, b) => a.team.localeCompare(b.team) || (Number(a.num) || 999) - (Number(b.num) || 999));
+    .sort((a, b) => a.team.localeCompare(b.team) || jn(a.num) - jn(b.num));
 
   const teams = {};
   for (const t of ['US', 'OPP']) {

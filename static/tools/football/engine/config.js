@@ -8,7 +8,13 @@ export const RULES = {
   bigPlayYards: 15,
   kickoffSpotYd: 40,
   freeKickSpotYd: 20,
-  touchbackYd: 20,
+  touchbackYd: 20,              // punts and other kicks (NCAA / UIL)
+  kickoffTouchbackYd: 25,       // NCAA / UIL: a kickoff touchback comes out to the 25
+  kickoffFairCatchYd: 25,       // NCAA / UIL: a kickoff fair-caught inside the 25 is spotted at the 25
+  sackCountsAsRush: true,       // college / high-school stat convention: a sack is a QB rush for negative yards
+  timeoutsPerHalf: 3,           // NCAA / UIL: three per half, unused ones don't carry over
+  timeoutsPerOT: 1,             // NCAA / UIL: one per team in each overtime period
+  twoMinuteWarning: true,       // VERIFY: NCAA and NFHS have no 2-minute warning; this is an app option that stops the running clock at 2:00 of Q2/Q4
   defaultSecPerPlay: 25,
   kneelCountsAsRush: true,
   shareTfl: true,
@@ -88,4 +94,6 @@ export const FOULS = {
   illegal_forward_pass:   { label: 'Illegal Forward Pass',    yards: 5,  half: true, lossOfDown: true },
   ineligible_downfield:   { label: 'Ineligible Downfield',    yards: 5,  half: true },
   illegal_kicking:        { label: 'Illegal Kicking',         yards: 15, half: true },
+  // the officials weren't audible: only the yardage (and maybe the down) is known
+  unknown:                { label: 'Foul (not announced)',    yards: 0,  half: false, unlisted: true },
 };
