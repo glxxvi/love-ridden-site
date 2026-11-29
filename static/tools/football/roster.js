@@ -33,7 +33,7 @@ function extractNickname(s) {
   // they wrap a whole word, so apostrophes inside names (O'Neal, De'Andre) are left alone.
   const m = s.match(/[“"«„]+([^”"»“]+)[”"»“]+/)
     || s.match(/(?:^|\s)[‘'`´]+([^‘'’`´]+?)[’'`´]+(?=\s|$)/)
-    || s.match(/\(([^()]+)\)/);
+    || s.match(/\(([^()]{2,})\)/);          // (Jo) — but not a one-letter tag like (C)
   if (!m) return { name: s.trim(), nickname: null };
   const nickname = m[1].trim();
   const name = s.replace(m[0], '').replace(/\s+/g, ' ').trim();
