@@ -1076,7 +1076,6 @@ function renderRosterImport() {
       </div>
     `;
   }
-}
 
   app.innerHTML = `
     ${renderHeader()}
@@ -1161,6 +1160,7 @@ function renderRosterImport() {
       render();
     }
   });
+}
 
 function render() {
   switch (state.screen) {
