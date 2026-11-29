@@ -31,7 +31,7 @@ test('opponent run then defense-only tackle becomes a TFL big play', () => {
     play('run', { carrier: opp(12, 'First Last'), spot: F.pos('OPP', 42) }),
     play('tackle', { tackles: [us(13)], spot: F.pos('OPP', 35) }),
   ]);
-    assert.equal(g.entries[1].text, "Pfenex - #12 First Last 3 yard rush, Pfenex's ball on their own 42. 2nd & 7.");
+    assert.equal(g.entries[1].text, "Pfenex - #12 First Last 3 yard rush, Pfenex ball on its own 42. 2nd & 7.");
   const e = last(g);
   assert.equal(e.gain, -7);
   assert.deepEqual(e.big, ['Tackle for Loss']);
@@ -347,7 +347,7 @@ test('no roster: US players fall back to number-only, like the opponent', () => 
     poss('OPP', F.pos('OPP', 30)),
     play('run', { carrier: opp(22, 'Some Kid'), spot: F.pos('OPP', 34) }),
   ]);
-    assert.equal(last(g2).text, "Pfenex - #22 Some Kid 4 yard rush, Pfenex's ball on their own 34. 2nd & 6.");
+    assert.equal(last(g2).text, "Pfenex - #22 Some Kid 4 yard rush, Pfenex ball on its own 34. 2nd & 6.");
 });
 // ---------- 26: broken spots are rejected ----------
 test('spot: 105 and spot: -5 are rejected with a warning, event not applied', () => {
@@ -756,4 +756,114 @@ test('AUDIT: spike is a play that uses a down; its pass-attempt credit is a sing
   assert.equal(g.st.down, 2);
   assert.equal(T(g, 'US').plays, 1);
   assert.equal(T(g, 'US').yds, 0);
+});
+
+test('AUDIT: opponent with no roster prints the jersey number once', () => {
+  const g = replay({ ...setup, oppRoster: null }, [poss('OPP', 60), play('run', { carrier: opp(12), spot: 55 })]);
+  assert.match(last(g).text, /^Pfenex - #12 5 yard rush/);
+  assert.doesNotMatch(last(g).text, /#12 #12/);
+});
+
+test('AUDIT: kick and punt return TDs credit the kicker (distance to the catch) and the return yards', () => {
+  const g = replay(setup, [
+    { type: 'score', team: 'OPP', scoreType: 'td_kick_return', returner: opp(2), kicker: us(3), distance: 63, yards: 103 },
+  ]);
+  assert.equal(P(g, 'US:kyle-kicker').s['kick.ko'], 1);
+  assert.equal(P(g, 'US:kyle-kicker').s['kick.koyds'], 63);
+  assert.equal(P(g, 'OPP:#2').s['kr.yds'], 103);        // caught 3 yards deep in the end zone
+  const h = replay(setup, [
+    poss('US', 30),
+    { type: 'score', team: 'OPP', scoreType: 'td_punt_return', returner: opp(2), kicker: us(3), distance: 42, yards: 72 },
+  ]);
+  assert.equal(P(h, 'US:kyle-kicker').s['punt.yds'], 42);
+  assert.equal(T(h, 'US')['punt.att'], 1);
+  assert.equal(T(h, 'US')['punt.retyds'], 72);
+});
+
+test('NCAA/UIL: kickoff fair catch inside the 25 comes out to the 25; kickoff touchback to the 25, punt touchback to the 20', () => {
+  const g = replay(setup, [{ type: 'possession', reason: 'kickoff', offense: 'US', kickingTeam: 'OPP', fairCatch: true, spot: F.pos('US', 12), distance: 53 }]);
+  assert.equal(g.st.pos, 25);
+  const h = replay(setup, [{ type: 'possession', reason: 'kickoff', offense: 'US', kickingTeam: 'OPP', touchback: true, distance: 65 }]);
+  assert.equal(h.st.pos, 25);
+  assert.equal(T(h, 'OPP')['kick.yds'], 65);
+  const k = replay(setup, [poss('OPP', 40), { type: 'possession', reason: 'punt', offense: 'US', touchback: true }]);
+  assert.equal(k.st.pos, 20);
+});
+
+test('College/HS convention: a sack is a QB rush for negative yards (and still not a pass attempt)', () => {
+  const g = replay(setup, [poss('US', 30), play('sack', { passer: us(7), sackers: [opp(90)], spot: 24 })]);
+  const qb = P(g, 'US:jake-miller').s;
+  assert.equal(qb['rush.att'], 1);
+  assert.equal(qb['rush.yds'], -6);
+  assert.equal(qb['pass.att'], undefined);
+  assert.equal(T(g, 'US')['rush.yds'], -6);
+});
+
+test('Timeouts: three per half, reset at halftime, one per team in overtime', () => {
+  const S = testSetup();
+  const ev = [
+    { type: 'timeout', team: 'US', clock: clk(1, '8:00') },
+    { type: 'timeout', team: 'US', clock: clk(2, '1:10') },
+    { type: 'timeout', team: 'OPP', clock: clk(2, '0:40') },
+  ];
+  let g = replay(S, ev);
+  assert.deepEqual(g.st.timeouts, { US: 1, OPP: 2 });
+  assert.equal(g.entries[0].title, 'Timeout');
+  assert.match(g.entries[0].text, /^Timeout, .+ \(2 timeouts left\)\./);
+  assert.equal(g.stats.teams.US.timeouts, 2);
+  g = replay(S, [...ev, { type: 'quarter', q: 3, clock: clk(3, '12:00') }]);
+  assert.deepEqual(g.st.timeouts, { US: 3, OPP: 3 });
+  g = replay(S, [...ev, { type: 'quarter', q: 5 }, { type: 'timeout', team: 'OPP' }]);
+  assert.deepEqual(g.st.timeouts, { US: 1, OPP: 0 });
+  g = replay(S, [...ev, { type: 'timeout', team: 'US' }, { type: 'timeout', team: 'US' }]);
+  assert.equal(g.st.timeouts.US, 0);
+  assert.ok(g.warnings.some(w => /no timeouts left/.test(w.message)));
+});
+
+test('Unannounced foul: only the yardage is known, down rule chosen by the user', () => {
+  const S = testSetup();
+  const base = [{ type: 'possession', reason: 'other', offense: 'US', spot: 40 }];
+  let g = replay(S, [...base, { type: 'penalty', foul: 'unknown', team: 'OPP', accepted: true, from: 40, to: 45, autoFirst: false, lossOfDown: false }]);
+  assert.equal(g.st.pos, 45); assert.equal(g.st.down, 1);
+  assert.match(last(g).text, /^PENALTY on .+: Foul \(not announced\), 5 yards, accepted\./);
+  g = replay(S, [...base, { type: 'play', kind: 'run', carrier: us(22), spot: 42 },
+    { type: 'penalty', foul: 'unknown', team: 'US', accepted: true, from: 42, to: 32, autoFirst: false, lossOfDown: true }]);
+  assert.equal(g.st.pos, 32); assert.equal(g.st.down, 3);
+});
+
+test('A fumble linked to the run it came from says so', () => {
+  const S = testSetup();
+  const g = replay(S, [{ type: 'possession', reason: 'other', offense: 'US', spot: 30 },
+    { type: 'play', kind: 'run', carrier: us(22), spot: 36, id: 'r' },
+    { type: 'possession', reason: 'fumble', offense: 'OPP', fumbledBy: us(22), recoveredBy: opp(44), spot: 36, linked: 'r' }]);
+  assert.match(last(g).text, /^FUMBLE on the play: #22 .+ fumbles, recovered by #44 for .+\. .+ ball on .+'s 36\. 1st & 10\.$/);
+  assert.equal(P(g, g.stats.players.find(p => p.num === 22 && p.team === 'US').key).s['rush.yds'], 6);
+});
+
+test('Second half opens with a kickoff to the team that kicked off the game', () => {
+  const S = { ...testSetup(), openingKick: 'OPP' };
+  const g = replay(S, [{ type: 'possession', reason: 'other', offense: 'OPP', spot: 60 }, { type: 'quarter', q: 3, clock: clk(3, '12:00') }]);
+  assert.deepEqual(g.st.awaitingPossession, { reason: 'kickoff', suggestedOffense: 'OPP' });
+});
+
+test('Return tacklers get the tackle; the return prose names them', () => {
+  const S = testSetup();
+  const g = replay(S, [{ type: 'possession', reason: 'kickoff', offense: 'OPP', kicker: us(19), returner: opp(3), catchAt: 95, spot: 72, returnYards: 23, distance: 55, tacklers: [us(34)] }]);
+  assert.match(last(g).text, /returned by #3[^,]* for 23 yards \(tackled by #34[^)]*\)\./);
+  const t = g.stats.players.find(p => p.team === 'US' && p.num === 34);
+  assert.equal(t.s['def.tkl'], 1);
+});
+
+test('Overtime: series start at the opponent 25 and a score is followed by the other team\'s series, not a kickoff', () => {
+  const S = testSetup();
+  let g = replay(S, [{ type: 'possession', reason: 'other', offense: 'US', spot: 50 }, { type: 'quarter', q: 5 }]);
+  assert.equal(g.st.awaitingPossession.reason, 'ot');
+  g = replay(S, [{ type: 'possession', reason: 'other', offense: 'US', spot: 50 }, { type: 'quarter', q: 5 },
+    { type: 'possession', reason: 'ot', offense: 'US', spot: 75 }]);
+  assert.equal(g.st.pos, 75); assert.equal(g.st.down, 1);
+  assert.match(last(g).text, /^Overtime series\. Love Ridden ball on Pfenex's 25\. 1st & 10\.$/);
+  g = replay(S, [{ type: 'possession', reason: 'other', offense: 'US', spot: 50 }, { type: 'quarter', q: 5 },
+    { type: 'possession', reason: 'ot', offense: 'US', spot: 75 }, { type: 'score', team: 'US', scoreType: 'td_rush', carrier: us(22), yards: 25 },
+    { type: 'try', team: 'US', tryType: 'kick', good: true, kicker: us(3) }]);
+  assert.deepEqual(g.st.awaitingPossession, { reason: 'ot', suggestedOffense: 'OPP' });
 });

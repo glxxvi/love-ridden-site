@@ -139,6 +139,8 @@ export function possessionText(cx, f) {
     }
     case 'downs':
       return `Turnover on downs. ${T}`;
+    case 'ot':
+      return `Overtime series. ${T}`;
     case 'missed_fg':
       return `${cx.names[kicking]} - ${who(f.kicker)}${f.distance ? ` ${f.distance} yard` : ''} field goal no good. ${T}`;
     case 'blocked_fg':

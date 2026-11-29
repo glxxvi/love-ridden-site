@@ -25,7 +25,6 @@ const THEMES = [
     primaryFg: '#ffffff',
     secondary: '#000000',
     logo: './logos/San-Augustine.png',
-    wordmark: 'https://i.ibb.co/NRDRvyF/San-Augustine-Word-Mark.png',
     dark: { bg: '#0a0a0b', bg2: '#171718', bg3: '#232325', border: '#2f2f32' },
     light: { bg: '#f7f6f5', bg2: '#ffffff', bg3: '#f1efee', border: '#e2dedb' },
     matches: ['san augustine', 'san augustine wolves', 'sa', 'sa wolves', 'wolves', 'sa wolfpack', 'san augustine wolf pack'],
@@ -41,7 +40,6 @@ const THEMES = [
     primaryFg: '#ffffff',
     secondary: '#000000',
     logo: './logos/Joaquin.png',
-    wordmark: 'https://i.ibb.co/v4B0g82C/IMG-1350.png',
     dark: { bg: '#08090d', bg2: '#10141b', bg3: '#191f29', border: '#232b38' },
     light: { bg: '#f5f7fa', bg2: '#ffffff', bg3: '#eef1f6', border: '#d4dae3' },
     matches: ['joaquin', 'joe quinn', 'joaquin rams', 'rams'],
@@ -59,7 +57,6 @@ const DEFAULT_THEME = {
   primaryFg: '#052418',
   secondary: '#000000',
   logo: null,
-  wordmark: null,
   dark: { bg: '#0a0a0b', bg2: '#151516', bg3: '#1f1f21', border: '#2a2a2d' },
   light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
   matches: [],
@@ -1189,7 +1186,7 @@ async function boot() {
     await loadSetup();
     render();
   } catch (e) {
-    app.innerHTML = `<p class="bad" style="padding:1rem">Boot failed: ${e.message}</p>`;
+    app.innerHTML = `<p class="bad" style="padding:1rem">Boot failed: ${esc(e.message)}</p>`;
   }
 }
 

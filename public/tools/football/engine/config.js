@@ -6,9 +6,16 @@ export const RULES = {
   points: { td: 6, fg: 3, safety: 2, kickTry: 1, twoPoint: 2 },
   firstDownYards: 10,
   bigPlayYards: 15,
-  kickoffSpotYd: 40,
+  kickoffSpotYd: 40,            // UIL exception 44: kickoffs from the kicking team's 40 (NCAA uses the 35)
   freeKickSpotYd: 20,
-  touchbackYd: 20,
+  touchbackYd: 20,              // punts and other kicks (NCAA / UIL)
+  kickoffTouchbackYd: 25,       // NCAA / UIL: a kickoff touchback comes out to the 25
+  kickoffFairCatchYd: 25,       // NCAA / UIL: a kickoff fair-caught inside the 25 is spotted at the 25
+  sackCountsAsRush: true,       // college / high-school stat convention: a sack is a QB rush for negative yards
+  timeoutsPerHalf: 3,           // NCAA / UIL: three per half, unused ones don't carry over
+  timeoutsPerOT: 1,             // NCAA / UIL: one per team in each overtime period
+  twoMinuteWarning: true,       // NCAA rule 3-3-5-b two-minute timeout (kept by UIL, exception 41): the clock stops at 2:00 of Q2/Q4
+  otStartYd: 25,                // NCAA / UIL overtime: each possession starts at the opponent's 25
   defaultSecPerPlay: 25,
   kneelCountsAsRush: true,
   shareTfl: true,
@@ -88,4 +95,6 @@ export const FOULS = {
   illegal_forward_pass:   { label: 'Illegal Forward Pass',    yards: 5,  half: true, lossOfDown: true },
   ineligible_downfield:   { label: 'Ineligible Downfield',    yards: 5,  half: true },
   illegal_kicking:        { label: 'Illegal Kicking',         yards: 15, half: true },
+  // the officials weren't audible: only the yardage (and maybe the down) is known
+  unknown:                { label: 'Foul (not announced)',    yards: 0,  half: false, unlisted: true },
 };

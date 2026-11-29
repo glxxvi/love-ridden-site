@@ -314,8 +314,13 @@ function animateBall(g) {
   const ev = events.find(e => e.id === lastE.id) || {};
   if (lastE.type === 'possession') return replayChange(ev, from, to, g);
   if (lastE.type === 'score') return replayScore(ev, from, g);
+  if (lastE.type === 'try') return replayTry(ev, g);
   if (from == null || lastE.type !== 'play') return false;
-  if (ev.kind === 'pass' && ev.completed && from !== to) flightArc(xPct(from), xPct(to));
+  if (ev.kind === 'pass' && ev.completed && from !== to) {
+    const s = g.st, awaiting = !!(s.awaitingTry || s.awaitingPossession || !s.offense);
+    flightArc(xPct(from), xPct(to), { done: () => panCamera(s.pos, s.offense, awaiting) });
+    return true;
+  }
   else if (['run', 'kneel', 'sack', 'tackle'].includes(ev.kind)) runDust(xPct(from), xPct(to));
   return false;
 }
@@ -335,19 +340,13 @@ function replayChange(ev, from, to, g) {
   panCamera(launch, null, true, true);
   fieldEl.classList.add('in-flight');
   requestAnimationFrame(() => {
-    fieldEl.style.transitionDuration = `${flight}ms`;
-    fieldEl.style.transitionTimingFunction = 'cubic-bezier(.45,.05,.55,.95)';   // camera keeps pace with the ball
-    panCamera(land, null, true);
     flightArc(xPct(launch), xPct(land), {
       dur: flight, peak: big ? 34 : null, keepHidden: true,
       done: () => {
-        fieldEl.style.transitionDuration = '';
         const ret = ev.touchback ? 0 : Math.abs(to - land);
-        if (ret < 0.5) { fieldEl.style.transitionTimingFunction = ''; fieldEl.classList.remove('in-flight'); panCamera(to, off, awaiting); return; }
+        if (ret < 0.5) { fieldEl.classList.remove('in-flight'); panCamera(to, off, awaiting); return; }
         const rd = Math.min(1600, 500 + ret * 30);
-        fieldEl.style.transitionDuration = `${rd}ms`;
-        panCamera(to, off, awaiting);
-        groundBall(xPct(land), xPct(to), rd, () => { fieldEl.style.transitionDuration = fieldEl.style.transitionTimingFunction = ''; fieldEl.classList.remove('in-flight'); });
+        groundBall(xPct(land), xPct(to), rd, () => { fieldEl.classList.remove('in-flight'); panCamera(to, off, awaiting); });
       },
     });
   });
@@ -361,9 +360,9 @@ function replayScore(ev, from, g) {
   const start = yards ? F.clamp(goal - yards * d) : from;
   const t = ev.scoreType;
   const off = g.st.offense, awaiting = true;
-  const follow = (pos, ms) => { fieldEl.style.transitionDuration = `${ms}ms`; panCamera(pos, null, true); };
-  const settle = () => { fieldEl.style.transitionDuration = ''; fieldEl.classList.remove('in-flight'); panCamera(g.st.pos, off, awaiting); };
-  const run = (a, b, then) => { const ms = Math.min(1700, 450 + Math.abs(b - a) * 28); follow(b, ms); groundBall(xPct(a), xPct(b), ms, then); };
+  const follow = () => {};                                          // the camera tracks the ball itself
+  const settle = () => { fieldEl.classList.remove('in-flight'); panCamera(g.st.pos, off, awaiting); };
+  const run = (a, b, then) => { const ms = Math.min(1700, 450 + Math.abs(b - a) * 28); groundBall(xPct(a), xPct(b), ms, then); };
   fieldEl.classList.add('in-flight');
   panCamera(from, null, true, true);
   requestAnimationFrame(() => {
@@ -387,6 +386,28 @@ function replayScore(ev, from, g) {
     }
   });
   autoOpenHold = Math.max(autoOpenHold, Date.now() + 2400);
+  return true;
+}
+// PATs and 2-point tries: the kick through the uprights, or the run / throw from the 3 into the end zone.
+function replayTry(ev, g) {
+  const team = ev.team; if (!team) return false;
+  const d = F.dir(team), goal = team === 'US' ? 100 : 0, snap = F.clamp(goal - 3 * d);
+  const tt = ev.tryType === 'rush' ? 'run' : ev.tryType || 'kick';
+  const off = g.st.offense, awaiting = !!(g.st.awaitingTry || g.st.awaitingPossession || !off);
+  const settle = () => { fieldEl.classList.remove('in-flight'); panCamera(g.st.pos, off, awaiting); };
+  fieldEl.classList.add('in-flight');
+  panCamera(snap, null, true, true);
+  requestAnimationFrame(() => {
+    if (tt === 'kick') {
+      const hold = F.clamp(goal - 10 * d), land = ev.good ? goal + 13 * d : goal + 9 * d;
+      flightArc(xPct(hold), xPct(F.clamp(land, -10, 110)), { dur: 1100, peak: ev.good ? 28 : 18, keepHidden: true, done: settle });
+    } else if (tt === 'pass') {
+      flightArc(xPct(F.clamp(goal - 8 * d)), xPct(F.clamp(goal + 4 * d, -10, 110)), { dur: 900, keepHidden: true, done: settle });
+    } else {
+      groundBall(xPct(snap), xPct(ev.good ? F.clamp(goal + 3 * d, -10, 110) : F.clamp(goal - 1 * d)), 800, settle);
+    }
+  });
+  autoOpenHold = Math.max(autoOpenHold, Date.now() + 1900);
   return true;
 }
 const BALL_SVG = '<svg viewBox="0 0 42 26" width="100%" height="100%"><ellipse cx="21" cy="13" rx="19" ry="11" fill="#8a4b22" stroke="#ffcc33" stroke-width="1.8"/><line x1="14" y1="13" x2="28" y2="13" stroke="#fff" stroke-width="1.6"/></svg>';
@@ -422,9 +443,11 @@ function flightArc(fx, tx, o = {}) {
     const k = Math.min(1, (now - t0) / dur), t = easeFlight(k), p = pt(t);
     path.setAttribute('d', ribbon(Math.max(.001, t)));
     ball.style.left = `${p.x}%`; ball.style.top = `${p.y}%`;
+    if (o.track !== false) camTrack(p.x, tx > fx);
     ball.style.transform = `rotate(${spin * t * (o.peak ? 540 : 30) - 15 * spin}deg)`;
     if (k < 1) { requestAnimationFrame(frame); return; }
     ball.remove();
+    camRelease();
     if (!o.keepHidden) fieldEl.classList.remove('in-flight');
     path.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800, fill: 'forwards' }).onfinish = () => { trail.innerHTML = ''; };
     if (o.done) o.done();
@@ -437,8 +460,14 @@ function groundBall(fx, tx, dur, done) {
   ball.className = 'fly-ball'; ball.innerHTML = BALL_SVG;
   ball.style.top = `${BALL_ROW}%`; ball.style.left = `${fx}%`;
   fieldEl.appendChild(ball);
-  ball.animate([{ left: `${fx}%` }, { left: `${tx}%` }], { duration: dur, easing: 'cubic-bezier(.3,.5,.4,1)', fill: 'forwards' })
-    .onfinish = () => { ball.remove(); done && done(); };
+  const ease = t => 1 - Math.pow(1 - t, 2.2), t0 = performance.now();
+  const frame = now => {
+    const k = Math.min(1, (now - t0) / dur), x = fx + (tx - fx) * ease(k);
+    ball.style.left = `${x}%`; camTrack(x, tx > fx);
+    if (k < 1) { requestAnimationFrame(frame); return; }
+    ball.remove(); camRelease(); done && done();
+  };
+  requestAnimationFrame(frame);
   runDust(fx, tx, dur, true);
 }
 function runDust(fx, tx, dur = 520, noMarker = false) {
@@ -472,6 +501,24 @@ const stageEl = $('stage');
 const FIELD_RATIO = 1200 / 505.6;
 const CAM_LEAD = 0.38;            // ball sits 38% across the screen, offense attacking toward the 62%
 let camState = null;
+// While a ball is in the air (or being returned) the camera follows it frame by frame, keeping the ball
+// between the middle of the screen and a little ahead of it, so a long throw never outruns the view.
+let camNow = 0;
+function camTrack(xp, right) {
+  const vw = stageEl.clientWidth, w = stageEl.clientHeight * FIELD_RATIO;
+  if (w <= vw) return;
+  const bx = (xp / 100) * w, frac = (bx + camNow) / vw;
+  const lo = right ? 0.5 : 0.36, hi = right ? 0.64 : 0.5;          // ball lives in this band of the screen
+  let target = camNow;
+  if (frac > hi) target = vw * hi - bx; else if (frac < lo) target = vw * lo - bx;
+  let cam = camNow + (target - camNow) * 0.35;                       // ease toward the band…
+  const f2 = (bx + cam) / vw;                                        // …but never let the ball leave the screen
+  if (f2 > 0.7) cam = vw * 0.7 - bx; else if (f2 < 0.3) cam = vw * 0.3 - bx;
+  cam = Math.min(0, Math.max(vw - w, cam));
+  fieldEl.classList.add('no-anim');
+  camNow = cam; rootStyle.setProperty('--cam', `${cam}px`);
+}
+function camRelease() { fieldEl.classList.remove('no-anim'); }
 function panCamera(pos, offense, awaiting, instant = false) {
   camState = { pos, offense, awaiting };
   const vw = stageEl.clientWidth, w = stageEl.clientHeight * FIELD_RATIO;
@@ -483,8 +530,8 @@ function panCamera(pos, offense, awaiting, instant = false) {
     cam = vw * frac - (xPct(pos) / 100) * w;
     cam = Math.min(0, Math.max(vw - w, cam));
   }
-  if (instant) fieldEl.classList.add('no-anim');
-  rootStyle.setProperty('--cam', `${cam}px`);
+  if (instant) fieldEl.classList.add('no-anim'); else fieldEl.classList.remove('no-anim');
+  camNow = cam; rootStyle.setProperty('--cam', `${cam}px`);
   if (instant) requestAnimationFrame(() => fieldEl.classList.remove('no-anim'));
 }
 function renderField(g) {
@@ -498,9 +545,7 @@ function renderField(g) {
     requestAnimationFrame(() => requestAnimationFrame(() => fieldEl.classList.remove('flipping')));
     if (!first) {
       fieldEl.animate([{ opacity: .15, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 650, easing: 'ease-out' });
-      const note = $('ends-note');
-      note.textContent = '⇄ Teams switched ends';
-      note.classList.add('show'); clearTimeout(note._t); note._t = setTimeout(() => note.classList.remove('show'), 4500);
+      clockNote('⇄ Teams switched ends');
     }
   }
   // possession arrow beside the logo points the way that team is going on the field
@@ -619,7 +664,9 @@ function renderLog(g) {
     if (!confirm(`Roll back to this play? The last ${k} play${k === 1 ? '' : 's'} after it will be removed.`)) return;
     const idx = events.findIndex(e => e.id === id);
     if (idx < 0 || idx + 1 < BASE_EVENTS) return;
+    const gone = events.slice(idx + 1);
     events.length = idx + 1;
+    resyncClockAfterUndo(gone);
     persist(); render(); showToast(`Rolled back ${k} play${k === 1 ? '' : 's'}`);
     requestAnimationFrame(() => { logList.scrollTop = logList.scrollHeight; });
   }));
@@ -1039,7 +1086,7 @@ function finishFlow(extra) {
 // ---------- Undo / History ----------
 undoBtn.addEventListener('click', () => {
   if (events.length <= BASE_EVENTS) return;
-  events.pop(); persist(); render();
+  const gone = events.pop(); persist(); resyncClockAfterUndo([gone]); render();
 });
 // Tapping the caption opens Undo / Play-by-play. Tapping the field brings the last caption back.
 const capMenu = $('cap-menu'), capMenuWhat = $('cap-menu-what');
@@ -1243,6 +1290,7 @@ const POSS_TYPES = [
   { id: 'missed_fg',   label: 'Missed FG' },
   { id: 'downs',       label: 'Turnover on Downs' },
   { id: 'free_kick',   label: 'Free Kick (after safety)' },
+  { id: 'ot',          label: 'Overtime series (opp. 25)' },
 ];
 
 let possDraft = {};
@@ -1276,9 +1324,9 @@ function autoNewOffense(reason, currentOff) {
 function possLock(reason, g) {
   const off = g.st.offense;
   if (['punt', 'interception', 'downs', 'missed_fg'].includes(reason)) return off ? { team: otherTeam(off), why: 'Change of possession' } : null;
-  if (reason === 'kickoff' || reason === 'free_kick') {
+  if (reason === 'kickoff' || reason === 'free_kick' || reason === 'ot') {
     const recv = g.st.awaitingPossession && g.st.awaitingPossession.suggestedOffense;
-    return recv ? { team: recv, why: 'Receiving team' } : null;
+    return recv ? { team: recv, why: reason === 'ot' ? 'Next overtime series' : 'Receiving team' } : null;
   }
   return null;
 }
@@ -1345,6 +1393,7 @@ function openPossessionOverlay(reason, preset = {}) {
     if (['kickoff', 'onside', 'free_kick', 'missed_fg', 'blocked_fg'].includes(newReason)) possDraft.v_kicker = String(kickerNum(kickTeam, 'k') ?? '');
     if (newReason === 'punt' || newReason === 'blocked_punt') possDraft.v_kicker = String(kickerNum(kickTeam, 'p') ?? '');
   }
+  if (newReason === 'ot') { possDraft.v_spot = String(RULES.otStartYd); possDraft.sideChoice = 'opp'; possDraft.pside = 'opp'; }
   if (newReason === 'interception') possDraft.v_passer = String(preset.passer ?? starterNum(curOff, 'qb'));
   if (newReason === 'fumble') {
     possDraft.v_fum = String(preset.fumbledBy ?? '');
@@ -1736,12 +1785,12 @@ function submitTry() {
   const ev = { type: 'try', team: tryDraft.team, tryType: tryDraft.tryType, good: tryDraft.good };
   const isUS = tryDraft.team === 'US';
   if (tryDraft.tryType === 'kick') {
-    const k = grab('t-kicker'); if (k) ev.kicker = isUS ? us(k) : opp(k);
+    const k = grab('t-kicker'); if (k != null) ev.kicker = isUS ? us(k) : opp(k);
   } else if (tryDraft.tryType === 'rush') {
-    const c = grab('t-carrier'); if (c) ev.carrier = isUS ? us(c) : opp(c);
+    const c = grab('t-carrier'); if (c != null) ev.carrier = isUS ? us(c) : opp(c);
   } else if (tryDraft.tryType === 'pass') {
-    const p = grab('t-passer');   if (p) ev.passer   = isUS ? us(p) : opp(p);
-    const r = grab('t-receiver'); if (r) ev.receiver = isUS ? us(r) : opp(r);
+    const p = grab('t-passer');   if (p != null) ev.passer   = isUS ? us(p) : opp(p);
+    const r = grab('t-receiver'); if (r != null) ev.receiver = isUS ? us(r) : opp(r);
   }
   pushEvent(ev); persist(); closeTryOverlay(); render(); showToast('Try logged');
 }
@@ -1936,7 +1985,7 @@ function tickClock() {
   }
   if (liveClock.running && clockSecondsNow() <= 0) {
     liveClock.sec = 0; liveClock.running = false; clearInterval(clockTimer); saveClock();
-    showToast(liveClock.q >= 4 ? 'End of regulation' : `End of the ${F.ordinal(liveClock.q)} quarter`);
+    clockNote(liveClock.q >= 5 ? 'End of overtime' : liveClock.q === 4 ? 'End of regulation' : liveClock.q === 2 ? 'End of the first half' : `End of the ${F.ordinal(liveClock.q)} quarter`);
   }
   paintClock();
 }
@@ -1953,17 +2002,26 @@ function paintClock() {
 function clockTap() {
   if (!opts.runClock) { openClockDialog(); return; }
   if (liveClock.running) { stopClock(); return; }
-  if (clockSecondsNow() <= 0) {
-    if (liveClock.q >= 4) return;
-    if (!confirm(`Start the ${F.ordinal(liveClock.q + 1)} quarter?`)) return;
-    liveClock = { q: liveClock.q + 1, sec: RULES.quarterSeconds, running: false, at: 0, touched: true };
-    pushEvent({ type: 'clock', clock: clk(liveClock.q, fmtClock(RULES.quarterSeconds)) });
-    persist(); saveClock(); render();
-    return;
-  }
+  if (clockSecondsNow() <= 0) { endQuarter(); return; }   // same path as the End … button (halftime kickoff, OT, final)
   startClock();
 }
+// Undoing a quarter change (or a clock reading) puts the running clock back to what the log now says.
+function resyncClockAfterUndo(gone) {
+  if (!opts.runClock || !gone.some(e => e && (e.type === 'quarter' || e.type === 'final' || (e.type === 'clock')))) return;
+  const g = replay(setup, events);
+  clearInterval(clockTimer);
+  liveClock = { q: g.st.quarter || 1, sec: g.st.clock ? g.st.clock.seconds : RULES.quarterSeconds, running: false, at: 0, touched: true, tmw: liveClock.tmw };
+  saveClock(); paintClock();
+}
 // ---- end of quarter ----
+// one quiet line under the Timeout button for clock news (quarter starts and ends, halftime, teams switching ends)
+function clockNote(text) {
+  const note = $('ends-note');
+  const now = Date.now();
+  note.textContent = note._at && now - note._at < 400 && note.textContent && note.textContent !== text ? `${note.textContent} · ${text}` : text;
+  note._at = now;
+  note.classList.add('show'); clearTimeout(note._t); note._t = setTimeout(() => note.classList.remove('show'), 5000);
+}
 const tobar = $('tobar'), toMenu = $('to-menu'), toMenuList = $('to-menu-list'), tmwBanner = $('tmw');
 function showTwoMinute() {
   tmwBanner.hidden = false;
@@ -1990,7 +2048,7 @@ function updateQuarterEnd() {
   tobar.setAttribute('aria-label', show ? `Timeout or ${endLabel(c.q).toLowerCase()}` : 'Timeout');
   renderTimeoutPips(g);
 }
-const endLabel = q => (q <= 4 ? QEND_LABEL[q] : 'End game');
+const endLabel = q => (q <= 4 ? QEND_LABEL[q] : `End overtime ${q - 4}`);
 function renderTimeoutPips(g) {
   const per = g.st.quarter >= 5 ? RULES.timeoutsPerOT : RULES.timeoutsPerHalf;
   for (const [t, id] of [['US', 'to-us'], ['OPP', 'to-opp']]) {
@@ -2036,25 +2094,22 @@ function endQuarter() {
   const c = clockState(), g = replay(setup, events), q = c.q;
   const tied = g.st.score.US === g.st.score.OPP;
   const label = endLabel(q);
-  if (!confirm(`${label}?${q === 4 && tied ? ' The score is tied, so this goes to overtime.' : ''}`)) return;
+  if (g.st.final) return;
+  if (!confirm(`${label}?${q >= 4 && tied ? ' The score is tied, so this goes to overtime.' : ''}`)) return;
   if (opts.runClock) stopClock();
-  if (q >= 5 || (q === 4 && !tied)) {
+  if (q >= 4 && !tied) {
     pushEvent({ type: 'final', clock: clk(q, '0:00') });
     if (opts.runClock) { liveClock.sec = 0; saveClock(); }
-    persist(); render(); showToast('Final');
+    persist(); render(); clockNote('Final');
     return;
   }
   const next = q + 1;
   const start = next >= 5 ? '0:00' : fmtClock(RULES.quarterSeconds);
   pushEvent({ type: 'quarter', q: next, clock: clk(next, start) });
   liveClock = { q: next, sec: next >= 5 ? 0 : RULES.quarterSeconds, running: false, at: 0, touched: true };
+  // the quarter news goes first; "teams switched ends" (from render) joins it on the same line
+  clockNote(q === 2 ? 'Halftime — second-half kickoff' : next >= 5 ? (next === 5 ? 'Overtime' : `Overtime ${next - 4}`) : `Start of the ${F.ordinal(next)} quarter`);
   saveClock(); persist(); render();
-  if (q === 2) {
-    // second half: the team that kicked the opening kickoff receives
-    showToast('Halftime — second-half kickoff');
-  } else {
-    showToast(next >= 5 ? 'Overtime' : `Start of the ${F.ordinal(next)} quarter`);
-  }
 }
 
 // tap vs. hold on the clock button
@@ -2252,6 +2307,7 @@ function fabMenuSpec(id) {
     ], v => openScoreOverlay(v));
   }
   if (id === 'fab-possession') return twoStep('Ball changes hands', [
+    ...(replay(setup, events).st.quarter >= 5 ? [['otg', 'Overtime', lbl(POSS_TYPES, ['ot'])]] : []),
     ['kick', 'Kicks', lbl(POSS_TYPES, ['kickoff', 'punt', 'free_kick'])],
     ['to', 'Turnovers', lbl(POSS_TYPES, ['interception', 'fumble', 'downs'])],
     ['fg', 'Field goals & blocks', lbl(POSS_TYPES, ['missed_fg', 'blocked_fg', 'blocked_punt'])],

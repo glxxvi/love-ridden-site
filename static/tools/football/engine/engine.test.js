@@ -853,3 +853,17 @@ test('Return tacklers get the tackle; the return prose names them', () => {
   const t = g.stats.players.find(p => p.team === 'US' && p.num === 34);
   assert.equal(t.s['def.tkl'], 1);
 });
+
+test('Overtime: series start at the opponent 25 and a score is followed by the other team\'s series, not a kickoff', () => {
+  const S = testSetup();
+  let g = replay(S, [{ type: 'possession', reason: 'other', offense: 'US', spot: 50 }, { type: 'quarter', q: 5 }]);
+  assert.equal(g.st.awaitingPossession.reason, 'ot');
+  g = replay(S, [{ type: 'possession', reason: 'other', offense: 'US', spot: 50 }, { type: 'quarter', q: 5 },
+    { type: 'possession', reason: 'ot', offense: 'US', spot: 75 }]);
+  assert.equal(g.st.pos, 75); assert.equal(g.st.down, 1);
+  assert.match(last(g).text, /^Overtime series\. Love Ridden ball on Pfenex's 25\. 1st & 10\.$/);
+  g = replay(S, [{ type: 'possession', reason: 'other', offense: 'US', spot: 50 }, { type: 'quarter', q: 5 },
+    { type: 'possession', reason: 'ot', offense: 'US', spot: 75 }, { type: 'score', team: 'US', scoreType: 'td_rush', carrier: us(22), yards: 25 },
+    { type: 'try', team: 'US', tryType: 'kick', good: true, kicker: us(3) }]);
+  assert.deepEqual(g.st.awaitingPossession, { reason: 'ot', suggestedOffense: 'OPP' });
+});

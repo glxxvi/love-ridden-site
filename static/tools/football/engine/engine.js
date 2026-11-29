@@ -648,6 +648,7 @@ const POSS_TITLE = {
   kickoff: 'Kickoff', onside: 'Onside Kick', free_kick: 'Free Kick', punt: 'Punt',
   interception: 'Interception', fumble: 'Fumble Recovery', downs: 'Turnover on Downs',
   missed_fg: 'Missed Field Goal', blocked_fg: 'Blocked Field Goal', blocked_punt: 'Blocked Punt',
+  ot: 'Overtime Possession',
 };
 
 export function replay(setup, events) {
@@ -790,6 +791,8 @@ export function replay(setup, events) {
           st.awaitingTry = null;
           st.awaitingPossession = { reason: 'kickoff', suggestedOffense: setup.openingKick };
         }
+        // overtime has no kickoffs: each series starts at the opponent's 25 (the coin toss decides who goes first)
+        if (ev.q >= 5) { st.awaitingTry = null; st.awaitingPossession = { reason: 'ot', suggestedOffense: null }; }
         continue;
       } else if (ev.type === 'timeout') {
         const t = ev.team === 'OPP' ? 'OPP' : 'US';
@@ -810,6 +813,8 @@ export function replay(setup, events) {
         continue;
       }
 
+      // in overtime a score is followed by the other team's series from the 25, never a kickoff
+      if (st.quarter >= 5 && st.awaitingPossession && ['kickoff', 'free_kick'].includes(st.awaitingPossession.reason)) st.awaitingPossession.reason = 'ot';
       entry.clock = st.clock || null;
       entry.q = st.quarter;
       entries.push(entry);

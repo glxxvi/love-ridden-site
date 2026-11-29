@@ -49,7 +49,7 @@ function resolveRef(ref, roster) {
     if (num != null) {
       const p = roster.find(r => r._side === 'OPP' && Number(r.wornNumber) === num);
       const name = ref.name || (p ? p.displayName : '');
-      return { key: `OPP:#${num}`, team: 'OPP', num, name: name || `#${num}`, id: null };
+      return { key: `OPP:#${num}`, team: 'OPP', num, name: name || '', id: null };
     }
     if (ref.name) return { key: `OPP:${ref.name}`, team: 'OPP', num: null, name: ref.name, id: null };
     return null;
@@ -96,7 +96,18 @@ function newState(setup) {
     awaitingTry: null,
     final: false,
     lastSpot: pos,
+    timeouts: { US: RULES.timeoutsPerHalf, OPP: RULES.timeoutsPerHalf },
+    toPeriod: periodOf(setup.startQuarter || 1),
   };
+}
+// Timeouts reset each half and each overtime period.
+const periodOf = q => (q <= 2 ? 'H1' : q <= 4 ? 'H2' : `OT${q}`);
+function syncTimeouts(st) {
+  const p = periodOf(st.quarter || 1);
+  if (p === st.toPeriod) return;
+  st.toPeriod = p;
+  const n = p.startsWith('OT') ? RULES.timeoutsPerOT : RULES.timeoutsPerHalf;
+  st.timeouts = { US: n, OPP: n };
 }
 
 function addPoints(st, team, pts) {
@@ -164,6 +175,10 @@ function creditSack(book, f) {
   book.team(off, 'sack.n'); book.team(off, 'sack.yds', loss);
   book.team(def, 'def.sacks'); book.team(def, 'def.sackyds', loss);
   if (f.passer) { book.add(f.passer, 'pass.sacked'); book.add(f.passer, 'pass.sackyds', loss); }
+  if (RULES.sackCountsAsRush) {
+    book.team(off, 'rush.att'); book.team(off, 'rush.yds', f.gain);
+    if (f.passer) { book.add(f.passer, 'rush.att'); book.add(f.passer, 'rush.yds', f.gain); }
+  }
   const n = f.sackers.length;
   for (const s of f.sackers) {
     book.add(s, 'def.sack', 1 / n); book.add(s, 'def.sackyds', loss / n);
@@ -326,11 +341,16 @@ function applyScore(ev, st, book, roster) {
       break;
     case 'td_kick_return':
       scorer = taker;
+      book.team(oppT, 'kick.n');
+      if (f.kicker) { book.add(f.kicker, 'kick.ko'); if (f.distance) book.add(f.kicker, 'kick.koyds', f.distance); }
       book.team(team, 'kr.att'); book.team(team, 'kr.yds', y); book.team(team, 'kr.td');
       if (taker) { book.add(taker, 'kr.att'); book.add(taker, 'kr.yds', y); book.max(taker, 'kr.long', y); book.add(taker, 'kr.td'); }
       break;
     case 'td_punt_return':
       scorer = taker;
+      book.team(oppT, 'punt.att'); book.team(oppT, 'punt.retyds', y);
+      if (f.distance) book.team(oppT, 'punt.yds', f.distance);
+      if (f.kicker) { book.add(f.kicker, 'punt.att'); if (f.distance) { book.add(f.kicker, 'punt.yds', f.distance); book.max(f.kicker, 'punt.long', f.distance); } }
       book.team(team, 'pr.att'); book.team(team, 'pr.yds', y); book.team(team, 'pr.td');
       if (taker) { book.add(taker, 'pr.att'); book.add(taker, 'pr.yds', y); book.max(taker, 'pr.long', y); book.add(taker, 'pr.td'); }
       break;
@@ -420,7 +440,12 @@ function applyPossession(ev, st, book, roster) {
   assertSpot(ev.spot, 'possession.spot');
   let spot = ev.spot != null ? ev.spot : st.pos;
   // touchback: the UI may send the spot (kickoff vs punt touchbacks differ); otherwise use the config default
-  if (ev.touchback && ev.spot == null) spot = F.pos(team, RULES.touchbackYd);
+  const isKickoffType = reason === 'kickoff' || reason === 'onside' || reason === 'free_kick';
+  if (ev.touchback && ev.spot == null) spot = F.pos(team, isKickoffType ? RULES.kickoffTouchbackYd : RULES.touchbackYd);
+  // NCAA / UIL: a fair catch of a kickoff short of the receiving team's 25 is moved out to the 25
+  if (isKickoffType && ev.fairCatch && !ev.touchback && spot != null && F.yardsFromOwnGoal(team, spot) < RULES.kickoffFairCatchYd) {
+    spot = F.pos(team, RULES.kickoffFairCatchYd);
+  }
   if (spot == null) throw new Error('possession needs a spot');
 
   const f = {
@@ -439,12 +464,20 @@ function applyPossession(ev, st, book, roster) {
     returnYards: ev.returnYards || 0,
     scrimmage: false,
     retained: false,
+    linked: ev.linked || null,          // same play as the previous entry (e.g. a run that ended in a fumble)
+    tacklers: (ev.tacklers || []).map(r => resolveRef(r, roster)).filter(Boolean),   // who stopped the return
   };
+  // a return that was tackled credits the tackle (or assists) to the team that gave the ball up
+  if (f.tacklers.length && !f.touchback && !f.fairCatch) {
+    for (const t of f.tacklers) book.add(t, f.tacklers.length === 1 ? 'def.tkl' : 'def.ast');
+  }
   const from = st.pos;
   const isKick = reason === 'kickoff' || reason === 'onside' || reason === 'free_kick';
 
   if (isKick) {
     book.team(kicking, 'kick.n');
+    if (f.distance) book.team(kicking, 'kick.yds', f.distance);
+    if (f.touchback) book.team(kicking, 'kick.tb');
     if (f.kicker) {
       book.add(f.kicker, 'kick.ko');
       if (f.distance) book.add(f.kicker, 'kick.koyds', f.distance);
@@ -615,6 +648,7 @@ const POSS_TITLE = {
   kickoff: 'Kickoff', onside: 'Onside Kick', free_kick: 'Free Kick', punt: 'Punt',
   interception: 'Interception', fumble: 'Fumble Recovery', downs: 'Turnover on Downs',
   missed_fg: 'Missed Field Goal', blocked_fg: 'Blocked Field Goal', blocked_punt: 'Blocked Punt',
+  ot: 'Overtime Possession',
 };
 
 export function replay(setup, events) {
@@ -702,7 +736,8 @@ export function replay(setup, events) {
 
     try {
       noteClock(ev);
-      if (st.awaitingTry && ev.type !== 'try' && ev.type !== 'clock' && ev.type !== 'quarter' && ev.type !== 'void') {
+      syncTimeouts(st);
+      if (st.awaitingTry && !['try', 'clock', 'quarter', 'timeout', 'void'].includes(ev.type)) {
         warnings.push({ id, level: 'warn', message: `Logged a ${ev.type} while a try was pending — PAT skipped?` });
       }
       const entry = { id, type: ev.type, needsClock: false };
@@ -750,7 +785,24 @@ export function replay(setup, events) {
         continue;
       } else if (ev.type === 'quarter') {
         st.quarter = ev.q;
+        syncTimeouts(st);
+        // second half opens with a kickoff: the team that kicked to start the game receives
+        if (ev.q === 3 && setup.openingKick) {
+          st.awaitingTry = null;
+          st.awaitingPossession = { reason: 'kickoff', suggestedOffense: setup.openingKick };
+        }
+        // overtime has no kickoffs: each series starts at the opponent's 25 (the coin toss decides who goes first)
+        if (ev.q >= 5) { st.awaitingTry = null; st.awaitingPossession = { reason: 'ot', suggestedOffense: null }; }
         continue;
+      } else if (ev.type === 'timeout') {
+        const t = ev.team === 'OPP' ? 'OPP' : 'US';
+        syncTimeouts(st);
+        if (st.timeouts[t] <= 0) warnings.push({ id, level: 'warn', message: `${names[t]} had no timeouts left` });
+        st.timeouts[t] = Math.max(0, st.timeouts[t] - 1);
+        book.team(t, 'timeouts');
+        entry.title = 'Timeout';
+        entry.team = t;
+        entry.text = P.timeoutText(cx, { team: t, left: st.timeouts[t] });
       } else if (ev.type === 'final') {
         st.awaitingPossession = null;
         st.awaitingTry = null;
@@ -761,6 +813,8 @@ export function replay(setup, events) {
         continue;
       }
 
+      // in overtime a score is followed by the other team's series from the 25, never a kickoff
+      if (st.quarter >= 5 && st.awaitingPossession && ['kickoff', 'free_kick'].includes(st.awaitingPossession.reason)) st.awaitingPossession.reason = 'ot';
       entry.clock = st.clock || null;
       entry.q = st.quarter;
       entries.push(entry);

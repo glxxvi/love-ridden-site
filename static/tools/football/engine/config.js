@@ -6,7 +6,7 @@ export const RULES = {
   points: { td: 6, fg: 3, safety: 2, kickTry: 1, twoPoint: 2 },
   firstDownYards: 10,
   bigPlayYards: 15,
-  kickoffSpotYd: 40,
+  kickoffSpotYd: 40,            // UIL exception 44: kickoffs from the kicking team's 40 (NCAA uses the 35)
   freeKickSpotYd: 20,
   touchbackYd: 20,              // punts and other kicks (NCAA / UIL)
   kickoffTouchbackYd: 25,       // NCAA / UIL: a kickoff touchback comes out to the 25
@@ -14,7 +14,8 @@ export const RULES = {
   sackCountsAsRush: true,       // college / high-school stat convention: a sack is a QB rush for negative yards
   timeoutsPerHalf: 3,           // NCAA / UIL: three per half, unused ones don't carry over
   timeoutsPerOT: 1,             // NCAA / UIL: one per team in each overtime period
-  twoMinuteWarning: true,       // VERIFY: NCAA and NFHS have no 2-minute warning; this is an app option that stops the running clock at 2:00 of Q2/Q4
+  twoMinuteWarning: true,       // NCAA rule 3-3-5-b two-minute timeout (kept by UIL, exception 41): the clock stops at 2:00 of Q2/Q4
+  otStartYd: 25,                // NCAA / UIL overtime: each possession starts at the opponent's 25
   defaultSecPerPlay: 25,
   kneelCountsAsRush: true,
   shareTfl: true,
