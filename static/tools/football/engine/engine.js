@@ -49,7 +49,7 @@ function resolveRef(ref, roster) {
     if (num != null) {
       const p = roster.find(r => r._side === 'OPP' && Number(r.wornNumber) === num);
       const name = ref.name || (p ? p.displayName : '');
-      return { key: `OPP:#${num}`, team: 'OPP', num, name: name || `#${num}`, id: null };
+      return { key: `OPP:#${num}`, team: 'OPP', num, name: name || '', id: null };
     }
     if (ref.name) return { key: `OPP:${ref.name}`, team: 'OPP', num: null, name: ref.name, id: null };
     return null;
@@ -326,11 +326,16 @@ function applyScore(ev, st, book, roster) {
       break;
     case 'td_kick_return':
       scorer = taker;
+      book.team(oppT, 'kick.n');
+      if (f.kicker) { book.add(f.kicker, 'kick.ko'); if (f.distance) book.add(f.kicker, 'kick.koyds', f.distance); }
       book.team(team, 'kr.att'); book.team(team, 'kr.yds', y); book.team(team, 'kr.td');
       if (taker) { book.add(taker, 'kr.att'); book.add(taker, 'kr.yds', y); book.max(taker, 'kr.long', y); book.add(taker, 'kr.td'); }
       break;
     case 'td_punt_return':
       scorer = taker;
+      book.team(oppT, 'punt.att'); book.team(oppT, 'punt.retyds', y);
+      if (f.distance) book.team(oppT, 'punt.yds', f.distance);
+      if (f.kicker) { book.add(f.kicker, 'punt.att'); if (f.distance) { book.add(f.kicker, 'punt.yds', f.distance); book.max(f.kicker, 'punt.long', f.distance); } }
       book.team(team, 'pr.att'); book.team(team, 'pr.yds', y); book.team(team, 'pr.td');
       if (taker) { book.add(taker, 'pr.att'); book.add(taker, 'pr.yds', y); book.max(taker, 'pr.long', y); book.add(taker, 'pr.td'); }
       break;

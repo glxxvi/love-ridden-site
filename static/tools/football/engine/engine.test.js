@@ -757,3 +757,25 @@ test('AUDIT: spike is a play that uses a down; its pass-attempt credit is a sing
   assert.equal(T(g, 'US').plays, 1);
   assert.equal(T(g, 'US').yds, 0);
 });
+
+test('AUDIT: opponent with no roster prints the jersey number once', () => {
+  const g = replay({ ...setup, oppRoster: null }, [poss('OPP', 60), play('run', { carrier: opp(12), spot: 55 })]);
+  assert.match(last(g).text, /^Pfenex - #12 5 yard rush/);
+  assert.doesNotMatch(last(g).text, /#12 #12/);
+});
+
+test('AUDIT: kick and punt return TDs credit the kicker (distance to the catch) and the return yards', () => {
+  const g = replay(setup, [
+    { type: 'score', team: 'OPP', scoreType: 'td_kick_return', returner: opp(2), kicker: us(3), distance: 63, yards: 103 },
+  ]);
+  assert.equal(P(g, 'US:kyle-kicker').s['kick.ko'], 1);
+  assert.equal(P(g, 'US:kyle-kicker').s['kick.koyds'], 63);
+  assert.equal(P(g, 'OPP:#2').s['kr.yds'], 103);        // caught 3 yards deep in the end zone
+  const h = replay(setup, [
+    poss('US', 30),
+    { type: 'score', team: 'OPP', scoreType: 'td_punt_return', returner: opp(2), kicker: us(3), distance: 42, yards: 72 },
+  ]);
+  assert.equal(P(h, 'US:kyle-kicker').s['punt.yds'], 42);
+  assert.equal(T(h, 'US')['punt.att'], 1);
+  assert.equal(T(h, 'US')['punt.retyds'], 72);
+});

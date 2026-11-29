@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -60,8 +60,11 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   input, textarea, select { -webkit-user-select: text; user-select: text; }
-  html, body { height: 100%; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  /* pinned to the screen: as a home-screen app the page must never scroll or bounce */
+  html { position: fixed; inset: 0; }
   body {
+    position: fixed; inset: 0; width: 100%;
     background: var(--bg); color: var(--text);
     font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 15px; -webkit-font-smoothing: antialiased;
@@ -72,7 +75,7 @@
 
   /* top bar · stage (field, centered) · controls */
   .app {
-    height: 100vh; height: 100dvh;
+    height: 100vh; height: 100dvh; height: var(--app-h, 100dvh);
     display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
@@ -109,6 +112,10 @@
     color: var(--text); cursor: pointer;
   }
   .meta:active { background: var(--bg-3); }
+  .meta.running { border-color: color-mix(in srgb, #3ddc97 60%, var(--border)); }
+  .meta.running .t { color: #3ddc97; }
+  .meta.running .hint { color: #3ddc97; }
+  .meta { -webkit-touch-callout: none; touch-action: manipulation; }
   .meta .q { font-size: 10px; color: var(--text-dim); letter-spacing: 1.5px; text-transform: uppercase; }
   .meta .t { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .meta .hint { font-size: 9px; color: var(--ball); letter-spacing: .5px; }
@@ -196,7 +203,7 @@
     border-left: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.07);
   }
   .cap-more svg { width: 15px; height: 15px; }
-  .cap-more svg:last-child { width: 13px; height: 13px; opacity: .7; }
+
   .caption.show .cap-more { animation: cue 1.6s ease-out .5s 2; }
   @keyframes cue { 0%, 100% { background: rgba(255,255,255,.07); } 40% { background: color-mix(in srgb, var(--off-color) 55%, transparent); } }
   .cap-scroll { position: absolute; left: 0; top: 0; white-space: nowrap; padding: 0 10px; line-height: 32px; font-size: 16px; color: var(--text); will-change: transform; }
@@ -235,6 +242,11 @@
   body.entering .caption { opacity: 0; pointer-events: none; }
 
   .row-main, .row-sub { display: grid; gap: 8px; }
+  .row-sub.collapsed { display: none; }
+  .row-grip { display: none; height: 26px; border: none; background: transparent; cursor: pointer; align-items: center; justify-content: center; }
+  .row-sub.collapsed + .row-grip { display: flex; }
+  .row-grip span { width: 46px; height: 5px; border-radius: 3px; background: #3a3a3f; }
+  .row-grip:active span { background: var(--text-dim); }
   .row-main { grid-template-columns: 1fr 1fr; }
   .row-sub { grid-template-columns: repeat(3, 1fr); }
   .chip {
@@ -245,6 +257,7 @@
     background: linear-gradient(180deg, color-mix(in srgb, var(--team-primary) 26%, var(--bg-2)), var(--bg-2));
     border-color: color-mix(in srgb, var(--team-primary) 60%, var(--border)); }
   .chip:active { filter: brightness(1.25); }
+  body.entering .chip:not(.active) { filter: grayscale(1); color: #6b6b70; border-color: var(--border); background: var(--bg-2); }
   .chip.active { background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); }
 
   .bottom-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 2px; }
@@ -282,11 +295,16 @@
   .side-toggle { display: inline-flex; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--border); overflow: hidden; }
   .side-toggle button { padding: 8px 22px; border: none; background: transparent; color: var(--text-dim); font-size: 13px; font-weight: 700; letter-spacing: .5px; cursor: pointer; }
   .side-toggle button.active { background: var(--team-primary); color: var(--team-primary-fg); }
-  .pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-  .pad button { height: 50px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-2); color: var(--text); font-size: 22px; font-weight: 600; cursor: pointer; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .pad button { height: 52px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-2); color: var(--text); font-size: 22px; font-weight: 600; cursor: pointer; }
   .pad button:active { background: var(--bg-3); }
   .pad .pad-row { grid-column: 1 / -1; display: flex; gap: 6px; }
   .pad .pad-row button { flex: 1; font-size: 15px; }
+  .pad .key-ok { background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); font-weight: 800; }
+  .pad .key-back { color: var(--text-dim); font-size: 18px; }
+  .pad .pad-row:not(:has(button:not([style*="none"]))) { display: none; }
+  .caret { display: inline-block; width: 3px; height: .9em; margin-left: 4px; vertical-align: -0.08em; background: var(--team-primary); border-radius: 1px; animation: caret 1s steps(1) infinite; }
+  @keyframes caret { 50% { opacity: 0; } }
   .pad .pad-row .confirm { flex: 2; background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); font-size: 20px; font-weight: 800; }
   .pad .pad-row .ghost { color: var(--text-dim); font-size: 13px; }
   .pad .pad-row .danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, var(--border)); font-size: 13px; }
@@ -296,7 +314,7 @@
   .choice-btn.danger { border-color: var(--danger); color: var(--danger); }
 
   /* DIALOGS */
-  dialog { border: 1px solid var(--border); background: var(--bg-2); color: var(--text); border-radius: var(--radius); padding: 24px; width: min(90vw, 340px); font-family: inherit; }
+  dialog { margin: auto; max-height: calc(100% - 32px); border: 1px solid var(--border); background: var(--bg-2); color: var(--text); border-radius: var(--radius); padding: 24px; width: min(90vw, 340px); font-family: inherit; }
   dialog::backdrop { background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); }
   dialog h2 { font-size: 14px; color: var(--team-primary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
   dialog menu { display: flex; gap: 12px; padding: 0; margin: 16px 0 0; list-style: none; }
@@ -315,6 +333,24 @@
 
 
   /* STATS */
+  #ov-stats { top: calc(env(safe-area-inset-top) + 12px); bottom: calc(env(safe-area-inset-bottom) + 12px); }
+  .st-head { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; margin-bottom: 10px; }
+  .st-head h2 { grid-column: 2; text-align: center; margin: 0; }
+  .st-head .st-close { grid-column: 3; width: 36px; height: 36px; padding: 0; border-radius: 50%; }
+  .st-center { display: flex; justify-content: center; margin-bottom: 10px; }
+  .cmp-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 8px 4px 12px; }
+  .cmp-head .t { font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .cmp-head .t.opp { justify-content: flex-end; }
+  .cmp-head .sw { width: 12px; height: 12px; border-radius: 3px; }
+  .cmp-head .vs { font-size: 10px; color: var(--text-dim); letter-spacing: 2px; }
+  .cmp { border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-2); }
+  .cmp-row { display: grid; grid-template-columns: 1fr 1.25fr 1fr; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+  .cmp-row:last-child { border-bottom: none; }
+  .cmp-row .l { text-align: center; font-size: 10px; color: var(--text-dim); letter-spacing: .8px; text-transform: uppercase; }
+  .cmp-row .a { text-align: left; font-size: 14px; font-weight: 700; }
+  .cmp-row .b { text-align: right; font-size: 14px; font-weight: 700; }
+  .cmp-row .a.lead, .cmp-row .b.lead { color: var(--ball); }
+  .cmp-sub { grid-column: 1 / -1; text-align: center; font-size: 10px; color: var(--text-dim); margin-top: 2px; }
   .st-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
   .st-bar h2 { margin: 0; flex: 1; padding: 0; min-width: 70px; }
   .st-seg { display: flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
@@ -385,7 +421,14 @@
   .ov-row .seg button.active { background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); }
   .ov-row .side-btn { padding: 10px; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: inherit; font-size: 13px; cursor: pointer; }
   .ov-row .side-btn.active { background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); }
-  .ov-actions { display: flex; gap: 12px; margin-top: auto; position: sticky; bottom: 0; padding: 12px 0 16px; background: linear-gradient(transparent, rgba(12,12,14,.98) 30%); }
+  .lock-note { font-size: 11px; color: var(--text-dim); margin-top: 6px; line-height: 1.4; }
+  .lock-note.warn { color: #ff8a80; padding: 10px; border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .ov-row .seg button.locked { opacity: .28; filter: grayscale(1); cursor: not-allowed; }
+  .catch-row { display: flex; gap: 6px; }
+  .catch-row input { flex: 1; min-width: 0; }
+  .ov-actions { display: flex; gap: 12px; margin: auto -16px 0; position: sticky; bottom: 0; padding: 14px 16px 16px;
+    background: rgba(12,12,14,.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    -webkit-mask-image: linear-gradient(transparent, #000 14px); mask-image: linear-gradient(transparent, #000 14px); }
   .ov-actions button { flex: 1; padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-3); color: var(--text); font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
   .ov-actions button.primary { background: var(--team-primary); color: var(--team-primary-fg); border-color: var(--team-primary); }
 </style>
@@ -439,7 +482,7 @@
         <div class="caption" id="last-play" role="button" aria-label="Last play — open play-by-play">
           <div class="cap-tag"><span id="cap-tag"></span></div>
           <div class="cap-text" id="cap-text"><div class="cap-scroll" id="cap-scroll"></div></div>
-          <div class="cap-more" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 15l6-6 6 6"/></svg></div>
+          <div class="cap-more" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 15l6-6 6 6"/></svg></div>
         </div>
       <div class="cap-menu" id="cap-menu" hidden>
         <div class="cap-menu-what" id="cap-menu-what"></div>
@@ -463,6 +506,7 @@
         <button class="chip" data-kind="kneel">Kneel</button>
         <button class="chip" data-kind="spike">Spike</button>
       </div>
+      <button class="row-grip" id="row-grip" type="button" aria-label="Show Sack, Kneel and Spike"><span></span></button>
     </div>
 
     <div class="entry-ui">
@@ -475,13 +519,13 @@
         <div class="side-toggle" id="side-toggle"><button data-side="own">Own</button><button data-side="opp">Opp</button></div>
       </div>
       <div class="pad" id="pad-number" style="display:none">
-        <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="4">4</button><button data-key="5">5</button>
-        <button data-key="6">6</button><button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="0">0</button>
+        <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+        <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+        <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+        <button data-key="back" class="key-back" aria-label="Delete">⌫</button><button data-key="0">0</button><button data-key="ok" class="key-ok" aria-label="Confirm">✓</button>
         <div class="pad-row">
-          <button data-key="back" class="ghost" aria-label="Delete">⌫</button>
           <button id="pad-skip-btn" type="button" class="ghost" style="display:none">Skip</button>
           <button id="pad-fumble-btn" type="button" class="danger" style="display:none">Fumble</button>
-          <button data-key="ok" class="confirm" aria-label="Confirm">✓</button>
         </div>
       </div>
       <div id="pad-choice" style="display:none"></div>
@@ -538,15 +582,17 @@
 
   <!-- STATS -->
   <div class="overlay hidden" id="ov-stats">
-    <div class="st-bar">
+    <div class="st-head">
       <h2>Stats</h2>
+      <button class="st-close" id="st-close" type="button" aria-label="Close stats">✕</button>
+    </div>
+    <div class="st-center">
       <div class="st-seg" id="st-tabs">
         <button data-stab="players">Players</button>
         <button data-stab="team">Team</button>
       </div>
-      <button class="st-close" id="st-close" type="button">Close</button>
     </div>
-    <div class="st-bar" id="st-team-toggle" style="margin-top:-4px">
+    <div class="st-center" id="st-team-toggle">
       <div class="st-seg">
         <button data-steam="US">US</button>
         <button data-steam="OPP">OPP</button>
@@ -585,6 +631,7 @@
     </div>
     <div class="gm-sec"><h3>Options</h3>
       <label class="gm-check"><input type="checkbox" id="gm-tackler"> Ask for the tackler on runs and completions</label>
+      <label class="gm-check" style="margin-top:10px"><input type="checkbox" id="gm-clock"> Run the game clock (tap the clock to start/stop, hold to set)</label>
     </div>
     <div class="gm-sec"><a class="gm-btn" href="./index.html" style="display:block">Back to setup</a></div>
     <menu><button type="button" id="gm-close">Close</button></menu>
