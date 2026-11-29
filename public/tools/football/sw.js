@@ -1,5 +1,5 @@
-// sw.js — stale-while-revalidate, HTTP-cache-safe. v16.
-const VERSION = 'v23;
+// sw.js — stale-while-revalidate, HTTP-cache-safe.
+const VERSION = 'v24';
 const CACHE = `safb-${VERSION}`;
 const SHELL = [
   './', './index.html', './app.js', './storage.js', './roster.js',
@@ -8,7 +8,8 @@ const SHELL = [
   './engine/stats.js', './engine/prose.js', './engine/test-teams.js',
   './manifest.webmanifest', './vendor/fflate.min.js',
   './icons/icon-192.png', './icons/icon-512.png',
-  './logos/San-Augustine.png', './logos/Joaquin.png',
+  './logos/San-Augustine.png', './logos/Joaquin.png', './logos/Garrison.png',
+  './logos/Hemphill.png', './logos/Shelbyville.png', './logos/Timpson.png',
   './fonts/GeistMono-VariableFont_wght.ttf',
   './fonts/GeistMono-Italic-VariableFont_wght.ttf',
 ];

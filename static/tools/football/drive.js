@@ -1,9 +1,9 @@
 // drive.js — Drive screen with full play entry, score, possession, and try flows.
 
-import { replay, us, opp, field as F } from './engine/engine.js';
-import { FOULS } from './engine/config.js';
+import { replay, us, opp, clk, field as F } from './engine/engine.js';
+import { FOULS, RULES } from './engine/config.js';
 import { testSetup } from './engine/test-teams.js';
-import { loadGame } from './game-state.js';
+import { loadGame, saveGame, newGameId } from './game-state.js';
 
 // ---------- Boot ----------
 const stored = loadGame();
@@ -71,16 +71,28 @@ if (game.teams.US?.logo) {
 }
 if (devMode) document.getElementById('dev-badge').hidden = false;
 
-function defaultQB() {
-  const p = (game.roster || []).find(r => r.active !== false && (r.positions || []).some(x => /^(QB|ATH)$/i.test(x)));
+// Our starters (picked on the setup screen, else first QB/ATH or K/PK on the roster). Only OUR team
+// has defaults: the old code pre-filled OUR QB's number whenever the pad asked for a passer, so an
+// opponent pass silently credited our quarterback.
+function starter(team, kind) {
+  if (team !== 'US') return null;
+  const roster = (game.roster || []).filter(r => r.active !== false);
+  const id = game.starters && game.starters[kind];
+  let p = id ? roster.find(r => r.id === id) : null;
+  if (!p) {
+    const re = kind === 'qb' ? /^(QB|ATH)$/i : /^(K|PK)$/i;
+    p = roster.find(r => (r.positions || []).some(x => re.test(x)));
+  }
   return p ? us(Number(p.wornNumber), p.id) : null;
 }
-function defaultK() {
-  const p = (game.roster || []).find(r => r.active !== false && (r.positions || []).some(x => /^(K|PK)$/i.test(x)));
-  return p ? us(Number(p.wornNumber), p.id) : null;
-}
-const STARTING_QB = defaultQB();
-const STARTING_K = defaultK();
+const starterNum = (team, kind) => { const r = starter(team, kind); return r ? r.num : ''; };
+const getDefault = step => (typeof step.defaultRef === 'function' ? step.defaultRef() : step.defaultRef) || null;
+
+// ---------- Options (persisted per device) ----------
+const opts = {
+  askTackler: (() => { try { return localStorage.getItem('safb:opt:askTackler') !== '0'; } catch { return true; } })(),
+};
+function setOpt(key, val) { opts[key] = val; try { localStorage.setItem('safb:opt:' + key, val ? '1' : '0'); } catch {} }
 
 const otherTeam = t => (t === 'US' ? 'OPP' : 'US');
 
@@ -92,11 +104,11 @@ if (!game.initialPossession) {
   events.push({
     id: 'ev0', type: 'possession', reason: 'kickoff',
     offense: receivingTeam, kickingTeam,
-    kicker: kickingTeam === 'OPP' ? opp(3) : us(3),
-    returner: receivingTeam === 'US' ? us(1) : opp(1),
-    spot: F.pos(receivingTeam, 25),
+    kicker: starter(kickingTeam, 'k'),
+    spot: F.pos(receivingTeam, 25),   // assumed return spot; fix it via Ball → Kickoff if needed
   });
 }
+const BASE_EVENTS = events.length;   // the bootstrap kickoff can't be undone
 
 // ---------- Offense helpers ----------
 function currentOff() { return replay(setup, events).st.offense || 'US'; }
@@ -152,7 +164,7 @@ function restoreEvents() {
     const raw = localStorage.getItem('safb:events:' + game.gameId);
     if (!raw) return;
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > events.length) {
+    if (Array.isArray(parsed) && parsed.length > 0) {
       events.length = 0;
       parsed.forEach(e => events.push(e));
     }
@@ -169,7 +181,8 @@ function render() {
     renderSituation(g);
     renderLastPlay(g);
     renderLog(g);
-    undoBtn.disabled = events.length <= 1;
+    if (!ovStats.classList.contains('hidden')) renderStats(g);
+    undoBtn.disabled = events.length <= BASE_EVENTS;
     maybeAutoOpen(g);
   } catch (err) {
     console.error(err);
@@ -182,7 +195,10 @@ function renderScoreboard(g) {
   const s = g.st;
   scoreUS.textContent = s.score.US;
   scoreOpp.textContent = s.score.OPP;
-  meta.textContent = `Q${s.quarter} · ${s.clock ? s.clock.text : '12:00'}`;
+  const lastEntry = g.entries[g.entries.length - 1];
+  const lastEv = events[events.length - 1];
+  const wantClock = lastEntry && lastEntry.needsClock && lastEv && lastEv.type !== 'clock';
+  meta.textContent = `Q${s.quarter} · ${s.clock ? s.clock.text : '12:00'}${wantClock ? ' · ⏱ set clock' : ''}`;
   possUS.classList.toggle('active', s.offense === 'US');
   possOpp.classList.toggle('active', s.offense === 'OPP');
 }
@@ -211,7 +227,9 @@ function maybeAutoOpen(g) {
   if (g.st.awaitingTry && pendingOverlay !== 'try') { openTryOverlay(g.st.awaitingTry.team); return; }
   if (g.st.awaitingPossession && pendingOverlay !== 'possession') {
     const reason = g.st.awaitingPossession.reason;
-    openPossessionOverlay(reason, { inheritSpot: g.st.pos });
+    const preset = { offense: g.st.awaitingPossession.suggestedOffense || undefined };
+    if (reason === 'downs' || reason === 'missed_fg') preset.inheritSpot = g.st.pos;
+    openPossessionOverlay(reason, preset);
     return;
   }
 }
@@ -223,12 +241,14 @@ function makeFlow(kind) {
       steps: [
         { key: 'carrier', prompt: 'Rusher #', type: 'number' },
         { key: 'spot',    prompt: 'Ball ended on', type: 'yard', posTeam: 'off' },
+        { key: 'tackler', prompt: 'Tackler # (optional)', type: 'number', optional: true, when: () => opts.askTackler },
       ],
       allowFumble: () => true,
       onSubmit(data, extra) {
         pushEvent({
           type: 'play', kind: 'run',
           carrier: data.carrier ? offRef(data.carrier) : null,
+          tackles: data.tackler ? [defRef(data.tackler)] : [],
           spot: data.spot,
         });
         persist();
@@ -243,7 +263,7 @@ function makeFlow(kind) {
 
     case 'pass': return {
   steps: [
-    { key: 'passer',   prompt: 'Passer #', type: 'number', defaultRef: STARTING_QB },
+    { key: 'passer',   prompt: 'Passer #', type: 'number', defaultRef: () => starter(currentOff(), 'qb') },
     { key: 'completion', prompt: 'Result', type: 'choice',
       options: [
         { label: 'Complete', value: 'complete' },
@@ -252,6 +272,7 @@ function makeFlow(kind) {
       ] },
     { key: 'receiver',    prompt: 'Receiver #',    type: 'number', when: d => d.completion === 'complete' },
     { key: 'spot',        prompt: 'Ball ended on', type: 'yard',   posTeam: 'off', when: d => d.completion === 'complete' },
+    { key: 'tackler',     prompt: 'Tackler # (optional)', type: 'number', optional: true, when: d => opts.askTackler && d.completion === 'complete' },
     { key: 'interceptor', prompt: 'Intercepted by #', type: 'number', when: d => d.completion === 'int' },
     { key: 'returnSpot',  prompt: 'Returned to',   type: 'yard',   posTeam: 'def', when: d => d.completion === 'int' },
   ],
@@ -273,6 +294,7 @@ function makeFlow(kind) {
       passer: data.passer ? offRef(data.passer) : null,
       receiver: data.receiver ? offRef(data.receiver) : null,
       completed: data.completion === 'complete',
+      tackles: data.tackler ? [defRef(data.tackler)] : [],
       spot: data.spot,
     });
     persist();
@@ -290,7 +312,7 @@ function makeFlow(kind) {
 
     case 'sack': return {
       steps: [
-        { key: 'passer',  prompt: 'QB sacked #', type: 'number', defaultRef: STARTING_QB },
+        { key: 'passer',  prompt: 'QB sacked #', type: 'number', defaultRef: () => starter(currentOff(), 'qb') },
         { key: 'sacker1', prompt: 'Sacker #', type: 'number' },
         { key: 'sacker2', prompt: 'Second sacker (optional)', type: 'number', optional: true },
         { key: 'spot',    prompt: 'Ball ended on', type: 'yard', posTeam: 'off' },
@@ -317,7 +339,7 @@ function makeFlow(kind) {
 
     case 'kneel': return {
       steps: [
-        { key: 'passer', prompt: 'QB #', type: 'number', defaultRef: STARTING_QB },
+        { key: 'passer', prompt: 'QB #', type: 'number', defaultRef: () => starter(currentOff(), 'qb') },
         { key: 'spot',   prompt: 'Kneel end spot', type: 'yard', posTeam: 'off' },
       ],
       onSubmit(data) {
@@ -333,7 +355,7 @@ function makeFlow(kind) {
 
     case 'spike': return {
       steps: [
-        { key: 'passer', prompt: 'QB #', type: 'number', defaultRef: STARTING_QB },
+        { key: 'passer', prompt: 'QB #', type: 'number', defaultRef: () => starter(currentOff(), 'qb') },
       ],
       onSubmit(data) {
         const g = replay(setup, events);
@@ -377,7 +399,8 @@ function stepEnter() {
 
   if (step.type === 'number') {
   mode = 'number';
-  numBuffer = step.defaultRef && step.defaultRef.num ? String(step.defaultRef.num) : '';
+  const dflt = getDefault(step);
+  numBuffer = dflt && dflt.num ? String(dflt.num) : '';
   numBufferDirty = false;
   padHeader.textContent = step.prompt;
 }
@@ -410,7 +433,7 @@ function renderPad() {
     padDisplay.textContent = numBuffer || '—';
     padDisplay.classList.toggle('empty', !numBuffer);
     const step = flow.steps[flow.idx];
-    skipBtn.style.display = (step.defaultRef || step.optional) ? 'block' : 'none';
+    skipBtn.style.display = (getDefault(step) || step.optional) ? 'block' : 'none';
     fumbleBtn.style.display = 'none';
   } else if (mode === 'yard') {
     padDisplay.textContent = sideChoice === 'own' ? 'Own' : 'Opp';
@@ -459,7 +482,8 @@ padNumber.addEventListener('click', e => {
     if (!numBufferDirty) { numBuffer = ''; numBufferDirty = true; }
     else numBuffer = numBuffer.slice(0, -1);
   } else if (key === 'ok') {
-    const val = numBuffer || (step.defaultRef ? String(step.defaultRef.num) : null);
+    const dflt = getDefault(step);
+    const val = numBuffer || (dflt ? String(dflt.num) : null);
     if (val == null) return;
     flow.data[step.key] = Number(val);
     flow.idx++;
@@ -475,8 +499,9 @@ padNumber.addEventListener('click', e => {
 $('pad-skip-btn').addEventListener('click', () => {
   if (!flow) return;
   const step = flow.steps[flow.idx];
-  if (step.defaultRef) {
-    flow.data[step.key] = Number(numBuffer) || step.defaultRef.num;
+  const dflt = getDefault(step);
+  if (dflt) {
+    flow.data[step.key] = Number(numBuffer) || dflt.num;
     flow.idx++;
     stepEnter();
   } else if (step.optional) {
@@ -499,8 +524,12 @@ yardInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitYard(n
 $('yard-submit').addEventListener('click', () => submitYard(null));
 
 function submitYard(extra) {
-  const val = Number(yardInput.value);
-  if (!Number.isFinite(val) || val < 0 || val > 50) { showToast('Enter 0–50'); return; }
+  // An empty box used to read as 0 and silently put the ball on the goal line. Goal-line finishes go
+  // through Score Update, so a play must end on the 1–50.
+  const raw = yardInput.value.trim();
+  const val = Number(raw);
+  if (raw === '' || !Number.isInteger(val) || val < 1 || val > 50) { showToast('Enter a yard line 1–50'); return; }
+  if (extra) flow.extra = extra;
   const team = sideChoice === 'own' ? currentPosTeam : otherTeam(currentPosTeam);
   const spot = F.pos(team, val);
   flow.data[flow.steps[flow.idx].key] = spot;
@@ -512,15 +541,16 @@ function submitYard(extra) {
 function finishFlow(extra) {
   const fn = flow.onSubmit;
   const data = flow.data;
+  const ex = extra || flow.extra || null;
   flow = null; mode = 'idle'; activeKind = null;
   playTypeChips.forEach(c => c.classList.remove('active'));
   renderPad();
-  fn(data, extra);
+  fn(data, ex);
 }
 
 // ---------- Undo / History ----------
 undoBtn.addEventListener('click', () => {
-  if (events.length <= 1) return;
+  if (events.length <= BASE_EVENTS) return;
   events.pop(); persist(); render();
 });
 lastPlayEl.addEventListener('click', () => logDialog.showModal());
@@ -529,7 +559,7 @@ logClose.addEventListener('click', () => logDialog.close());
 
 // ---------- FAB handlers ----------
 $('fab-score').addEventListener('click', () => openScoreOverlay());
-$('fab-possession').addEventListener('click', () => openPossessionOverlay('kickoff'));
+$('fab-possession').addEventListener('click', () => openPossessionOverlay(null));
 $('fab-bigplay').addEventListener('click', () => showToast('Big Play — next increment'));
 $('fab-penalty').addEventListener('click', () => showToast('Penalty — next increment'));
 
@@ -568,9 +598,9 @@ function renderScoreOverlay() {
   const offTeam = g.st.offense;
 
   // Determine if team is locked based on score type
-  let forcedTeam = null;
+    let forcedTeam = null;
   if (['td_pass', 'td_rush', 'fg'].includes(t)) forcedTeam = offTeam;
-  else if (t === 'safety') forcedTeam = otherTeam(offTeam);
+  else if (['safety', 'td_int_return', 'td_fumble_return', 'td_punt_return'].includes(t)) forcedTeam = otherTeam(offTeam);
   if (forcedTeam) scoreDraft.team = forcedTeam;
   const locked = forcedTeam !== null;
 
@@ -608,13 +638,13 @@ function renderScoreOverlay() {
         ${SCORE_TYPES.map(x => `<option value="${x.id}" ${x.id===t?'selected':''}>${x.label}</option>`).join('')}
       </select>
     </div>
-    ${needs.passer   ? `<div class="ov-row"><label>Passer #</label><input id="s-passer" inputmode="numeric" placeholder="${STARTING_QB?STARTING_QB.num:''}"></div>` : ''}
+    ${needs.passer   ? `<div class="ov-row"><label>Passer #</label><input id="s-passer" inputmode="numeric" value="${starterNum(scoreDraft.team,'qb')}"></div>` : ''}
     ${needs.receiver ? `<div class="ov-row"><label>Receiver #</label><input id="s-receiver" inputmode="numeric"></div>` : ''}
     ${needs.carrier  ? `<div class="ov-row"><label>Carrier #</label><input id="s-carrier" inputmode="numeric"></div>` : ''}
     ${needs.returner ? `<div class="ov-row"><label>Returner #</label><input id="s-returner" inputmode="numeric"></div>` : ''}
     ${needs.forcedBy ? `<div class="ov-row"><label>Forced by #</label><input id="s-forcedby" inputmode="numeric"></div>` : ''}
     ${needs.causedBy ? `<div class="ov-row"><label>Caused by # (tackled in end zone)</label><input id="s-causedby" inputmode="numeric"></div>` : ''}
-    ${needs.kicker   ? `<div class="ov-row"><label>Kicker #</label><input id="s-kicker" inputmode="numeric" placeholder="${STARTING_K?STARTING_K.num:''}"></div>` : ''}
+    ${needs.kicker   ? `<div class="ov-row"><label>Kicker #</label><input id="s-kicker" inputmode="numeric" value="${starterNum(scoreDraft.team,'k')}"></div>` : ''}
     ${needs.yards    ? `<div class="ov-row"><label>Yards</label><input id="s-yards" inputmode="numeric" value="${prefillYards}"></div>` : ''}
     ${needs.distance ? `<div class="ov-row"><label>Distance</label><input id="s-distance" inputmode="numeric"></div>` : ''}
     ${t === 'fg'     ? `<div class="ov-row"><label>Result</label><div class="seg">
@@ -683,15 +713,19 @@ ovScore.querySelector('#ov-score-cancel').addEventListener('click', closeScoreOv
 // ============================================================
 const POSS_TYPES = [
   { id: 'kickoff',     label: 'Kickoff' },
+  { id: 'free_kick',   label: 'Free Kick (after safety)' },
   { id: 'punt',        label: 'Punt' },
   { id: 'interception',label: 'Interception' },
   { id: 'fumble',      label: 'Fumble Recovery' },
   { id: 'blocked_punt',label: 'Blocked Punt' },
   { id: 'blocked_fg',  label: 'Blocked FG' },
+  { id: 'missed_fg',   label: 'Missed FG' },
   { id: 'downs',       label: 'Turnover on Downs' },
 ];
 
 let possDraft = {};
+const KICK_RET = r => r === 'kickoff' || r === 'punt' || r === 'free_kick';
+const KICKER_NEEDED = r => KICK_RET(r) || r === 'blocked_punt' || r === 'blocked_fg' || r === 'missed_fg';
 
 function autoNewOffense(reason, currentOff) {
   switch (reason) {
@@ -717,9 +751,21 @@ function autoNewOffense(reason, currentOff) {
 
 function openPossessionOverlay(reason, preset = {}) {
   pendingOverlay = 'possession';
-  const g = replay(setup, events);
+    const g = replay(setup, events);
   const curOff = g.st.offense;
-  const newReason = reason || 'kickoff';
+
+  // Compute a sensible default if no reason was supplied (e.g. from the FAB)
+  let newReason = reason;
+  if (!newReason) {
+    const last = events[events.length - 1];
+    if (last && (last.type === 'score' || last.type === 'try' || last.type === 'quarter')) {
+      newReason = 'kickoff';
+    } else if (g.st.down >= 4) {
+      newReason = 'downs';
+    } else {
+      newReason = 'punt';
+    }
+  }
   possDraft = {
     reason: newReason,
     offense: preset.offense || autoNewOffense(newReason, curOff),
@@ -750,7 +796,7 @@ function openPossessionOverlay(reason, preset = {}) {
   } else {
     possDraft.sideChoice = 'own';
   }
-  if (newReason === 'interception') possDraft.v_passer = String(preset.passer || (STARTING_QB ? STARTING_QB.num : '')) || '';
+  if (newReason === 'interception') possDraft.v_passer = String(preset.passer || starterNum(curOff, 'qb'));
   if (newReason === 'fumble') possDraft.v_fum = String(preset.fumbledBy || '') || '';
 
   ovPoss.classList.remove('hidden');
@@ -793,10 +839,10 @@ function renderPossOverlay() {
       </div>
     </div>
 
-    ${(r==='kickoff'||r==='punt'||r==='blocked_punt'||r==='blocked_fg') ? `
+    ${KICKER_NEEDED(r) ? `
       <div class="ov-row"><label>Kicker #</label><input id="p-kicker" inputmode="numeric" value="${possDraft.v_kicker}"></div>
     ` : ''}
-    ${(r==='kickoff'||r==='punt') ? `
+    ${KICK_RET(r) ? `
       <div class="ov-row"><label>Returner #</label><input id="p-returner" inputmode="numeric" value="${possDraft.v_returner}"></div>
       <div class="ov-row"><label>Caught at</label>
         <div style="display:flex;gap:6px">
@@ -812,7 +858,7 @@ function renderPossOverlay() {
           <input id="p-return-end" inputmode="numeric" placeholder="0–50" value="${possDraft.v_returnEnd}" style="flex:1">
         </div>
       </div>
-      <div class="ov-row"><label>Kick spot (own)</label><input id="p-override" inputmode="numeric" placeholder="40" value="${possDraft.v_override}"></div>
+      <div class="ov-row"><label>Kick spot (own)</label><input id="p-override" inputmode="numeric" placeholder="${r==='free_kick' ? RULES.freeKickSpotYd : r==='kickoff' ? RULES.kickoffSpotYd : ''}" value="${possDraft.v_override}"></div>
       <div class="ov-row"><label>Touchback</label><div class="seg">
         <button data-pfield="touchback" data-pvalue="false" class="${!possDraft.touchback?'active':''}">No</button>
         <button data-pfield="touchback" data-pvalue="true"  class="${possDraft.touchback?'active':''}">Yes</button>
@@ -824,7 +870,7 @@ function renderPossOverlay() {
     ` : ''}
 
     ${r==='interception' ? `
-      <div class="ov-row"><label>Passer #</label><input id="p-passer" inputmode="numeric" placeholder="${STARTING_QB?STARTING_QB.num:''}" value="${possDraft.v_passer}"></div>
+      <div class="ov-row"><label>Passer #</label><input id="p-passer" inputmode="numeric" value="${possDraft.v_passer}"></div>
       <div class="ov-row"><label>Intended Receiver #</label><input id="p-intended" inputmode="numeric" value="${possDraft.v_intended}"></div>
       <div class="ov-row"><label>Interceptor #</label><input id="p-interceptor" inputmode="numeric" value="${possDraft.v_interceptor}"></div>
     ` : ''}
@@ -840,8 +886,8 @@ function renderPossOverlay() {
       <div class="ov-row"><label>Blocked by #</label><input id="p-block" inputmode="numeric" value="${possDraft.v_block}"></div>
     ` : ''}
 
-    ${(r !== 'kickoff' && r !== 'punt') ? `
-      <div class="ov-row"><label>New Spot</label>
+    ${!KICK_RET(r) || possDraft.touchback ? `
+      <div class="ov-row"><label>New Spot${possDraft.touchback ? ' (after touchback)' : ''}</label>
         <div style="display:flex;gap:6px">
           <button class="side-btn" data-pside="own">Own</button>
           <button class="side-btn" data-pside="opp">Opp</button>
@@ -851,11 +897,24 @@ function renderPossOverlay() {
     ` : ''}  `;
 
   // Toggles update in place (do NOT re-render — would wipe typed fields)
-  ovPoss.querySelectorAll('[data-pfield]').forEach(b => {
+    ovPoss.querySelectorAll('[data-pfield]').forEach(b => {
     b.addEventListener('click', () => {
       const f = b.dataset.pfield, v = b.dataset.pvalue;
-      if (f === 'touchback' || f === 'fairCatch') possDraft[f] = v === 'true';
-      else possDraft[f] = v;
+      if (f === 'touchback' || f === 'fairCatch') {
+        possDraft[f] = v === 'true';
+        if (f === 'touchback') {
+          savePossInputs();
+          if (possDraft.touchback) {
+            const yard = possDraft.reason === 'punt' ? 20 : 25;
+            possDraft.v_spot = String(yard);
+            possDraft.pside = 'own';
+            possDraft.v_returnEnd = '';
+            possDraft.v_catch = '';
+          }
+          renderPossOverlay();
+          return;
+        }
+      } else possDraft[f] = v;
       b.parentElement.querySelectorAll('button').forEach(x => {
         x.classList.toggle('active', x.dataset.pvalue === v);
       });
@@ -863,9 +922,12 @@ function renderPossOverlay() {
   });
 
   // Reason change: save inputs, re-render
-  ovPoss.querySelector('#poss-reason').addEventListener('change', e => {
+    ovPoss.querySelector('#poss-reason').addEventListener('change', e => {
     savePossInputs();
     possDraft.reason = e.target.value;
+    if (possDraft.touchback) {
+      possDraft.v_spot = String(possDraft.reason === 'punt' ? 20 : 25);
+    }
     renderPossOverlay();
   });
 
@@ -894,60 +956,80 @@ function renderPossOverlay() {
 function submitPossession() {
   savePossInputs();
   const r = possDraft.reason;
-  const grab = v => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? n : null; };
-  const grabVal = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
+  // Blank must mean "not entered". Number('') is 0, so an empty "Tackled at" box used to put the ball
+  // on the goal line and an empty kick-spot box moved a kickoff to the kicker's end line.
+  const grab = v => { const t = String(v ?? '').trim(); if (t === '') return null; const n = Number(t); return Number.isFinite(n) && n >= 0 ? n : null; };
+  const grabVal = v => { const n = grab(v); return n != null && n > 0 ? n : null; };
 
   const offense = possDraft.offense;
-  const oldOff = otherTeam(offense);  // the team that had the ball before this event
-  const kickingTeam = otherTeam(offense);
+  const gNow = replay(setup, events);
+  // Who had the ball comes from the game state, NOT "the other team than the new offense" — that was
+  // wrong whenever the kicking team recovers its own blocked kick or the offense recovers its fumble.
+  const oldOff = gNow.st.offense || otherTeam(offense);
+  const kickingTeam = (r === 'kickoff' || r === 'free_kick') ? otherTeam(offense) : oldOff;
 
-  // New spot: for kickoff/punt with catch/return fields, compute from return end; else use p-spot
   let spot = null;
   const sideMap = { own: offense, opp: otherTeam(offense) };
 
-  if (r === 'kickoff' || r === 'punt') {
-    if (!possDraft.touchback) {
+  if (KICK_RET(r)) {
+    if (possDraft.touchback) {
+      const pside = possDraft.pside || 'own';
+      const yardVal = grab(possDraft.v_spot);
+      const yard = yardVal != null ? yardVal : (r === 'punt' ? 20 : 25);
+      spot = F.pos(sideMap[pside], yard);
+    } else {
       const retSide = possDraft.returnside || 'own';
       const retYd = grab(possDraft.v_returnEnd);
       const catchSide = possDraft.catchside || 'own';
       const catchYd = grab(possDraft.v_catch);
       if (retYd != null) spot = F.pos(sideMap[retSide], retYd);
       else if (catchYd != null) spot = F.pos(sideMap[catchSide], catchYd);
-      if (spot == null) { showToast('Enter catch or return end'); return; }
+      if (spot == null) { showToast('Enter where it was caught or tackled'); return; }
     }
   } else {
     const pside = possDraft.pside || possDraft.sideChoice || 'own';
     const yardVal = grab(possDraft.v_spot);
     if (yardVal != null) spot = F.pos(sideMap[pside], yardVal);
-    if (spot == null) { showToast('Enter new spot'); return; }
+    if (spot == null) { showToast('Enter the new spot'); return; }
   }
 
-  const ev = { type: 'possession', reason: r, offense };
+  const ev = { type: 'possession', reason: r, offense, kickingTeam };
   if (spot != null) ev.spot = spot;
+  // these flags were collected by the toggles but never put on the event, so touchbacks and fair
+  // catches were ignored and a touchback kickoff started from a stale ball position
+  if (KICK_RET(r)) {
+    ev.touchback = !!possDraft.touchback;
+    ev.fairCatch = !!possDraft.fairCatch;
+  }
 
-  // Kickoff/punt: compute distance + return yards
-  if ((r === 'kickoff' || r === 'punt') && !possDraft.touchback) {
-    const kickYardOwn = grab(possDraft.v_override) ?? (r === 'kickoff' ? 40 : null);
+  // Kickoff / punt: kick distance and return yards
+  if (KICK_RET(r)) {
+    const dfltOwn = r === 'kickoff' ? RULES.kickoffSpotYd : r === 'free_kick' ? RULES.freeKickSpotYd : null;
+    const kickYardOwn = grab(possDraft.v_override) ?? dfltOwn;
     const kickSpotAbs = kickYardOwn != null
       ? F.pos(kickingTeam, kickYardOwn)
-      : (r === 'punt' ? replay(setup, events).st.pos : F.pos(kickingTeam, 40));
+      : (r === 'punt' ? gNow.st.pos : F.pos(kickingTeam, RULES.kickoffSpotYd));
 
-    const catchSide = possDraft.catchside || 'own';
-    const catchYd = grab(possDraft.v_catch);
-    if (catchYd != null) {
-      const catchSpotAbs = F.pos(sideMap[catchSide], catchYd);
-      ev.distance = Math.abs(catchSpotAbs - kickSpotAbs);
-      if (spot != null && spot !== catchSpotAbs) {
-        ev.returnYards = Math.abs(spot - catchSpotAbs);
+    if (possDraft.touchback) {
+      ev.distance = F.yardsToGoal(kickingTeam, kickSpotAbs);
+    } else {
+      const catchSide = possDraft.catchside || 'own';
+      const catchYd = grab(possDraft.v_catch);
+      if (catchYd != null) {
+        const catchSpotAbs = F.pos(sideMap[catchSide], catchYd);
+        ev.distance = Math.abs(catchSpotAbs - kickSpotAbs);
+        if (spot != null && spot !== catchSpotAbs && !possDraft.fairCatch) {
+          ev.returnYards = Math.abs(spot - catchSpotAbs);
+        }
       }
     }
   }
 
   // Individual refs
-  if (r === 'kickoff' || r === 'punt' || r === 'blocked_punt' || r === 'blocked_fg') {
+  if (KICKER_NEEDED(r)) {
     const k = grabVal(possDraft.v_kicker); if (k) ev.kicker = kickingTeam === 'US' ? us(k) : opp(k);
   }
-  if (r === 'kickoff' || r === 'punt') {
+  if (KICK_RET(r)) {
     const ret = grabVal(possDraft.v_returner); if (ret) ev.returner = offense === 'US' ? us(ret) : opp(ret);
   }
   if (r === 'interception') {
@@ -958,11 +1040,11 @@ function submitPossession() {
   if (r === 'fumble') {
     const rec = grabVal(possDraft.v_recov); if (rec) ev.recoveredBy = offense === 'US' ? us(rec) : opp(rec);
     const fum = grabVal(possDraft.v_fum);   if (fum) ev.fumbledBy   = oldOff === 'US' ? us(fum) : opp(fum);
-    const fr = grabVal(possDraft.v_force);  if (fr)  ev.forcedBy    = offense === 'US' ? us(fr) : opp(fr);
+    const fr = grabVal(possDraft.v_force);  if (fr)  ev.forcedBy    = otherTeam(oldOff) === 'US' ? us(fr) : opp(fr);
   }
   if (r === 'blocked_punt' || r === 'blocked_fg') {
     const rec = grabVal(possDraft.v_recov); if (rec) ev.recoveredBy = offense === 'US' ? us(rec) : opp(rec);
-    const blk = grabVal(possDraft.v_block); if (blk) ev.blockedBy   = offense === 'US' ? opp(blk) : us(blk);
+    const blk = grabVal(possDraft.v_block); if (blk) ev.blockedBy   = otherTeam(oldOff) === 'US' ? us(blk) : opp(blk);
   }
 
   pushEvent(ev); persist(); closePossOverlay(); render(); showToast('Possession logged');
@@ -992,9 +1074,9 @@ function renderTryOverlay() {
       <button data-tfield="tryType" data-tvalue="rush" class="${t==='rush'?'active':''}">Rush 2pt</button>
       <button data-tfield="tryType" data-tvalue="pass" class="${t==='pass'?'active':''}">Pass 2pt</button>
     </div></div>
-    ${t==='kick' ? `<div class="ov-row"><label>Kicker #</label><input id="t-kicker" inputmode="numeric" placeholder="${STARTING_K?STARTING_K.num:''}"></div>` : ''}
+    ${t==='kick' ? `<div class="ov-row"><label>Kicker #</label><input id="t-kicker" inputmode="numeric" value="${starterNum(tryDraft.team,'k')}"></div>` : ''}
     ${t==='rush' ? `<div class="ov-row"><label>Carrier #</label><input id="t-carrier" inputmode="numeric"></div>` : ''}
-    ${t==='pass' ? `<div class="ov-row"><label>Passer #</label><input id="t-passer" inputmode="numeric" placeholder="${STARTING_QB?STARTING_QB.num:''}"></div>` : ''}
+    ${t==='pass' ? `<div class="ov-row"><label>Passer #</label><input id="t-passer" inputmode="numeric" value="${starterNum(tryDraft.team,'qb')}"></div>` : ''}
     ${t==='pass' ? `<div class="ov-row"><label>Receiver #</label><input id="t-receiver" inputmode="numeric"></div>` : ''}
     <div class="ov-row"><label>Result</label><div class="seg">
       <button data-tfield="good" data-tvalue="true"  class="${tryDraft.good?'active':''}">Good</button>
@@ -1029,6 +1111,258 @@ function submitTry() {
   pushEvent(ev); persist(); closeTryOverlay(); render(); showToast('Try logged');
 }
 ovTry.querySelector('#ov-try-submit').addEventListener('click', submitTry);
+
+// ============================================================
+// STATS VIEW  (live, derived from the event log on every open)
+// ============================================================
+const ovStats = $('ov-stats');
+let statsTeam = 'US';
+let statsTab = 'players';
+
+const n1 = v => { const r = Math.round(v * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+const sv = (p, k) => p.s[k] ?? 0;
+const tv = (t, k) => t[k] ?? 0;
+const mmss = sec => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+const dash = (a, b) => `${n1(a)}-${n1(b)}`;
+
+const PLAYER_CATS = [
+  { title: 'Passing', has: p => sv(p, 'pass.att') > 0 || sv(p, 'pass.sacked') > 0, sort: p => sv(p, 'pass.yds'),
+    cols: [['C/A', p => `${n1(sv(p, 'pass.cmp'))}/${n1(sv(p, 'pass.att'))}`], ['YDS', p => n1(sv(p, 'pass.yds'))], ['TD', p => n1(sv(p, 'pass.td'))],
+           ['INT', p => n1(sv(p, 'pass.int'))], ['LNG', p => n1(sv(p, 'pass.long'))], ['SCK', p => n1(sv(p, 'pass.sacked'))]] },
+  { title: 'Rushing', has: p => sv(p, 'rush.att') > 0, sort: p => sv(p, 'rush.yds'),
+    cols: [['ATT', p => n1(sv(p, 'rush.att'))], ['YDS', p => n1(sv(p, 'rush.yds'))], ['AVG', p => p.d['rush.avg'] ?? '–'],
+           ['LNG', p => n1(sv(p, 'rush.long'))], ['TD', p => n1(sv(p, 'rush.td'))]] },
+  { title: 'Receiving', has: p => sv(p, 'rec.tgt') > 0 || sv(p, 'rec.rec') > 0, sort: p => sv(p, 'rec.yds'),
+    cols: [['TGT', p => n1(sv(p, 'rec.tgt'))], ['REC', p => n1(sv(p, 'rec.rec'))], ['YDS', p => n1(sv(p, 'rec.yds'))],
+           ['AVG', p => p.d['rec.avg'] ?? '–'], ['LNG', p => n1(sv(p, 'rec.long'))], ['TD', p => n1(sv(p, 'rec.td'))]] },
+  { title: 'Defense', sort: p => sv(p, 'def.tkl') + sv(p, 'def.ast'),
+    has: p => ['def.tkl', 'def.ast', 'def.tfl', 'def.sack', 'def.int', 'def.pbu', 'def.ff', 'def.fr', 'def.blk', 'def.hurry', 'def.safety'].some(k => sv(p, k) > 0),
+    cols: [['TOT', p => n1(sv(p, 'def.tkl') + sv(p, 'def.ast'))], ['SOLO', p => n1(sv(p, 'def.tkl'))], ['AST', p => n1(sv(p, 'def.ast'))],
+           ['TFL', p => n1(sv(p, 'def.tfl'))], ['SCK', p => n1(sv(p, 'def.sack'))], ['INT', p => n1(sv(p, 'def.int'))], ['PBU', p => n1(sv(p, 'def.pbu'))],
+           ['FF', p => n1(sv(p, 'def.ff'))], ['FR', p => n1(sv(p, 'def.fr'))], ['BLK', p => n1(sv(p, 'def.blk'))]] },
+  { title: 'Kicking', has: p => sv(p, 'kick.fga') > 0 || sv(p, 'kick.xpa') > 0 || sv(p, 'kick.ko') > 0, sort: p => sv(p, 'pts'),
+    cols: [['FG', p => `${n1(sv(p, 'kick.fgm'))}/${n1(sv(p, 'kick.fga'))}`], ['LNG', p => n1(sv(p, 'kick.fglong'))],
+           ['XP', p => `${n1(sv(p, 'kick.xpm'))}/${n1(sv(p, 'kick.xpa'))}`], ['KO', p => n1(sv(p, 'kick.ko'))], ['TB', p => n1(sv(p, 'kick.kotb'))], ['PTS', p => n1(sv(p, 'pts'))]] },
+  { title: 'Punting', has: p => sv(p, 'punt.att') > 0, sort: p => sv(p, 'punt.att'),
+    cols: [['NO', p => n1(sv(p, 'punt.att'))], ['YDS', p => n1(sv(p, 'punt.yds'))], ['AVG', p => p.d['punt.avg'] ?? '–'],
+           ['LNG', p => n1(sv(p, 'punt.long'))], ['IN20', p => n1(sv(p, 'punt.in20'))], ['TB', p => n1(sv(p, 'punt.tb'))], ['BLK', p => n1(sv(p, 'punt.blk'))]] },
+  { title: 'Returns', has: p => ['kr.att', 'pr.att', 'kr.fc', 'pr.fc'].some(k => sv(p, k) > 0), sort: p => sv(p, 'kr.yds') + sv(p, 'pr.yds'),
+    cols: [['KR', p => dash(sv(p, 'kr.att'), sv(p, 'kr.yds'))], ['LNG', p => n1(sv(p, 'kr.long'))], ['TD', p => n1(sv(p, 'kr.td'))],
+           ['PR', p => dash(sv(p, 'pr.att'), sv(p, 'pr.yds'))], ['LNG', p => n1(sv(p, 'pr.long'))], ['TD', p => n1(sv(p, 'pr.td'))]] },
+  { title: 'Scoring', has: p => sv(p, 'pts') > 0, sort: p => sv(p, 'pts'),
+    cols: [['TD', p => n1(['rush.td', 'rec.td', 'def.inttd', 'def.frtd', 'kr.td', 'pr.td'].reduce((a, k) => a + sv(p, k), 0))],
+           ['FG', p => n1(sv(p, 'kick.fgm'))], ['XP', p => n1(sv(p, 'kick.xpm'))], ['2PT', p => n1(sv(p, 'two.made'))], ['PTS', p => n1(sv(p, 'pts'))]] },
+  { title: 'Fumbles', has: p => sv(p, 'fum.n') > 0, sort: p => sv(p, 'fum.n'),
+    cols: [['FUM', p => n1(sv(p, 'fum.n'))], ['LOST', p => n1(sv(p, 'fum.lost'))]] },
+  { title: 'Penalties', has: p => sv(p, 'pen.n') > 0 || sv(p, 'pen.offset') > 0, sort: p => sv(p, 'pen.yds'),
+    cols: [['NO', p => n1(sv(p, 'pen.n'))], ['YDS', p => n1(sv(p, 'pen.yds'))], ['OFFSET', p => n1(sv(p, 'pen.offset'))]] },
+];
+
+function playerLabel(p) {
+  return `<span class="pn">#${p.num ?? '?'}</span> ${escapeHtml(p.name || '')}`;
+}
+function statTable(cat, players) {
+  const rows = players.filter(cat.has).sort((a, b) => cat.sort(b) - cat.sort(a));
+  if (!rows.length) return '';
+  return `<section class="st-sec"><h3>${cat.title}</h3><div class="st-scroll"><table class="st">
+    <thead><tr><th>Player</th>${cat.cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(p => `<tr><td>${playerLabel(p)}</td>${cat.cols.map(c => `<td>${c[1](p)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div></section>`;
+}
+
+function renderPlayersTab(g) {
+  const players = g.stats.players.filter(p => p.team === statsTeam);
+  const html = PLAYER_CATS.map(c => statTable(c, players)).join('');
+  return html || `<p class="st-empty">No ${escapeHtml(game.teams[statsTeam].short || statsTeam)} player stats yet.<br>They appear here as plays are logged.</p>`;
+}
+
+function renderTeamTab(g) {
+  const A = g.stats.teams.US, B = g.stats.teams.OPP, q = g.byQuarter;
+  const nameA = escapeHtml(game.teams.US.short || 'US'), nameB = escapeHtml(game.teams.OPP.short || 'OPP');
+  const topStr = T => (tv(T, 'top') ? mmss(tv(T, 'top')) + (T['top.estimated'] ? ' ~' : '') : '–');
+  const row = (label, fa, fb) => `<tr><td class="lbl">${label}</td><td>${fa(A)}</td><td>${fb(B)}</td></tr>`;
+  const both = (label, f) => row(label, f, f);
+  const quarterRow = (name, t, arr) => `<tr><td class="lbl">${name}</td>${arr.map(v => `<td>${v}</td>`).join('')}<td><strong>${g.st.score[t]}</strong></td></tr>`;
+
+  return `
+    <section class="st-sec"><h3>Score by quarter</h3><div class="st-scroll"><table class="st">
+      <thead><tr><th>Team</th><th>1</th><th>2</th><th>3</th><th>4</th><th>OT</th><th>T</th></tr></thead>
+      <tbody>${quarterRow(nameA, 'US', q.US)}${quarterRow(nameB, 'OPP', q.OPP)}</tbody>
+    </table></div></section>
+    <section class="st-sec"><h3>Team stats</h3><div class="st-scroll"><table class="st team">
+      <thead><tr><th></th><th>${nameA}</th><th>${nameB}</th></tr></thead>
+      <tbody>
+        ${both('Total yards', T => n1(tv(T, 'yds')))}
+        ${both('Plays', T => n1(tv(T, 'plays')))}
+        ${both('Yards / play', T => T.ypp ?? '–')}
+        ${both('Rushing (att-yds)', T => dash(tv(T, 'rush.att'), tv(T, 'rush.yds')))}
+        ${both('Passing (cmp-att-yds)', T => `${n1(tv(T, 'pass.cmp'))}-${n1(tv(T, 'pass.att'))}-${n1(tv(T, 'pass.yds'))}`)}
+        ${both('Sacked (no-yds)', T => dash(tv(T, 'sack.n'), tv(T, 'sack.yds')))}
+        ${both('First downs', T => n1(tv(T, 'fd.total')))}
+        ${both('&nbsp;&nbsp;rush / pass / pen', T => `${n1(tv(T, 'fd.rush'))} / ${n1(tv(T, 'fd.pass'))} / ${n1(tv(T, 'fd.pen'))}`)}
+        ${both('3rd down', T => `${n1(tv(T, 'third.conv'))}/${n1(tv(T, 'third.att'))}`)}
+        ${both('4th down', T => `${n1(tv(T, 'fourth.conv'))}/${n1(tv(T, 'fourth.att'))}`)}
+        ${both('Penalties (no-yds)', T => dash(tv(T, 'pen.n'), tv(T, 'pen.yds')))}
+        ${both('Turnovers', T => `${n1(tv(T, 'to.total'))} (${n1(tv(T, 'to.int'))} int, ${n1(tv(T, 'to.fum'))} fum, ${n1(tv(T, 'to.downs'))} dwn)`)}
+        ${both('Punts (no-avg)', T => (tv(T, 'punt.att') ? `${n1(tv(T, 'punt.att'))}-${T['punt.avg']}` : '–'))}
+        ${both('Field goals', T => `${n1(tv(T, 'fg.made'))}/${n1(tv(T, 'fg.att'))}`)}
+        ${both('Extra points', T => `${n1(tv(T, 'xp.made'))}/${n1(tv(T, 'xp.att'))}`)}
+        ${both('Kick returns (no-yds)', T => dash(tv(T, 'kr.att'), tv(T, 'kr.yds')))}
+        ${both('Punt returns (no-yds)', T => dash(tv(T, 'pr.att'), tv(T, 'pr.yds')))}
+        ${both('Sacks / TFL (defense)', T => `${n1(tv(T, 'def.sacks'))} / ${n1(tv(T, 'def.tfl'))}`)}
+        ${both('Big plays', T => n1(tv(T, 'big')))}
+        ${both('Drives', T => n1(tv(T, 'drives')))}
+        ${both('Time of possession', topStr)}
+      </tbody>
+    </table></div>
+    <p class="st-note">~ = estimated (no clock readings on that team's drives). Tap the clock at the top to log the time.</p></section>`;
+}
+
+function renderStats(g = replay(setup, events)) {
+  ovStats.querySelectorAll('[data-stab]').forEach(b => b.classList.toggle('active', b.dataset.stab === statsTab));
+  ovStats.querySelectorAll('[data-steam]').forEach(b => {
+    b.classList.toggle('active', b.dataset.steam === statsTeam);
+    b.textContent = game.teams[b.dataset.steam].short || b.dataset.steam;
+  });
+  $('st-team-toggle').style.display = statsTab === 'players' ? 'flex' : 'none';
+  $('st-body').innerHTML = statsTab === 'players' ? renderPlayersTab(g) : renderTeamTab(g);
+  const w = g.warnings.filter(x => x.level === 'warn');
+  $('st-warn').innerHTML = w.length ? `⚠ ${w.length} event${w.length === 1 ? '' : 's'} could not be applied — see History.` : '';
+}
+function openStats() { ovStats.classList.remove('hidden'); renderStats(); }
+$('btn-stats').addEventListener('click', openStats);
+$('st-close').addEventListener('click', () => ovStats.classList.add('hidden'));
+ovStats.addEventListener('click', e => {
+  const t = e.target.closest('[data-stab],[data-steam]');
+  if (!t) return;
+  if (t.dataset.stab) statsTab = t.dataset.stab;
+  if (t.dataset.steam) statsTeam = t.dataset.steam;
+  renderStats();
+});
+
+// ============================================================
+// CLOCK  (tap the scoreboard) — feeds time of possession and per-quarter scoring
+// ============================================================
+const clockDialog = $('clock-dialog');
+meta.addEventListener('click', () => {
+  const g = replay(setup, events);
+  $('clock-q').value = String(g.st.quarter || 1);
+  $('clock-time').value = '';
+  clockDialog.showModal();
+  setTimeout(() => $('clock-time').focus(), 30);
+});
+$('clock-cancel').addEventListener('click', () => clockDialog.close());
+$('clock-set').addEventListener('click', () => {
+  const text = $('clock-time').value.trim();
+  const m = /^(\d{1,2}):?(\d{2})$/.exec(text.includes(':') ? text : text.padStart(3, '0'));
+  const q = Number($('clock-q').value);
+  if (!m || Number(m[2]) > 59 || Number(m[1]) * 60 + Number(m[2]) > RULES.quarterSeconds) { showToast('Enter time left as m:ss, up to 12:00'); return; }
+  pushEvent({ type: 'clock', clock: clk(q, `${Number(m[1])}:${m[2]}`) });
+  persist(); clockDialog.close(); render(); showToast('Clock set');
+});
+$('clock-time').addEventListener('keydown', e => { if (e.key === 'Enter') $('clock-set').click(); });
+
+// ============================================================
+// GAME MENU: save / load / export / import
+// ============================================================
+const gameDialog = $('game-dialog');
+const SAVES_KEY = 'safb:saves';
+const readSaves = () => { try { const a = JSON.parse(localStorage.getItem(SAVES_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+const writeSaves = a => { try { localStorage.setItem(SAVES_KEY, JSON.stringify(a)); return true; } catch { return false; } };
+const slug = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+function makeSnapshot(name) {
+  const g = replay(setup, events);
+  return {
+    format: 'safb-game', version: 1,
+    id: 's-' + Date.now(), name, savedAt: new Date().toISOString(),
+    summary: {
+      us: game.teams.US.short || game.teams.US.name, opp: game.teams.OPP.short || game.teams.OPP.name,
+      scoreUS: g.st.score.US, scoreOPP: g.st.score.OPP, quarter: g.st.quarter, plays: g.entries.length,
+    },
+    game: JSON.parse(JSON.stringify(game)),
+    events: JSON.parse(JSON.stringify(events)),
+  };
+}
+function validSnapshot(d) {
+  return d && d.format === 'safb-game' && d.game && d.game.teams && d.game.teams.US && d.game.teams.OPP && Array.isArray(d.events);
+}
+function applySnapshot(snap) {
+  const g = { ...snap.game };
+  if (!g.gameId) g.gameId = newGameId();
+  try {
+    saveGame(g);
+    localStorage.setItem('safb:events:' + g.gameId, JSON.stringify(snap.events));
+  } catch { showToast('Could not store that game on this device'); return; }
+  location.replace('./drive.html');   // reload so every screen reads the loaded game
+}
+const defaultSaveName = () => `${game.teams.US.short || 'US'} vs ${game.teams.OPP.short || 'OPP'} · ${new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+
+function renderGameMenu() {
+  const saves = readSaves().slice().sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  const g = replay(setup, events);
+  $('gm-current').textContent = `${game.teams.US.short || 'US'} ${g.st.score.US} – ${g.st.score.OPP} ${game.teams.OPP.short || 'OPP'} · Q${g.st.quarter} · ${g.entries.length} plays`;
+  $('gm-name').value = defaultSaveName();
+  $('gm-tackler').checked = opts.askTackler;
+  $('gm-list').innerHTML = saves.length ? saves.map(sv_ => `
+    <div class="gm-save" data-id="${escapeHtml(sv_.id)}">
+      <div class="gm-save-info"><strong>${escapeHtml(sv_.name)}</strong>
+        <span>${escapeHtml(sv_.summary.us)} ${sv_.summary.scoreUS} – ${sv_.summary.scoreOPP} ${escapeHtml(sv_.summary.opp)} · Q${sv_.summary.quarter} · ${sv_.summary.plays} plays</span></div>
+      <div class="gm-save-actions"><button data-gm="load">Load</button><button data-gm="del" class="danger">✕</button></div>
+    </div>`).join('') : '<p class="st-empty" style="padding:8px 0">No saved games on this device yet.</p>';
+}
+$('btn-game').addEventListener('click', () => { renderGameMenu(); gameDialog.showModal(); });
+$('gm-close').addEventListener('click', () => gameDialog.close());
+$('gm-tackler').addEventListener('change', e => setOpt('askTackler', e.target.checked));
+
+$('gm-save').addEventListener('click', () => {
+  const name = $('gm-name').value.trim() || defaultSaveName();
+  const saves = readSaves().filter(x => x.name !== name);     // same name = overwrite
+  saves.push(makeSnapshot(name));
+  if (!writeSaves(saves)) { showToast('Storage full — use Export to file instead'); return; }
+  renderGameMenu(); showToast('Game saved');
+});
+$('gm-list').addEventListener('click', e => {
+  const btn = e.target.closest('[data-gm]');
+  if (!btn) return;
+  const id = btn.closest('.gm-save').dataset.id;
+  const saves = readSaves();
+  const snap = saves.find(x => x.id === id);
+  if (!snap) return;
+  if (btn.dataset.gm === 'del') {
+    if (!confirm(`Delete "${snap.name}"?`)) return;
+    writeSaves(saves.filter(x => x.id !== id)); renderGameMenu(); return;
+  }
+  if (!validSnapshot(snap)) { showToast('That save is damaged'); return; }
+  if (!confirm(`Load "${snap.name}"? Your current game is saved first as "Autosave (before load)".`)) return;
+  const keep = saves.filter(x => x.name !== 'Autosave (before load)');
+  keep.push(makeSnapshot('Autosave (before load)'));
+  writeSaves(keep);
+  applySnapshot(snap);
+});
+$('gm-export').addEventListener('click', () => {
+  const snap = makeSnapshot(defaultSaveName());
+  const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${slug(game.teams.US.short || 'us')}-vs-${slug(game.teams.OPP.short || 'opp')}-${stamp}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$('gm-import').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { showToast('That file is not valid JSON'); return; }
+  if (!validSnapshot(data)) { showToast('Not a saved game file'); return; }
+  if (!confirm(`Load "${data.name || file.name}"? Your current game is saved first as "Autosave (before load)".`)) return;
+  const keep = readSaves().filter(x => x.name !== 'Autosave (before load)');
+  keep.push(makeSnapshot('Autosave (before load)'));
+  writeSaves(keep);
+  applySnapshot(data);
+});
 
 // ---------- Boot ----------
 renderPad();

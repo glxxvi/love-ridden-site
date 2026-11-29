@@ -397,3 +397,363 @@ test('both test rosters have 28 players with unique numbers', async () => {
     assert.equal(nums.size, 28, `${team.name} has duplicate numbers`);
   }
 });
+// =====================================================================
+// Universality / football-logic regression tests (added in the logic audit)
+// =====================================================================
+const T = (g, side) => g.stats.teams[side];
+
+test('AUDIT: a mid-game initialScore is copied, not mutated by replay (score used to inflate every render)', () => {
+  const s = { ...setup, initialPossession: 'US', initialSpot: 30, initialScore: { US: 7, OPP: 0 } };
+  const ev = [{ type: 'score', team: 'US', scoreType: 'fg', kicker: us(3), distance: 40 }];
+  replay(s, ev); replay(s, ev);
+  assert.equal(replay(s, ev).st.score.US, 10);
+  assert.equal(s.initialScore.US, 7);
+});
+
+test('AUDIT: missed field goal scores nothing, credits the attempt, and hands the ball over', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('OPP', 20)),
+    { type: 'score', team: 'US', scoreType: 'fg', kicker: us(3), distance: 37, missed: true },
+  ]);
+  assert.equal(g.st.score.US, 0);
+  assert.equal(P(g, 'US:kyle-kicker').s['kick.fga'], 1);
+  assert.equal(P(g, 'US:kyle-kicker').s['kick.fgm'], undefined);
+  assert.equal(g.st.awaitingPossession.reason, 'missed_fg');
+  assert.equal(g.st.awaitingPossession.suggestedOffense, 'OPP');
+});
+
+test('AUDIT: safety is credited once, to the scoring (defensive) team, with a safety stat not a tackle', () => {
+  const g = replay(setup, [
+    poss('OPP', F.pos('OPP', 4)),
+    { type: 'score', team: 'US', scoreType: 'safety', causedBy: us(13) },
+  ]);
+  assert.equal(g.st.score.US, 2);
+  assert.equal(T(g, 'US').safety, 1);
+  assert.equal(T(g, 'OPP').safety, undefined);
+  assert.equal(P(g, 'US:jadavian-garner').s['def.safety'], 1);
+  assert.equal(P(g, 'US:jadavian-garner').s['def.tkl'], undefined);
+  // the team that gave up the safety free-kicks, so the SCORING team receives
+  assert.equal(g.st.awaitingPossession.suggestedOffense, 'US');
+});
+
+test('AUDIT: points are tracked per quarter', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('OPP', 10), { clock: clk(1, '5:00') }),
+    { type: 'score', team: 'US', scoreType: 'td_rush', carrier: us(10), yards: 10, clock: clk(1, '4:40') },
+    { type: 'try', team: 'US', tryType: 'kick', kicker: us(3), good: true },
+    { type: 'possession', reason: 'kickoff', offense: 'OPP', spot: F.pos('OPP', 25), clock: clk(2, '12:00') },
+    { type: 'score', team: 'OPP', scoreType: 'fg', kicker: opp(8), distance: 30, clock: clk(2, '9:00') },
+  ]);
+  assert.deepEqual(g.byQuarter.US, [7, 0, 0, 0, 0]);
+  assert.deepEqual(g.byQuarter.OPP, [0, 3, 0, 0, 0]);
+});
+
+test('AUDIT: tackles named on a normal run/pass are credited (they were silently dropped)', () => {
+  const g = replay(setup, [
+    poss('OPP', F.pos('OPP', 30)),
+    play('run', { carrier: opp(22), spot: F.pos('OPP', 35), tackles: [us(13)] }),                // OPP own 30 → own 35: a 5-yard gain
+  ]);
+  const gar = P(g, 'US:jadavian-garner').s;
+  assert.equal(gar['def.tkl'], 1);
+  assert.equal(gar['def.tfl'], undefined);                                                       // a gain is not a TFL
+  const g2 = replay(setup, [
+    poss('OPP', F.pos('OPP', 30)),
+    play('run', { carrier: opp(22), spot: F.pos('OPP', 27), tackles: [us(13), us(10)] }),         // OPP own 30 → own 27: a 3-yard loss, two tacklers
+  ]);
+  assert.equal(P(g2, 'US:jadavian-garner').s['def.ast'], 1);
+  assert.equal(P(g2, 'US:jadavian-garner').s['def.tfl'], 0.5);
+  assert.equal(P(g2, 'US:darion-brown').s['def.tflyds'], -1.5);
+  assert.equal(T(g2, 'US')['def.tfl'], 1);
+});
+
+test('AUDIT: a sack is not a pass attempt and not passing yardage, but is a play and total yards', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 30)),
+    play('sack', { passer: us(7), sackers: [opp(90)], spot: F.pos('US', 24) }),
+  ]);
+  assert.equal(P(g, 'US:jake-miller').s['pass.att'], undefined);
+  assert.equal(P(g, 'US:jake-miller').s['pass.sackyds'], 6);
+  assert.equal(T(g, 'US')['pass.att'], undefined);
+  assert.equal(T(g, 'US').plays, 1);
+  assert.equal(T(g, 'US').yds, -6);
+  assert.equal(T(g, 'OPP')['def.sacks'], 1);
+});
+
+test('AUDIT: kneel is credited to the kneeling QB; defense-only tackle credits the OFFENSE a play and the yards', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 30)),
+    play('kneel', { passer: us(7), spot: F.pos('US', 29) }),
+  ]);
+  assert.equal(P(g, 'US:jake-miller').s['rush.att'], 1);
+  assert.equal(P(g, 'US:jake-miller').s['rush.yds'], -1);
+  const g2 = replay(setup, [
+    poss('OPP', F.pos('OPP', 40)),
+    play('tackle', { tackles: [us(13)], spot: F.pos('OPP', 34) }),   // OPP own 40 → own 34: a 6-yard loss
+  ]);
+  assert.equal(T(g2, 'OPP').plays, 1);
+  assert.equal(T(g2, 'OPP').yds, -6);
+  assert.equal(T(g2, 'US').plays, undefined);
+});
+
+test('AUDIT: first downs are all counted (3rd/4th-down conversions used to vanish from fd.total) and split rush/pass', () => {
+  const g = replay(setup, [
+    poss('US', 25),
+    play('run', { carrier: us(10), spot: 28 }),
+    play('run', { carrier: us(10), spot: 30 }),
+    play('pass', { passer: us(7), receiver: us(11), completed: true, spot: 36 }),   // converts on 3rd down
+    play('run', { carrier: us(10), spot: 48 }),                                        // 1st down by rush
+  ]);
+  assert.equal(T(g, 'US')['fd.pass'], 1);
+  assert.equal(T(g, 'US')['fd.rush'], 1);
+  assert.equal(T(g, 'US')['fd.total'], 2);
+  assert.equal(T(g, 'US')['third.conv'], 1);
+  assert.equal(T(g, 'US').ypp, 5.8);   // 23 yards / 4 plays = 5.75, shown to one decimal (ypp used to be missing: team yds was never summed)
+});
+
+test('AUDIT: a touchdown on 3rd down is a 3rd-down conversion and the team rushing totals include it', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('OPP', 20)),
+    play('run', { carrier: us(10), spot: F.pos('OPP', 18) }),
+    play('run', { carrier: us(10), spot: F.pos('OPP', 17) }),
+    { type: 'score', team: 'US', scoreType: 'td_rush', carrier: us(10), yards: 17 },
+  ]);
+  assert.equal(T(g, 'US')['third.att'], 1);
+  assert.equal(T(g, 'US')['third.conv'], 1);
+  assert.equal(T(g, 'US')['rush.yds'], 20);
+  assert.equal(T(g, 'US')['rush.td'], 1);
+  assert.equal(T(g, 'US').plays, 3);
+  assert.equal(P(g, 'US:darion-brown').s['rush.td'], 1);
+});
+
+test('AUDIT: TD pass credits the receiver even when no passer was entered; team passing totals include it', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('OPP', 30)),
+    { type: 'score', team: 'US', scoreType: 'td_pass', receiver: us(11), yards: 30 },
+  ]);
+  assert.equal(P(g, 'US:cole-reed').s['rec.td'], 1);
+  assert.equal(P(g, 'US:cole-reed').s.pts, 6);
+  assert.equal(T(g, 'US')['pass.yds'], 30);
+  assert.equal(T(g, 'US')['pass.td'], 1);
+});
+
+test('AUDIT: pick-six credits the interception, return yards and the thrower; the offense gets the attempt + turnover', () => {
+  const g = replay(setup, [
+    poss('OPP', F.pos('OPP', 40)),
+    { type: 'score', team: 'US', scoreType: 'td_int_return', returner: us(13), passer: opp(7), yards: 55 },
+  ]);
+  assert.equal(P(g, 'US:jadavian-garner').s['def.int'], 1);
+  assert.equal(P(g, 'US:jadavian-garner').s['def.intyds'], 55);
+  assert.equal(P(g, 'OPP:#7').s['pass.int'], 1);
+  assert.equal(T(g, 'OPP')['to.int'], 1);
+  assert.equal(T(g, 'OPP').plays, 1);
+  assert.equal(T(g, 'OPP')['pass.att'], 1);
+});
+
+test('AUDIT: UI try type "rush" behaves like "run" (2 pts, credited, correct prose)', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('OPP', 20)),
+    { type: 'score', team: 'US', scoreType: 'td_rush', carrier: us(10), yards: 20 },
+    { type: 'try', team: 'US', tryType: 'rush', good: true, carrier: us(10) },
+  ]);
+  assert.equal(g.st.score.US, 8);
+  assert.equal(P(g, 'US:darion-brown').s['two.att'], 1);
+  assert.equal(P(g, 'US:darion-brown').s.pts, 8);
+  assert.match(last(g).text, /2-point|rush good for 2/);
+  assert.equal(T(g, 'US')['two.att'], 1);
+});
+
+test('AUDIT: extra-point attempts are counted whether good or not', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('OPP', 5)),
+    { type: 'score', team: 'US', scoreType: 'td_rush', carrier: us(10), yards: 5 },
+    { type: 'try', team: 'US', tryType: 'kick', kicker: us(3), good: false },
+  ]);
+  assert.equal(T(g, 'US')['xp.att'], 1);
+  assert.equal(T(g, 'US')['xp.made'], undefined);
+  assert.equal(P(g, 'US:kyle-kicker').s['kick.xpa'], 1);
+  assert.equal(g.st.score.US, 6);
+});
+
+test('AUDIT: punt gross/return come from the entered distance + return yards, not the final spot', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 30)),
+    { type: 'possession', reason: 'punt', offense: 'OPP', kicker: us(3), returner: opp(2),
+      distance: 40, returnYards: 8, spot: F.pos('US', 62) },
+  ]);
+  const k = P(g, 'US:kyle-kicker').s;
+  assert.equal(k['punt.yds'], 40);                 // not |spot - LoS| = 32 (which hid the return)
+  assert.equal(P(g, 'OPP:#2').s['pr.yds'], 8);     // return yards used to be dropped entirely
+  assert.equal(T(g, 'US')['punt.att'], 1);
+  assert.equal(T(g, 'US')['punt.net'], 32);
+});
+
+test('AUDIT: team punt stats exist even when no kicker is entered; in-20 and touchback tracked', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('OPP', 45)),
+    { type: 'possession', reason: 'punt', offense: 'OPP', distance: 30, spot: F.pos('OPP', 15), fairCatch: true },
+  ]);
+  assert.equal(T(g, 'US')['punt.att'], 1);
+  assert.equal(T(g, 'US')['punt.in20'], 1);
+  const g2 = replay(setup, [
+    poss('US', F.pos('OPP', 45)),
+    { type: 'possession', reason: 'punt', offense: 'OPP', touchback: true, kicker: us(3) },
+  ]);
+  assert.equal(T(g2, 'US')['punt.tb'], 1);
+  assert.equal(g2.st.pos, 80);   // OPP's own 20
+});
+
+test('AUDIT: kickoffs credit the kicker, the returner and team return yardage', () => {
+  const g = replay(setup, [
+    { type: 'possession', reason: 'kickoff', offense: 'OPP', kickingTeam: 'US', kicker: us(3), returner: opp(2), distance: 58, returnYards: 22, spot: F.pos('OPP', 28) },
+  ]);
+  assert.equal(P(g, 'US:kyle-kicker').s['kick.ko'], 1);
+  assert.equal(P(g, 'US:kyle-kicker').s['kick.koyds'], 58);
+  assert.equal(P(g, 'OPP:#2').s['kr.yds'], 22);
+  assert.equal(T(g, 'OPP')['kr.att'], 1);
+});
+
+test('AUDIT: fumble lost is credited even if the recoverer is left blank', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 40)),
+    play('run', { carrier: us(10), spot: F.pos('US', 45) }),
+    { type: 'possession', reason: 'fumble', offense: 'OPP', fumbledBy: us(10), forcedBy: opp(54), spot: F.pos('US', 45) },
+  ]);
+  assert.equal(P(g, 'US:darion-brown').s['fum.lost'], 1);
+  assert.equal(P(g, 'OPP:#54').s['def.ff'], 1);
+  assert.equal(T(g, 'US')['to.fum'], 1);
+  assert.equal(g.st.offense, 'OPP');
+});
+
+test('AUDIT: a fumble the offense recovers itself keeps the drive, down and line to gain', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 40)),
+    play('run', { carrier: us(10), spot: F.pos('US', 43) }),
+    { type: 'possession', reason: 'fumble', offense: 'US', fumbledBy: us(10), recoveredBy: us(7), spot: F.pos('US', 41) },
+  ]);
+  assert.equal(g.st.offense, 'US');
+  assert.equal(g.st.down, 2);
+  assert.equal(g.st.pos, 41);
+  assert.equal(g.drives.length, 1);
+  assert.equal(P(g, 'US:darion-brown').s['fum.n'], 1);
+  assert.equal(P(g, 'US:darion-brown').s['fum.lost'], undefined);
+  assert.equal(T(g, 'US')['to.fum'], undefined);
+});
+
+test('AUDIT: a blocked punt the KICKING team recovers does not flip possession logic or credit the wrong side', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 30)),
+    { type: 'possession', reason: 'blocked_punt', offense: 'US', kicker: us(3), blockedBy: opp(90), recoveredBy: us(7), spot: F.pos('US', 22) },
+  ]);
+  assert.equal(P(g, 'OPP:#90').s['def.blk'], 1);
+  assert.equal(P(g, 'US:kyle-kicker').s['punt.blk'], 1);
+});
+
+test('AUDIT: the same logic works for the OPPONENT on offense (no US-only assumptions)', () => {
+  // OPP attacks toward pos 0. It starts at pos 65 (its own 35), so moving DOWN in pos is moving forward.
+  const g = replay(setup, [
+    poss('OPP', 65),
+    play('run', { carrier: opp(22), spot: 60 }),                                         // +5
+    play('pass', { passer: opp(5), receiver: opp(80), completed: true, spot: 40 }),      // +20: big play and a first down
+    { type: 'penalty', team: 'OPP', foul: 'holding', players: { OPP: 71 } },            // offense foul: ball goes BACK toward pos 100
+    { type: 'penalty', team: 'US', foul: 'defensive_holding', players: { US: 13 } },    // defense foul: ball goes FORWARD toward pos 0
+  ]);
+  assert.equal(P(g, 'OPP:#22').s['rush.yds'], 5);
+  assert.equal(P(g, 'OPP:#5').s['pass.yds'], 20);
+  assert.deepEqual(g.entries[2].big, ['20-Yard Pass']);
+  assert.equal(T(g, 'OPP')['fd.pass'], 1);
+  assert.equal(P(g, 'OPP:#71').s['pen.yds'], 10);          // pos 40 → 50
+  assert.equal(P(g, 'US:jadavian-garner').s['pen.yds'], 5); // pos 50 → 45, and it is OPP's ball
+  assert.equal(g.st.pos, 45);
+  assert.equal(g.st.down, 1);
+  assert.equal(T(g, 'OPP')['pen.n'], 1);
+  assert.equal(T(g, 'US')['pen.n'], 1);
+  assert.equal(T(g, 'OPP')['fd.pen'], 1);
+});
+
+test('AUDIT: penalty counts are charged to the offending side only (they used to be bumped for both teams)', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 30)),
+    { type: 'penalty', team: 'US', foul: 'false_start', players: { US: 70, OPP: 90 } },
+  ]);
+  assert.equal(T(g, 'US')['pen.n'], 1);
+  assert.equal(T(g, 'OPP')['pen.n'], undefined);
+  assert.equal(P(g, 'US:#70').s['pen.n'], 1);
+  assert.equal(P(g, 'OPP:#90'), undefined);
+});
+
+test('AUDIT: penalties honor the entered start/end yard lines and give a first down when a defensive foul reaches the line to gain', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 30)),
+    play('run', { carrier: us(10), spot: F.pos('US', 31) }),                  // 2nd & 9, line to gain = own 40
+    { type: 'penalty', team: 'OPP', foul: 'offside', from: F.pos('US', 31), to: F.pos('US', 41), players: { OPP: 90 } },
+  ]);
+  assert.equal(g.st.pos, 41);
+  assert.equal(g.st.down, 1);
+  assert.equal(T(g, 'US')['fd.pen'], 1);
+  assert.equal(P(g, 'OPP:#90').s['pen.yds'], 10);
+});
+
+test('AUDIT: suggestPenalty moves the ball the right way for defensive fouls, with half-the-distance', () => {
+  // US offense at OPP 8: a 15-yard defensive foul is half the distance → OPP 4
+  const d = suggestPenalty('roughing_passer', F.pos('OPP', 8), 'US', 'OPP');
+  assert.equal(d.newSpot, F.pos('OPP', 4));
+  assert.equal(d.halfApplied, true);
+  assert.equal(d.autoFirst, true);
+  // OPP offense at its own 30 (pos 70): offensive holding moves it toward its OWN goal (pos up to 80)
+  const o = suggestPenalty('holding', 70, 'OPP', 'OPP');
+  assert.equal(o.newSpot, 80);
+  // OPP offense, DEFENSIVE (US) foul: moves toward OPP's goal target (pos down)
+  const dd = suggestPenalty('defensive_holding', 70, 'OPP', 'US');
+  assert.equal(dd.newSpot, 65);
+});
+
+test('AUDIT: a penalty with negatesPrev wipes the previous play and its stats', () => {
+  const g = replay(setup, [
+    poss('US', 25),
+    play('run', { carrier: us(10), spot: 45 }),
+    { type: 'penalty', team: 'US', foul: 'holding', from: 25, to: 15, players: { US: 70 }, negatesPrev: true },
+  ]);
+  assert.equal(g.entries[1].nullified, true);
+  assert.equal(P(g, 'US:darion-brown').s['rush.yds'], undefined);
+  assert.equal(T(g, 'US').plays, undefined);
+  assert.equal(g.st.pos, 15);
+  assert.equal(g.st.down, 1);
+});
+
+test('AUDIT: time of possession survives a quarter break (clock compared as elapsed time, not bare seconds)', () => {
+  const g = replay(setup, [
+    poss('US', 30, { clock: clk(1, '3:00') }),
+    play('run', { carrier: us(10), spot: 36, clock: clk(1, '0:30') }),
+    play('run', { carrier: us(10), spot: 40, clock: clk(2, '10:00') }),
+    { type: 'possession', reason: 'punt', offense: 'OPP', kicker: us(3), distance: 40, spot: F.pos('OPP', 20), clock: clk(2, '9:00') },
+  ]);
+  // 3:00 left in Q1 → 9:00 left in Q2 = 3:00 + 3:00 = 6:00 = 360s
+  assert.equal(g.drives[0].top, 360);
+  assert.equal(g.drives[0].topEstimated, false);
+});
+
+test('AUDIT: no offense yet gives no line to gain, and a play before any possession is a warning, not a crash', () => {
+  const g = replay(setup, [play('run', { carrier: us(10), spot: 40 })]);
+  assert.equal(g.entries.length, 0);
+  assert.ok(g.warnings.some(w => /needs a team/.test(w.message)));
+});
+
+test('AUDIT: after a TD + try the kickoff suggestion is the OTHER team (the scoring team kicks)', () => {
+  const g = replay(setup, [
+    poss('OPP', F.pos('OPP', 20)),
+    { type: 'score', team: 'OPP', scoreType: 'td_rush', carrier: opp(22), yards: 20 },
+    { type: 'try', team: 'OPP', tryType: 'kick', good: true, kicker: opp(3) },
+  ]);
+  assert.equal(g.st.score.OPP, 7);
+  assert.deepEqual(g.st.awaitingPossession, { reason: 'kickoff', suggestedOffense: 'US' });
+});
+
+test('AUDIT: spike is a play that uses a down; its pass-attempt credit is a single config switch', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 30)),
+    play('spike', { passer: us(7) }),
+  ]);
+  assert.equal(g.st.down, 2);
+  assert.equal(T(g, 'US').plays, 1);
+  assert.equal(T(g, 'US').yds, 0);
+});

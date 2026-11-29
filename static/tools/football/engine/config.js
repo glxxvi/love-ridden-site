@@ -13,6 +13,9 @@ export const RULES = {
   kneelCountsAsRush: true,
   shareTfl: true,
   sackCountsAsTackle: true,
+  sackCountsAsTfl: true,        // a sack also counts as a tackle for loss for the sacker(s)
+  spikeCountsAsPass: true,      // VERIFY: NFL counts a spike as an incomplete pass attempt; some HS stat conventions don't
+  halfDistanceRounding: 'floor',// VERIFY: how an odd "half the distance to the goal" is rounded
 };
 
 export const TITLE = {

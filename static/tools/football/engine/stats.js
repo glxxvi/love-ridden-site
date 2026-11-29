@@ -63,7 +63,12 @@ export function finalize(book, drives) {
     if (g('third.att'))  s['third.pct']  = r1((100 * g('third.conv'))  / g('third.att'));
     if (g('fourth.att')) s['fourth.pct'] = r1((100 * g('fourth.conv')) / g('fourth.att'));
     if (g('rz.att'))     s['rz.pct']     = r1((100 * g('rz.td'))       / g('rz.att'));
-    s['to.total'] = g('to.int') + g('to.fum');
+    s['to.total'] = g('to.int') + g('to.fum') + g('to.downs');
+    if (g('punt.att')) {
+      s['punt.avg'] = r1(g('punt.yds') / g('punt.att'));
+      s['punt.net'] = r1((g('punt.yds') - g('punt.retyds') - 20 * g('punt.tb')) / g('punt.att'));
+    }
+    if (g('fg.att')) s['fg.pct'] = r1((100 * g('fg.made')) / g('fg.att'));
     teams[t] = s;
   }
   return { players, teams, drives };

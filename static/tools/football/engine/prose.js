@@ -102,16 +102,16 @@ export function possessionText(cx, f) {
   switch (f.reason) {
     case 'kickoff':
     case 'onside':
-      if (f.touchback) return `${cx.names[kicking]} kickoff touchback, ${cx.names[team]}'s ball on their own 20. 1st & 10.`;
-      return `${cx.names[kicking]} - ${who(f.kicker)} kickoff to ${who(f.returner)}, ${situation(cx)}`;
+      if (f.touchback) return `${cx.names[kicking]} - ${f.kicker ? who(f.kicker) + ' ' : ''}${f.reason === 'onside' ? 'onside kick' : 'kickoff'}${f.distance ? ` ${f.distance} yards` : ''}, touchback, ${situation(cx)}`;
+      return `${cx.names[kicking]} - ${f.kicker ? who(f.kicker) + ' ' : ''}${f.reason === 'onside' ? 'onside kick' : 'kickoff'}${f.distance ? ` ${f.distance} yards` : ''}${f.returner ? (f.fairCatch ? `, fair catch by ${who(f.returner)}` : `, returned by ${who(f.returner)} for ${f.returnYards} yard${plural(f.returnYards)}`) : ''}, ${situation(cx)}`;
     case 'free_kick':
-      return `${cx.names[kicking]} - free kick to ${who(f.returner)}, ${situation(cx)}`;
+      return `${cx.names[kicking]} - ${f.kicker ? who(f.kicker) + ' ' : ''}free kick${f.distance ? ` ${f.distance} yards` : ''}${f.returner ? (f.fairCatch ? `, fair catch by ${who(f.returner)}` : `, returned by ${who(f.returner)} for ${f.returnYards} yard${plural(f.returnYards)}`) : ''}, ${situation(cx)}`;
     case 'punt':
-      return `${cx.names[team]} - ${who(f.kicker)} punt${f.touchback ? ' touchback' : ''}, ${situation(cx)}`;
+      return `${cx.names[kicking]} - ${f.kicker ? who(f.kicker) + ' ' : ''}punt${f.distance ? ` ${f.distance} yards` : ''}${f.touchback ? ', touchback' : f.returner ? (f.fairCatch ? `, fair catch by ${who(f.returner)}` : `, returned by ${who(f.returner)} for ${f.returnYards} yard${plural(f.returnYards)}`) : ''}, ${situation(cx)}`;
     case 'interception':
       return `${cx.names[team]} - ${who(f.interceptor || f.passer)} interception${f.passer && f.interceptor ? ` (thrown by ${who(f.passer)})` : ''}, ${situation(cx)}`;
     case 'fumble':
-      return `${cx.names[team]} - fumble recovery by ${who(f.recoveredBy)}, ${situation(cx)}`;
+      return `${cx.names[team]} - ${f.fumbledBy ? `${who(f.fumbledBy)} fumble, ` : 'fumble, '}${f.forcedBy ? `forced by ${who(f.forcedBy)}, ` : ''}recovered by ${who(f.recoveredBy)}${f.retained ? ' (offense retains)' : ''}, ${situation(cx)}`;
     case 'downs':
       return `${cx.names[team]} takes over on downs, ${situation(cx)}`;
     case 'missed_fg':
@@ -130,7 +130,13 @@ export function penaltyText(cx, f) {
   const label = (f.foul && FOULS[f.foul] && FOULS[f.foul].label) || 'Penalty';
   const yds = (f.from != null && f.to != null) ? Math.abs(f.to - f.from) : 0;
   const kind = f.offsetting ? 'offsetting' : f.accepted === false ? 'declined' : 'accepted';
-  let body = `PENALTY - ${off} ${label}`;
+  const offender = f.offenders && f.team !== 'BOTH' && f.offenders[f.team] ? ` ${who(f.offenders[f.team])}` : '';
+  if (f.offsetting) {
+    const us = f.offenders && f.offenders.US ? ` ${who(f.offenders.US)}` : '';
+    const op = f.offenders && f.offenders.OPP ? ` ${who(f.offenders.OPP)}` : '';
+    return `PENALTY - offsetting (${cx.names.US}${us}, ${cx.names.OPP}${op}), replay the down. ${situation(cx)}`;
+  }
+  let body = `PENALTY - ${off}${offender} ${label}`;
   if (!f.offsetting && f.accepted !== false) body += `, ${yds} yard${plural(yds)}`;
   body += `, ${kind}`;
   return `${body}. ${situation(cx)}`;

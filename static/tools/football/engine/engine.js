@@ -1,5 +1,16 @@
 // engine.js — the whole game model. Pure functions, no DOM, no storage.
-// See the full spec in the earlier conversation; this file implements it.
+//
+//   const game = replay(setup, events);
+//
+// `events` is the append-only log the UI records. Everything else (field position, down &
+// distance, score, drives, time of possession, play-by-play, stats) is DERIVED by replaying
+// the log, so undo = drop the last event, and a correction = change an event and replay.
+//
+// Universality rules this file follows (so no code path is "US-only"):
+//   * every yardage calculation goes through field.js (dir / gainFor / yardsToGoal ...)
+//   * every stat is credited to the side of the ref it belongs to, never assumed to be US
+//   * the "team that had the ball" always comes from state (st.offense), not from the new offense
+//   * state objects handed in by the caller are copied, never mutated
 
 import { RULES, TITLE, BIG_PLAY_RULES, BIG_TYPES, FOULS } from './config.js';
 import * as F from './field.js';
@@ -30,9 +41,7 @@ function resolveRef(ref, roster) {
       if (p) return { key: `US:${p.id}`, team: 'US', num: Number(p.wornNumber), name: p.displayName, id: p.id };
       return { key: `US:#${num}`, team: 'US', num, name: ref.name || '', id: null };
     }
-    if (ref.id) {
-      return { key: `US:${ref.id}`, team: 'US', num: null, name: ref.name || ref.id, id: ref.id };
-    }
+    if (ref.id) return { key: `US:${ref.id}`, team: 'US', num: null, name: ref.name || ref.id, id: ref.id };
     return null;
   }
 
@@ -55,38 +64,63 @@ function assertSpot(p, label = 'spot') {
     throw new Error(`${label} ${p} out of bounds (must be a number 0–100; convert side-relative input with F.pos())`);
   }
 }
+const assertTeam = (t, label) => {
+  if (t !== 'US' && t !== 'OPP') throw new Error(`${label} needs a team ('US' or 'OPP')`);
+};
+
+// Seconds elapsed since kickoff, from a {q, seconds-remaining} reading. Overtime has no clock.
+const elapsedAt = c => {
+  if (!c || !c.q || c.q < 1 || c.q > 4) return null;
+  return (c.q - 1) * RULES.quarterSeconds + (RULES.quarterSeconds - c.seconds);
+};
 
 // ---------- state ----------
 function newState(setup) {
   const offense = setup.initialPossession || null;
   const pos = setup.initialSpot ?? 50;
   const down = setup.initialDown ?? 1;
-  const dist = setup.initialDistance ?? 10;
-  let ltg = pos + 10;
-  if (offense) {
-    ltg = F.lineToGain(offense, pos, down === 1 ? RULES.firstDownYards : dist);
-  }
+  const dist = setup.initialDistance ?? RULES.firstDownYards;
+  const init = setup.initialScore || { US: 0, OPP: 0 };
   return {
     offense,
     pos,
     down,
-    ltg,
-    score: setup.initialScore || { US: 0, OPP: 0 },
+    // No offense yet → no line to gain (the old `pos + 10` pointed the wrong way for OPP).
+    ltg: offense ? F.lineToGain(offense, pos, dist) : null,
+    // COPY the starting score: mutating setup.initialScore made every replay add to the last one.
+    score: { US: init.US || 0, OPP: init.OPP || 0 },
+    byQ: { US: [0, 0, 0, 0, 0], OPP: [0, 0, 0, 0, 0] },
     quarter: setup.startQuarter || 1,
     clock: setup.initialClock || null,
     awaitingPossession: null,
     awaitingTry: null,
+    final: false,
     lastSpot: pos,
   };
+}
+
+function addPoints(st, team, pts) {
+  if (!pts) return;
+  st.score[team] += pts;
+  st.byQ[team][Math.min(Math.max(st.quarter, 1), 5) - 1] += pts;
 }
 
 function setFirstDown(st, team, pos) {
   st.down = 1;
   st.ltg = F.lineToGain(team, pos, RULES.firstDownYards);
 }
-function advanceDown(st) {
-  st.down += 1;
-  if (st.down > 4) st.awaitingPossession = { reason: 'downs' };
+
+function afterDownAdvance(st) {
+  if (st.down > 4) st.awaitingPossession = { reason: 'downs', suggestedOffense: st.offense ? F.other(st.offense) : null };
+}
+
+// 3rd/4th-down attempt + conversion bookkeeping, called BEFORE the down is advanced.
+function downTry(book, st, team, converted) {
+  if (st.offense !== team) return;
+  const k = st.down === 3 ? 'third' : st.down === 4 ? 'fourth' : null;
+  if (!k) return;
+  book.team(team, `${k}.att`);
+  if (converted) book.team(team, `${k}.conv`);
 }
 
 // ---------- big play detection ----------
@@ -104,60 +138,84 @@ function detectBig(f) {
 // ---------- stat credit ----------
 function creditRun(book, f) {
   const c = f.carrier, off = f.off;
-  book.team(off, 'plays'); book.team(off, 'rush.att'); book.team(off, 'rush.yds', f.gain);
+  if (f.kind === 'kneel' && !RULES.kneelCountsAsRush) return;
+  book.team(off, 'rush.att'); book.team(off, 'rush.yds', f.gain); book.teamMax(off, 'rush.long', f.gain);
   if (c) { book.add(c, 'rush.att'); book.add(c, 'rush.yds', f.gain); book.max(c, 'rush.long', f.gain); }
 }
 function creditPass(book, f) {
   const off = f.off;
-  book.team(off, 'plays');
   book.team(off, 'pass.att');
-  if (f.completed) { book.team(off, 'pass.cmp'); book.team(off, 'pass.yds', f.gain); }
-  if (f.passer) { book.add(f.passer, 'pass.att'); if (f.completed) { book.add(f.passer, 'pass.cmp'); book.add(f.passer, 'pass.yds', f.gain); book.max(f.passer, 'pass.long', f.gain); } }
-  if (f.receiver) { book.add(f.receiver, 'rec.tgt'); if (f.completed) { book.add(f.receiver, 'rec.rec'); book.add(f.receiver, 'rec.yds', f.gain); book.max(f.receiver, 'rec.long', f.gain); } }
+  if (f.completed) { book.team(off, 'pass.cmp'); book.team(off, 'pass.yds', f.gain); book.teamMax(off, 'pass.long', f.gain); }
+  if (f.passer) {
+    book.add(f.passer, 'pass.att');
+    if (f.completed) { book.add(f.passer, 'pass.cmp'); book.add(f.passer, 'pass.yds', f.gain); book.max(f.passer, 'pass.long', f.gain); }
+  }
+  if (f.receiver) {
+    book.add(f.receiver, 'rec.tgt');
+    if (f.completed) { book.add(f.receiver, 'rec.rec'); book.add(f.receiver, 'rec.yds', f.gain); book.max(f.receiver, 'rec.long', f.gain); }
+  }
+  if (f.pbu) book.add(f.pbu, 'def.pbu');
+  if (f.hurry) book.add(f.hurry, 'def.hurry');
 }
+// A sack is NOT a pass attempt and its yards are NOT passing yards (the old code counted both,
+// which skews completion % and yards per attempt). It still counts as a play and in total yards.
 function creditSack(book, f) {
   const off = f.off, def = F.other(off), loss = -f.gain;
-  book.team(off, 'plays'); book.team(off, 'pass.att'); book.team(off, 'sack.n'); book.team(off, 'sack.yds', loss);
-  if (f.passer) { book.add(f.passer, 'pass.att'); book.add(f.passer, 'pass.sacked'); book.add(f.passer, 'pass.sackyds', loss); }
-  const n = f.sackers.length || 1;
+  book.team(off, 'sack.n'); book.team(off, 'sack.yds', loss);
+  book.team(def, 'def.sacks'); book.team(def, 'def.sackyds', loss);
+  if (f.passer) { book.add(f.passer, 'pass.sacked'); book.add(f.passer, 'pass.sackyds', loss); }
+  const n = f.sackers.length;
   for (const s of f.sackers) {
     book.add(s, 'def.sack', 1 / n); book.add(s, 'def.sackyds', loss / n);
-    if (RULES.sackCountsAsTackle) { if (n === 1) book.add(s, 'def.tkl'); else book.add(s, 'def.ast'); }
-  }
-}
-function creditTackle(book, f) {
-  const off = f.off, def = F.other(off), gain = f.gain;
-  book.team(def, 'plays');
-  const n = f.tacklers.length || 1;
-  for (const t of f.tacklers) {
-    book.add(t, 'def.tkl', 1);
-    if (gain < 0) {
-      const share = RULES.shareTfl && n > 1 ? 0.5 : 1;
-      book.add(t, 'def.tfl', share);
-      book.add(t, 'def.tflyds', gain * share);
+    if (RULES.sackCountsAsTackle) book.add(s, n === 1 ? 'def.tkl' : 'def.ast');
+    if (RULES.sackCountsAsTfl) {
+      const share = RULES.shareTfl ? 1 / n : 1;
+      book.add(s, 'def.tfl', share); book.add(s, 'def.tflyds', f.gain * share);
     }
   }
+  if (RULES.sackCountsAsTfl) { book.team(def, 'def.tfl'); book.team(def, 'def.tflyds', f.gain); }
+}
+// Tackles on ANY scrimmage play (run, completed pass, defense-only entry) — previously only the
+// defense-only entry credited tackles, so tackles named on a normal run or pass were dropped.
+function creditTackles(book, f) {
+  if (f.kind === 'sack') return;
+  const def = F.other(f.off), n = f.tacklers.length;
+  if (!n) return;
+  const tfl = f.gain < 0 && (f.kind === 'run' || f.kind === 'tackle' || (f.kind === 'pass' && f.completed));
+  for (const t of f.tacklers) {
+    book.add(t, n === 1 ? 'def.tkl' : 'def.ast');
+    if (tfl) {
+      const share = RULES.shareTfl ? 1 / n : 1;
+      book.add(t, 'def.tfl', share); book.add(t, 'def.tflyds', f.gain * share);
+    }
+  }
+  if (tfl) { book.team(def, 'def.tfl'); book.team(def, 'def.tflyds', f.gain); }
 }
 function creditFumble(book, f) {
   if (!f.fumble) return;
   const { by, forcedBy, recoveredBy } = f.fumble;
-  if (by) book.add(by, 'fum.n');
-  if (forcedBy) book.add(forcedBy, 'def.ff');
-  if (recoveredBy) {
+  if (by) { book.add(by, 'fum.n'); book.team(by.team, 'fum.n'); }
+  if (forcedBy) { book.add(forcedBy, 'def.ff'); }
+  if (!recoveredBy) return;                       // unknown recoverer: don't guess it was lost
+  if (by && recoveredBy.team !== by.team) {
+    book.add(by, 'fum.lost'); book.team(by.team, 'to.fum'); book.team(recoveredBy.team, 'def.fr');
     book.add(recoveredBy, 'def.fr');
-    if (recoveredBy.team !== by?.team) { /* lost by offense */ if (by) book.add(by, 'fum.lost'); }
+  } else {
+    book.add(recoveredBy, 'fum.rec');
   }
 }
 
 // ---------- play ----------
 function applyPlay(ev, st, book, roster) {
   const off = ev.offense || st.offense;
-  const from = st.pos;
+  assertTeam(off, 'play');
   assertSpot(ev.spot, 'play.spot');
-  const to = ev.spot != null ? ev.spot : F.clamp(st.pos + (ev.yards || 0) * F.dir(off));
-  const gain = (to - from) * F.dir(off);
+  const from = st.pos;
   const kind = ev.kind;
   const completed = kind === 'pass' ? !!ev.completed : false;
+  const moves = kind !== 'spike' && (kind !== 'pass' || completed);
+  const to = !moves ? from : ev.spot != null ? ev.spot : F.clamp(from + (ev.yards || 0) * F.dir(off));
+  const gain = F.gainFor(off, from, to);
 
   const f = {
     kind, gain, off, completed, scrimmage: true,
@@ -175,42 +233,43 @@ function applyPlay(ev, st, book, roster) {
     } : null,
     spot: to,
   };
+  if (kind === 'kneel' && !f.carrier) f.carrier = f.passer;   // the UI logs the kneeling QB as `passer`
 
-  // Credit
+  // Every scrimmage play is a play and gains/loses yards for the OFFENSE (the old defense-only
+  // 'tackle' entry credited the play to the defense and dropped the yards).
+  book.team(off, 'plays'); book.team(off, 'yds', gain);
+
   if (kind === 'run' || kind === 'kneel') creditRun(book, f);
   else if (kind === 'pass') creditPass(book, f);
   else if (kind === 'sack') creditSack(book, f);
-  else if (kind === 'tackle') creditTackle(book, f);
-  else if (kind === 'spike') {
-    book.team(off, 'plays');
+  else if (kind === 'spike' && RULES.spikeCountsAsPass) {
     book.team(off, 'pass.att');
     if (f.passer) book.add(f.passer, 'pass.att');
   }
-  if (f.fumble) creditFumble(book, f);
+  creditTackles(book, f);
+  creditFumble(book, f);
 
-      // Advance state
+  // Advance state
   st.pos = to;
-  const wasDown = st.down;
-  st.down += 1;
-  if (wasDown === 3) book.team(off, 'third.att');
-  if (wasDown === 4) book.team(off, 'fourth.att');
-  const reached = off === 'US' ? to >= st.ltg : to <= st.ltg;
+  const reached = moves && gain > 0 && (off === 'US' ? to >= st.ltg : to <= st.ltg);
+  downTry(book, st, off, reached);
   if (reached) {
-    book.team(off, wasDown === 3 ? 'third.conv' : wasDown === 4 ? 'fourth.conv' : 'fd.other', 1);
+    // first downs are attributed by how they were earned, so fd.total (their sum) is complete
+    book.team(off, kind === 'pass' ? 'fd.pass' : kind === 'tackle' ? 'fd.other' : 'fd.rush');
     setFirstDown(st, off, to);
-    book.team(off, 'fd.total', 1);
-  } else if (st.down > 4) {
-    st.awaitingPossession = { reason: 'downs' };
+  } else {
+    st.down += 1;
+    afterDownAdvance(st);
   }
-
   return f;
 }
 
 // ---------- score ----------
 function applyScore(ev, st, book, roster) {
   const team = ev.team;
+  assertTeam(team, 'score');
+  const oppT = F.other(team);
   const type = ev.scoreType || ev.type2 || 'td_rush';
-  const pts = { td: RULES.points.td, fg: RULES.points.fg, safety: RULES.points.safety };
   const f = {
     team, type, yards: ev.yards || 0,
     carrier: resolveRef(ev.carrier, roster),
@@ -219,39 +278,100 @@ function applyScore(ev, st, book, roster) {
     returner: resolveRef(ev.returner, roster),
     interceptor: resolveRef(ev.interceptor, roster),
     kicker: resolveRef(ev.kicker, roster),
+    fumbledBy: resolveRef(ev.fumbledBy, roster),
+    blockedBy: resolveRef(ev.blockedBy, roster),
     distance: ev.distance || 0,
     forcedBy: resolveRef(ev.forcedBy, roster),
     causedBy: resolveRef(ev.causedBy, roster),
+    missed: type === 'fg' && !!ev.missed,
   };
+  // prose/big-play detection use these for the turnover touchdowns
+  f.reason = type === 'td_int_return' ? 'interception' : type === 'td_fumble_return' ? 'fumble' : null;
 
-  let add = 0;
-  if (type.startsWith('td')) { add = 6; book.team(team, 'td'); }
-  else if (type === 'fg') { add = 3; book.team(team, 'fg'); }
-  else if (type === 'safety') { add = 2; book.team(F.other(team), 'safety'); book.team(team, 'safety', 1); }
-  if (type === 'safety' && f.causedBy) book.add(f.causedBy, 'def.tkl');
-  st.score[team] = (st.score[team] || 0) + add;
+  const y = f.yards;
+  const taker = f.returner || f.interceptor;
+  const isTd = type.startsWith('td');
+  let scorer = null;
+  let pts = isTd ? RULES.points.td : type === 'fg' ? (f.missed ? 0 : RULES.points.fg) : RULES.points.safety;
 
-  // individual TD credit
-  if (type === 'td_rush' && f.carrier) { book.add(f.carrier, 'rush.att'); book.add(f.carrier, 'rush.yds', f.yards); book.add(f.carrier, 'pts', 6); }
-  if (type === 'td_pass' && f.passer) { book.add(f.passer, 'pass.att'); book.add(f.passer, 'pass.cmp'); book.add(f.passer, 'pass.yds', f.yards); book.add(f.passer, 'pass.td'); if (f.receiver) { book.add(f.receiver, 'rec.rec'); book.add(f.receiver, 'rec.yds', f.yards); book.add(f.receiver, 'rec.td'); book.add(f.receiver, 'pts', 6); } }
-  if (type === 'td_int_return' && f.returner) { book.add(f.returner, 'def.inttd'); book.add(f.returner, 'pts', 6); }
-  if (type === 'td_fumble_return') {
-    if (f.returner) { book.add(f.returner, 'def.frtd'); book.add(f.returner, 'pts', 6); }
-    if (f.forcedBy) book.add(f.forcedBy, 'def.ff'); }
-  if (type === 'td_kick_return' && f.returner) { book.add(f.returner, 'kr.td'); book.add(f.returner, 'pts', 6); }
-  if (type === 'td_punt_return' && f.returner) { book.add(f.returner, 'pr.td'); book.add(f.returner, 'pts', 6); }
-  if (type === 'fg' && f.kicker) { book.add(f.kicker, 'kick.fga'); book.add(f.kicker, 'kick.fgm'); book.add(f.kicker, 'pts', 3); book.max(f.kicker, 'kick.fglong', f.distance); }
+  switch (type) {
+    case 'td_rush':
+      scorer = f.carrier;
+      book.team(team, 'plays'); book.team(team, 'yds', y);
+      book.team(team, 'rush.att'); book.team(team, 'rush.yds', y); book.team(team, 'rush.td'); book.teamMax(team, 'rush.long', y);
+      if (f.carrier) { book.add(f.carrier, 'rush.att'); book.add(f.carrier, 'rush.yds', y); book.max(f.carrier, 'rush.long', y); book.add(f.carrier, 'rush.td'); }
+      downTry(book, st, team, true);
+      break;
+    case 'td_pass':
+      scorer = f.receiver;
+      book.team(team, 'plays'); book.team(team, 'yds', y);
+      book.team(team, 'pass.att'); book.team(team, 'pass.cmp'); book.team(team, 'pass.yds', y); book.team(team, 'pass.td'); book.teamMax(team, 'pass.long', y);
+      if (f.passer) { book.add(f.passer, 'pass.att'); book.add(f.passer, 'pass.cmp'); book.add(f.passer, 'pass.yds', y); book.max(f.passer, 'pass.long', y); book.add(f.passer, 'pass.td'); }
+      if (f.receiver) { book.add(f.receiver, 'rec.tgt'); book.add(f.receiver, 'rec.rec'); book.add(f.receiver, 'rec.yds', y); book.max(f.receiver, 'rec.long', y); book.add(f.receiver, 'rec.td'); }
+      downTry(book, st, team, true);
+      break;
+    case 'td_int_return':
+      scorer = taker;
+      book.team(oppT, 'plays'); book.team(oppT, 'pass.att'); book.team(oppT, 'to.int'); book.team(team, 'def.int');
+      downTry(book, st, oppT, false);
+      if (f.passer) { book.add(f.passer, 'pass.att'); book.add(f.passer, 'pass.int'); }
+      if (taker) { book.add(taker, 'def.int'); book.add(taker, 'def.intyds', y); book.add(taker, 'def.inttd'); }
+      break;
+    case 'td_fumble_return':
+      scorer = taker;
+      book.team(oppT, 'to.fum'); book.team(oppT, 'fum.n'); book.team(team, 'def.fr');
+      if (f.fumbledBy) { book.add(f.fumbledBy, 'fum.n'); book.add(f.fumbledBy, 'fum.lost'); }
+      if (taker) { book.add(taker, 'def.fr'); book.add(taker, 'def.fryds', y); book.add(taker, 'def.frtd'); }
+      if (f.forcedBy) book.add(f.forcedBy, 'def.ff');
+      break;
+    case 'td_kick_return':
+      scorer = taker;
+      book.team(team, 'kr.att'); book.team(team, 'kr.yds', y); book.team(team, 'kr.td');
+      if (taker) { book.add(taker, 'kr.att'); book.add(taker, 'kr.yds', y); book.max(taker, 'kr.long', y); book.add(taker, 'kr.td'); }
+      break;
+    case 'td_punt_return':
+      scorer = taker;
+      book.team(team, 'pr.att'); book.team(team, 'pr.yds', y); book.team(team, 'pr.td');
+      if (taker) { book.add(taker, 'pr.att'); book.add(taker, 'pr.yds', y); book.max(taker, 'pr.long', y); book.add(taker, 'pr.td'); }
+      break;
+    case 'td_blocked_return':
+      scorer = taker;
+      if (f.blockedBy) book.add(f.blockedBy, 'def.blk');
+      if (taker) { book.add(taker, 'def.blktd'); }
+      break;
+    case 'fg':
+      scorer = f.missed ? null : f.kicker;
+      book.team(team, 'fg.att');
+      if (f.kicker) book.add(f.kicker, 'kick.fga');
+      if (!f.missed) {
+        book.team(team, 'fg.made');
+        if (f.kicker) { book.add(f.kicker, 'kick.fgm'); book.max(f.kicker, 'kick.fglong', f.distance); }
+      }
+      break;
+    case 'safety':
+      // 2 points to the defense — credited ONCE (the old code credited the safety to both teams
+      // and gave the tackler a normal tackle instead of a safety).
+      book.team(team, 'safety');
+      if (f.causedBy) book.add(f.causedBy, 'def.safety');
+      break;
+    default:
+      throw new Error(`Unknown score type "${type}"`);
+  }
+  if (isTd) book.team(team, 'td');
+  if (scorer && pts) book.add(scorer, 'pts', pts);
+  addPoints(st, team, pts);
 
-  // Expect try (unless safety, which has a free kick)
-  if (type === 'safety') st.awaitingPossession = { reason: 'free_kick' };
-  else if (type.startsWith('td')) st.awaitingTry = { team };
-  else st.awaitingPossession = { reason: 'kickoff' };
+  if (type === 'safety') st.awaitingPossession = { reason: 'free_kick', suggestedOffense: team };
+  else if (isTd) st.awaitingTry = { team };
+  else if (f.missed) st.awaitingPossession = { reason: 'missed_fg', suggestedOffense: oppT };
+  else st.awaitingPossession = { reason: 'kickoff', suggestedOffense: oppT };
   return f;
 }
 
 function applyTry(ev, st, book, roster) {
-  const team = ev.team;
-  const tt = ev.tryType || 'kick';
+  const team = ev.team ?? st.awaitingTry?.team;
+  assertTeam(team, 'try');
+  const tt = ev.tryType === 'rush' ? 'run' : (ev.tryType || 'kick');   // the UI says "rush", the engine says "run"
   const good = !!ev.good;
   const f = {
     team, tryType: tt, good,
@@ -260,30 +380,51 @@ function applyTry(ev, st, book, roster) {
     passer: resolveRef(ev.passer, roster),
     receiver: resolveRef(ev.receiver, roster),
   };
-  if (good) {
-    if (tt === 'kick') { st.score[team] = (st.score[team] || 0) + 1; if (f.kicker) { book.add(f.kicker, 'kick.xpa'); book.add(f.kicker, 'kick.xpm'); book.add(f.kicker, 'pts', 1); } book.team(team, 'xpm'); }
-    else { st.score[team] = (st.score[team] || 0) + 2; book.team(team, 'two.made'); if (f.carrier) book.add(f.carrier, 'two.made'); if (f.receiver) book.add(f.receiver, 'two.made'); if (f.passer) book.add(f.passer, 'two.made'); }
-  } else {
-    book.team(team, 'xpa');
+  let pts = 0;
+  if (tt === 'kick') {
+    book.team(team, 'xp.att');
     if (f.kicker) book.add(f.kicker, 'kick.xpa');
+    if (good) {
+      pts = RULES.points.kickTry;
+      book.team(team, 'xp.made');
+      if (f.kicker) { book.add(f.kicker, 'kick.xpm'); book.add(f.kicker, 'pts', pts); }
+    }
+  } else {
+    book.team(team, 'two.att');
+    for (const p of [f.carrier, f.passer, f.receiver]) if (p) book.add(p, 'two.att');
+    if (good) {
+      pts = RULES.points.twoPoint;
+      book.team(team, 'two.made');
+      for (const p of [f.carrier, f.passer, f.receiver]) if (p) book.add(p, 'two.made');
+      const scorer = tt === 'run' ? f.carrier : f.receiver;
+      if (scorer) book.add(scorer, 'pts', pts);
+    }
   }
+  addPoints(st, team, pts);
   st.awaitingTry = null;
-  st.awaitingPossession = { reason: 'kickoff' };
+  st.awaitingPossession = { reason: 'kickoff', suggestedOffense: F.other(team) };
   return f;
 }
 
 // ---------- possession ----------
 function applyPossession(ev, st, book, roster) {
-  const team = ev.offense;
+  const team = ev.offense;                       // team taking over
+  assertTeam(team, 'possession');
   const reason = ev.reason || 'other';
-  const def = F.other(team);
+  // The team that HAD the ball comes from state — never infer it as "the other team than the new
+  // offense" (wrong when a kicking team recovers its own blocked kick, or retains a fumble).
+  const prevOff = st.offense;
+  const kicking = ev.kickingTeam || (reason === 'punt' || reason === 'blocked_punt' || reason === 'missed_fg' || reason === 'blocked_fg'
+    ? (prevOff || F.other(team)) : F.other(team));
 
   assertSpot(ev.spot, 'possession.spot');
   let spot = ev.spot != null ? ev.spot : st.pos;
-  if (ev.touchback) spot = team === 'US' ? RULES.touchbackYd : 100 - RULES.touchbackYd;
+  // touchback: the UI may send the spot (kickoff vs punt touchbacks differ); otherwise use the config default
+  if (ev.touchback && ev.spot == null) spot = F.pos(team, RULES.touchbackYd);
+  if (spot == null) throw new Error('possession needs a spot');
 
   const f = {
-    reason, offense: team, kickingTeam: ev.kickingTeam || def,
+    reason, offense: team, kickingTeam: kicking,
     spot, touchback: !!ev.touchback, fairCatch: !!ev.fairCatch,
     kicker: resolveRef(ev.kicker, roster),
     returner: resolveRef(ev.returner, roster),
@@ -295,72 +436,189 @@ function applyPossession(ev, st, book, roster) {
     forcedBy: resolveRef(ev.forcedBy, roster),
     blockedBy: resolveRef(ev.blockedBy, roster),
     distance: ev.distance || 0,
+    returnYards: ev.returnYards || 0,
     scrimmage: false,
+    retained: false,
   };
+  const from = st.pos;
+  const isKick = reason === 'kickoff' || reason === 'onside' || reason === 'free_kick';
 
-  // stat credit
-  if (reason === 'punt' && f.kicker) {
-    const from = st.pos;
-    const to = spot;
-    const off = st.offense;
-    const grossYds = Math.abs((to - from));
-    book.add(f.kicker, 'punt.att'); book.add(f.kicker, 'punt.yds', grossYds); book.max(f.kicker, 'punt.long', grossYds);
-    book.team(off, 'punt.att'); book.team(off, 'punt.yds', grossYds);
-    if (f.returner) { book.add(f.returner, 'pr.att'); }
-    const receivingTeam = F.other(off);
-    if (F.yardsFromOwnGoal(receivingTeam, to) <= 20) book.add(f.kicker, 'punt.in20');
-    if (f.returnYards) book.add(f.returner || {key:'?',team:'?',num:null,name:''}, 'pr.yds', f.returnYards);
+  if (isKick) {
+    book.team(kicking, 'kick.n');
+    if (f.kicker) {
+      book.add(f.kicker, 'kick.ko');
+      if (f.distance) book.add(f.kicker, 'kick.koyds', f.distance);
+      if (f.touchback) book.add(f.kicker, 'kick.kotb');
+      if (reason === 'onside') book.add(f.kicker, 'kick.onside');
+    }
+    if (f.returner && !f.touchback) {
+      if (f.fairCatch) book.add(f.returner, 'kr.fc');
+      else {
+        book.add(f.returner, 'kr.att'); book.add(f.returner, 'kr.yds', f.returnYards); book.max(f.returner, 'kr.long', f.returnYards);
+        book.team(team, 'kr.att'); book.team(team, 'kr.yds', f.returnYards);
+      }
+    }
+  } else if (reason === 'punt') {
+    const gross = ev.distance != null && ev.distance !== ''
+      ? Number(ev.distance)
+      : (f.touchback ? F.yardsToGoal(kicking, from) : Math.abs(spot - from));
+    const landing = F.clamp(from + F.dir(kicking) * gross);
+    const in20 = !f.touchback && F.yardsFromOwnGoal(team, landing) <= 20;
+    // team stats don't depend on a kicker being entered (the old code dropped them without one)
+    book.team(kicking, 'punt.att'); book.team(kicking, 'punt.yds', gross); book.team(kicking, 'punt.retyds', f.returnYards);
+    if (f.touchback) book.team(kicking, 'punt.tb');
+    if (in20) book.team(kicking, 'punt.in20');
+    if (f.kicker) {
+      book.add(f.kicker, 'punt.att'); book.add(f.kicker, 'punt.yds', gross); book.max(f.kicker, 'punt.long', gross);
+      if (f.touchback) book.add(f.kicker, 'punt.tb');
+      if (in20) book.add(f.kicker, 'punt.in20');
+    }
+    if (f.returner && !f.touchback) {
+      if (f.fairCatch) book.add(f.returner, 'pr.fc');
+      else {
+        book.add(f.returner, 'pr.att'); book.add(f.returner, 'pr.yds', f.returnYards); book.max(f.returner, 'pr.long', f.returnYards);
+        book.team(team, 'pr.att'); book.team(team, 'pr.yds', f.returnYards);
+      }
+    }
+  } else if (reason === 'blocked_punt') {
+    book.team(kicking, 'punt.att'); book.team(kicking, 'punt.blk');
+    if (f.kicker) { book.add(f.kicker, 'punt.att'); book.add(f.kicker, 'punt.blk'); }
+    if (f.blockedBy) book.add(f.blockedBy, 'def.blk');
+  } else if (reason === 'missed_fg' || reason === 'blocked_fg') {
+    book.team(kicking, 'fg.att');
+    if (f.kicker) book.add(f.kicker, 'kick.fga');
+    if (reason === 'blocked_fg') {
+      book.team(kicking, 'fg.blk');
+      if (f.kicker) book.add(f.kicker, 'kick.fgblk');
+      if (f.blockedBy) book.add(f.blockedBy, 'def.blk');
+    }
+  } else if (reason === 'interception') {
+    const thrower = prevOff || F.other(team);
+    book.team(thrower, 'plays'); book.team(thrower, 'pass.att'); book.team(thrower, 'to.int'); book.team(team, 'def.int');
+    downTry(book, st, thrower, false);
+    if (f.passer) { book.add(f.passer, 'pass.att'); book.add(f.passer, 'pass.int'); }
+    if (f.receiver) book.add(f.receiver, 'rec.tgt');
+    if (f.interceptor) { book.add(f.interceptor, 'def.int'); if (f.returnYards) book.add(f.interceptor, 'def.intyds', f.returnYards); }
+  } else if (reason === 'fumble') {
+    f.retained = prevOff === team;
+    // Credit the fumble whether or not a recoverer was entered (the old code skipped the whole
+    // block — fumble, turnover, forced fumble — when the recovering player was left blank).
+    if (f.fumbledBy) { book.add(f.fumbledBy, 'fum.n'); }
+    book.team(prevOff || F.other(team), 'fum.n');
+    if (f.forcedBy) book.add(f.forcedBy, 'def.ff');
+    if (f.retained) {
+      if (f.recoveredBy) book.add(f.recoveredBy, 'fum.rec');
+    } else {
+      if (f.fumbledBy) book.add(f.fumbledBy, 'fum.lost');
+      book.team(prevOff || F.other(team), 'to.fum'); book.team(team, 'def.fr');
+      if (f.recoveredBy) { book.add(f.recoveredBy, 'def.fr'); if (f.returnYards) book.add(f.recoveredBy, 'def.fryds', f.returnYards); }
+    }
+  } else if (reason === 'downs') {
+    book.team(prevOff || F.other(team), 'to.downs');
   }
-  if (reason === 'interception') {
-  const off = st.offense;
-  book.team(off, 'pass.att'); book.team(off, 'to.int');
-  if (f.passer) { book.add(f.passer, 'pass.att'); book.add(f.passer, 'pass.int'); }
-  if (f.interceptor) book.add(f.interceptor, 'def.int');
-  if (f.receiver) book.add(f.receiver, 'rec.tgt');       // ← intended receiver gets a target
-}
-  if (reason === 'fumble' && f.recoveredBy) {
-  book.add(f.recoveredBy, 'def.fr');
-  const off = st.offense;
-  book.team(off, 'to.fum');
-  if (f.fumbledBy) { book.add(f.fumbledBy, 'fum.n'); book.add(f.fumbledBy, 'fum.lost'); }  // ← fumbler charged
-  if (f.forcedBy) book.add(f.forcedBy, 'def.ff');                                            // ← forced-fumble credit
-}
-  if (reason === 'blocked_punt' && f.blockedBy) book.add(f.blockedBy, 'def.blk');
-  if (reason === 'blocked_fg' && f.blockedBy) book.add(f.blockedBy, 'def.blk');
 
-  // advance state
+  st.awaitingPossession = null;
+  st.awaitingTry = null;
+  if (f.retained) {          // offense recovered its own fumble: same drive, same down & distance
+    st.pos = spot;
+    return f;
+  }
   st.offense = team;
   st.pos = spot;
   setFirstDown(st, team, spot);
-  st.awaitingPossession = null;
-  st.awaitingTry = null;
   return f;
 }
 
 // ---------- penalty ----------
-function applyPenalty(ev, st, book) {
-  const f = { ...ev };
-  if (f.offsetting) return f;
-  if (f.accepted === false) { if (f.team !== 'BOTH') book.team(f.team, 'pen.declined'); return f; }
+/**
+ * Where a penalty leaves the ball, with the half-the-distance rule.
+ *   offenseTeam   = team that has the ball          penalizedTeam = team that committed the foul
+ * An offensive foul moves the ball toward the offense's OWN goal; a defensive foul moves it toward
+ * the goal the offense attacks. (The old version always assumed the offense was the offender.)
+ */
+export function suggestPenalty(foulKey, spot, offenseTeam, penalizedTeam = offenseTeam, yardsOverride = null) {
+  const foul = FOULS[foulKey] || { yards: 5, half: true };
+  const base = yardsOverride != null ? yardsOverride : foul.yards;
+  const onOffense = penalizedTeam === offenseTeam;
+  const moveDir = onOffense ? -F.dir(offenseTeam) : F.dir(offenseTeam);
+  const room = onOffense ? F.yardsFromOwnGoal(offenseTeam, spot) : F.yardsToGoal(offenseTeam, spot);
+  let yards = base;
+  if (foul.half !== false && base > room / 2) {
+    yards = RULES.halfDistanceRounding === 'ceil' ? Math.ceil(room / 2) : Math.floor(room / 2);
+  }
+  const newSpot = F.clamp(spot + moveDir * yards);
+  return {
+    foulKey, yards, newSpot, halfApplied: yards !== base,
+    autoFirst: !!foul.autoFirst, lossOfDown: !!foul.lossOfDown,
+  };
+}
 
-  const team = f.team;
-  const foulDef = FOULS[f.foul] || { yards: 5 };
-  let yds = foulDef.yards;
-  let pos = st.pos;
-    const offDir = F.dir(st.offense || 'US');
-  const dirMult = (st.offense === team) ? -offDir : offDir;
-  const newPos = F.clamp(pos + dirMult * yds);
-  yds = Math.abs(newPos - pos);
-  st.pos = newPos;
-  if (foulDef.autoFirst) setFirstDown(st, st.offense, newPos);
-  if (foulDef.lossOfDown) st.down += 1;
+function applyPenalty(ev, st, book, roster) {
+  const f = { ...ev };
+  const off = st.offense;
+  const players = {};
+  for (const side of ['US', 'OPP']) {
+    const v = ev.players ? ev.players[side] : null;
+    players[side] = v == null || v === '' ? null : resolveRef(typeof v === 'object' ? v : { team: side, num: v }, roster);
+  }
+  f.offenders = players;
+
+  if (ev.offsetting || ev.team === 'BOTH') {
+    for (const side of ['US', 'OPP']) if (players[side]) book.add(players[side], 'pen.offset');
+    f.offsetting = true;
+    return f;
+  }
+  const team = ev.team;
+  assertTeam(team, 'penalty');
+  if (ev.accepted === false) {
+    book.team(team, 'pen.declined');
+    if (players[team]) book.add(players[team], 'pen.declined');
+    return f;
+  }
+
+  const info = FOULS[ev.foul] || { yards: 5 };
+  const from = ev.from ?? st.pos;
+  assertSpot(ev.from, 'penalty.from');
+  assertSpot(ev.to, 'penalty.to');
+  let to = ev.to;
+  if (to == null) {
+    to = off
+      ? suggestPenalty(ev.foul, from, off, team, ev.yards ?? null).newSpot
+      : F.clamp(from + (ev.yards ?? info.yards ?? 0) * F.dir(team));
+  }
+  const yds = Math.abs(to - from);
+
   book.team(team, 'pen.n'); book.team(team, 'pen.yds', yds);
-  if (f.players) for (const side of ['US','OPP']) if (f.players[side] != null) book.team(side, 'pen.n');
-  return { ...f, from: pos, to: newPos };
+  // only the offending side's player is charged (the old code bumped BOTH teams' counts)
+  if (players[team]) { book.add(players[team], 'pen.n'); book.add(players[team], 'pen.yds', yds); }
+
+  st.pos = to;
+  if (off) {
+    if (team !== off) {
+      // defensive foul: automatic first down, or a first down if the yardage reaches the line to gain
+      const reached = off === 'US' ? to >= st.ltg : to <= st.ltg;
+      if ((ev.autoFirst ?? info.autoFirst) || reached) {
+        setFirstDown(st, off, to);
+        book.team(off, 'fd.pen');
+      }
+    } else if (ev.lossOfDown ?? info.lossOfDown) {
+      st.down += 1;
+      afterDownAdvance(st);
+    }
+  }
+  return { ...f, from, to, yards: yds };
 }
 
 // ---------- main replay ----------
+const SCORE_TITLE = { fg: 'Field Goal', safety: 'Safety' };
+const POSS_TITLE = {
+  kickoff: 'Kickoff', onside: 'Onside Kick', free_kick: 'Free Kick', punt: 'Punt',
+  interception: 'Interception', fumble: 'Fumble Recovery', downs: 'Turnover on Downs',
+  missed_fg: 'Missed Field Goal', blocked_fg: 'Blocked Field Goal', blocked_punt: 'Blocked Punt',
+};
+
 export function replay(setup, events) {
+  events = events || [];
   const usRoster = (setup.roster || []).filter(r => r.active !== false);
   const oppRoster = setup.oppRoster || [];
   const roster = [
@@ -374,11 +632,8 @@ export function replay(setup, events) {
   };
   const book = new StatBook();
 
-  // Pre-register active US roster players so they appear in the box score
-  // even if they never record a stat. If no roster is supplied, this loop
-  // is empty and US players are created on-demand by number — exactly like
-  // the opponent behavior.
-    for (const r of roster) {
+  // Pre-register active US roster players so they appear in the box score even with no stats.
+  for (const r of roster) {
     if (r._side !== 'US') continue;
     book.player({ key: `US:${r.id}`, team: 'US', num: Number(r.wornNumber), name: r.displayName, id: r.id });
   }
@@ -388,13 +643,24 @@ export function replay(setup, events) {
   const warnings = [];
   const drives = [];
   let currentDrive = null;
-  let prevClockSec = null;
+  let prevElapsed = null;
 
-  // Pre-scan voids so a void event applies BEFORE its target is replayed.
+  // Pre-scan: explicit voids, plus plays wiped out by a penalty (negates / negatesPrev).
+  const ids = events.map((ev, i) => ev.id || `e${i}`);
   const voided = new Set();
-  for (const ev of events) {
+  const nullified = new Set();
+  events.forEach((ev, i) => {
     if (ev.type === 'void' && ev.target) voided.add(ev.target);
-  }
+  });
+  events.forEach((ev, i) => {
+    if (ev.type !== 'penalty' || voided.has(ids[i])) return;
+    (ev.negates || []).forEach(t => nullified.add(t));
+    if (ev.negatesPrev) {
+      for (let j = i - 1; j >= 0; j--) {
+        if (events[j].type === 'play' && !voided.has(ids[j]) && !nullified.has(ids[j])) { nullified.add(ids[j]); break; }
+      }
+    }
+  });
 
   function finishDrive() {
     if (!currentDrive) return;
@@ -406,26 +672,33 @@ export function replay(setup, events) {
     finishDrive();
     currentDrive = { team, top: 0, topEstimated: false, hadReading: false };
   }
+  // Time of possession from clock readings. Uses ELAPSED game time (quarter-aware) — the old
+  // version compared bare seconds-remaining, so a drive spanning a quarter lost its time.
   function noteClock(ev) {
     if (!ev.clock) return;
     st.clock = ev.clock;
-    if (currentDrive && prevClockSec != null) {
-      currentDrive.top += Math.max(0, prevClockSec - ev.clock.seconds);
+    if (ev.clock.q) st.quarter = ev.clock.q;
+    const el = elapsedAt(ev.clock);
+    if (el == null) return;
+    if (currentDrive && prevElapsed != null) {
+      currentDrive.top += Math.max(0, el - prevElapsed);
       currentDrive.hadReading = true;
     }
-    prevClockSec = ev.clock.seconds;
+    prevElapsed = el;
   }
 
   const cx = { st, names, prose: { showTacklers: true } };
-  const byId = new Map();
 
   for (let i = 0; i < events.length; i++) {
     const ev = events[i];
-    const id = ev.id || `e${i}`;
-    byId.set(id, ev);
+    const id = ids[i];
 
     if (ev.type === 'void') continue;
     if (voided.has(id)) continue;
+    if (nullified.has(id)) {
+      entries.push({ id, type: 'play', title: 'No Play', text: 'Play nullified by penalty.', nullified: true, needsClock: false, clock: st.clock || null });
+      continue;
+    }
 
     try {
       noteClock(ev);
@@ -438,37 +711,34 @@ export function replay(setup, events) {
         const f = applyPlay(ev, st, book, roster);
         entry.gain = f.gain;
         entry.big = detectBig(f);
+        if (entry.big.length) book.team(f.off, 'big');
         entry.title = TITLE[f.kind] ? TITLE[f.kind](f.gain, f.completed) : 'Play';
         if (entry.big.length) entry.title = `Big Play: ${entry.big[0]}`;
         entry.text = P.playText(cx, f);
-        entry.needsClock = st.down === 1 || entry.big.length > 0;
+        entry.needsClock = !ev.clock && (st.down === 1 || entry.big.length > 0);
         if (f.kind === 'tackle') warnings.push({ id, level: 'info', message: 'Defense-only entry logged' });
       } else if (ev.type === 'score') {
         const f = applyScore(ev, st, book, roster);
         entry.big = detectBig(f);
-        entry.title = (f.type || 'Score').toUpperCase();
-        if (entry.big.length) entry.title = `Big Play: ${entry.big[0]}`;
+        entry.title = SCORE_TITLE[f.type] || 'Touchdown';
         entry.text = P.scoreText(cx, f);
-        entry.needsClock = true;
+        entry.needsClock = !ev.clock;
       } else if (ev.type === 'try') {
         const f = applyTry(ev, st, book, roster);
-        entry.title = 'Try';
+        entry.title = f.tryType === 'kick' ? 'Extra Point' : '2-Point Try';
         entry.text = P.tryText(cx, f);
-        entry.needsClock = true;
       } else if (ev.type === 'possession') {
         const f = applyPossession(ev, st, book, roster);
-        startDrive(f.offense);
+        if (!f.retained) startDrive(f.offense);
         entry.big = detectBig(f);
-        entry.title =
-          f.reason === 'kickoff' ? 'Kickoff' :
-          f.reason === 'punt' ? 'Punt' :
-          f.reason === 'interception' ? 'Interception' : 'Possession';
+        if (entry.big.length) book.team(f.offense, 'big');
+        entry.title = POSS_TITLE[f.reason] || 'Possession';
         if (entry.big.length) entry.title = `Big Play: ${entry.big[0]}`;
         entry.text = P.possessionText(cx, f);
-        entry.needsClock = true;
+        entry.needsClock = !ev.clock;
       } else if (ev.type === 'penalty') {
-        const f = applyPenalty(ev, st, book);
-        entry.title = 'Penalty';
+        const f = applyPenalty(ev, st, book, roster);
+        entry.title = f.offsetting ? 'Offsetting Penalties' : ev.accepted === false ? 'Penalty Declined' : 'Penalty';
         entry.text = P.penaltyText(cx, f);
       } else if (ev.type === 'bigplay') {
         const meta = BIG_TYPES[ev.bigType] || { label: 'Big Play' };
@@ -484,6 +754,7 @@ export function replay(setup, events) {
       } else if (ev.type === 'final') {
         st.awaitingPossession = null;
         st.awaitingTry = null;
+        st.final = true;
         continue;
       } else {
         warnings.push({ id, level: 'warn', message: `Unknown event type: ${ev.type}` });
@@ -491,6 +762,7 @@ export function replay(setup, events) {
       }
 
       entry.clock = st.clock || null;
+      entry.q = st.quarter;
       entries.push(entry);
     } catch (e) {
       warnings.push({ id, level: 'warn', message: `Could not apply event: ${e.message}` });
@@ -499,7 +771,7 @@ export function replay(setup, events) {
 
   finishDrive();
   const stats = finalize(book, drives);
-  return { st, entries, warnings, stats, drives, names, roster };
+  return { st, entries, warnings, stats, drives, names, roster, byQuarter: st.byQ, score: st.score };
 }
 
 // ---------- preview (compute what an event would produce) ----------
@@ -508,15 +780,4 @@ export function preview(setup, events, extraEvent) {
   const after = replay(setup, [...events, extraEvent]);
   const entry = after.entries[after.entries.length - 1] || null;
   return { entry, before, after };
-}
-
-// ---------- suggestPenalty ----------
-export function suggestPenalty(foulKey, spot, offenseTeam) {
-  const foul = FOULS[foulKey] || { yards: 5, half: true };
-  let yards = foul.yards;
-  let newSpot;
-  if (offenseTeam === 'US') newSpot = spot - yards; else newSpot = spot + yards;
-  if (newSpot < 0) { newSpot = Math.floor(spot / 2); yards = spot - newSpot; }
-  if (newSpot > 100) { newSpot = Math.ceil((spot + 100) / 2); yards = newSpot - spot; }
-  return { foulKey, yards, newSpot, halfApplied: yards !== foul.yards, autoFirst: !!foul.autoFirst, lossOfDown: !!foul.lossOfDown };
 }
