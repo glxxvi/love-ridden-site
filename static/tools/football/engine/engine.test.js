@@ -867,3 +867,9 @@ test('Overtime: series start at the opponent 25 and a score is followed by the o
     { type: 'try', team: 'US', tryType: 'kick', good: true, kicker: us(3) }]);
   assert.deepEqual(g.st.awaitingPossession, { reason: 'ot', suggestedOffense: 'OPP' });
 });
+
+test('A game started from kickoff waits for the opening kickoff (receiving team = the other side)', () => {
+  const g = replay({ ...testSetup(), openingKick: 'US' }, []);
+  assert.deepEqual(g.st.awaitingPossession, { reason: 'kickoff', suggestedOffense: 'OPP' });
+  assert.equal(g.st.offense, null);
+});

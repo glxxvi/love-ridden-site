@@ -92,7 +92,9 @@ function newState(setup) {
     byQ: { US: [0, 0, 0, 0, 0], OPP: [0, 0, 0, 0, 0] },
     quarter: setup.startQuarter || 1,
     clock: setup.initialClock || null,
-    awaitingPossession: null,
+    // No starting possession = the game starts with the opening kickoff, which the user logs like any other kick.
+    awaitingPossession: !offense && setup.openingKick
+      ? { reason: 'kickoff', suggestedOffense: setup.openingKick === 'US' ? 'OPP' : 'US' } : null,
     awaitingTry: null,
     final: false,
     lastSpot: pos,

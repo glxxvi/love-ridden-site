@@ -151,18 +151,11 @@ function setOpt(key, val) { opts[key] = val; try { localStorage.setItem('safb:op
 const otherTeam = t => (t === 'US' ? 'OPP' : 'US');
 
 // ---------- Events + bootstrap ----------
+// A game started "from kickoff" has no events yet: the engine asks for the opening kickoff and the kickoff
+// form opens on load (receiving team locked), so the kick, return and spot are entered like any other kickoff.
+// Older saved games still carry the old automatic kickoff as their first event and replay as before.
 const events = [];
-if (!game.initialPossession) {
-  const receivingTeam = game.openingKick === 'US' ? 'OPP' : 'US';
-  const kickingTeam = otherTeam(receivingTeam);
-  events.push({
-    id: 'ev0', type: 'possession', reason: 'kickoff',
-    offense: receivingTeam, kickingTeam,
-    kicker: starter(kickingTeam, 'k'),
-    spot: F.pos(receivingTeam, 25),   // assumed return spot; fix it via Ball → Kickoff if needed
-  });
-}
-const BASE_EVENTS = events.length;   // the bootstrap kickoff can't be undone
+const BASE_EVENTS = 0;
 
 // ---------- Offense helpers ----------
 function currentOff() { return replay(setup, events).st.offense || 'US'; }
@@ -1405,6 +1398,7 @@ function openPossessionOverlay(reason, preset = {}) {
     }
   }
 
+  $('ov-poss-title').textContent = !events.length && newReason === 'kickoff' ? 'Opening Kickoff' : 'Possession Update';
   ovPoss.classList.remove('hidden');
   renderPossOverlay();
 }
