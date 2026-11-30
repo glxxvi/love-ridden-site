@@ -24,7 +24,7 @@ const THEMES = [
     primaryRgb: '243, 8, 8',
     primaryFg: '#ffffff',
     secondary: '#000000',
-    logo: './logos/San-Augustine.png',
+    logo: './logos/san-augustine-wolves.png',
     dark: { bg: '#0a0a0b', bg2: '#171718', bg3: '#232325', border: '#2f2f32' },
     light: { bg: '#f7f6f5', bg2: '#ffffff', bg3: '#f1efee', border: '#e2dedb' },
     matches: ['san augustine', 'san augustine wolves', 'sa', 'sa wolves', 'wolves', 'sa wolfpack', 'san augustine wolf pack'],
@@ -39,10 +39,177 @@ const THEMES = [
     primaryRgb: '0, 79, 158',
     primaryFg: '#ffffff',
     secondary: '#000000',
-    logo: './logos/Joaquin.png',
+    logo: './logos/joaquin-rams.png',
     dark: { bg: '#08090d', bg2: '#10141b', bg3: '#191f29', border: '#232b38' },
     light: { bg: '#f5f7fa', bg2: '#ffffff', bg3: '#eef1f6', border: '#d4dae3' },
     matches: ['joaquin', 'joe quinn', 'joaquin rams', 'rams'],
+  },
+  // ---- District opponents (logos in ./logos, colors taken from the logos) ----
+  {
+    id: 'garrison',
+    name: 'Garrison Bulldogs',
+    city: 'Garrison',
+    stadium: null,
+    shortName: 'GAR',
+    primary: 'rgb(122, 12, 16)',
+    primaryRgb: '122, 12, 16',
+    primaryFg: '#ffffff',
+    secondary: '#000000',
+    logo: './logos/garrison-bulldogs.png',
+    dark: { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' },
+    light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
+    matches: ['garrison', 'garrison bulldogs', 'bulldogs'],
+  },
+  {
+    id: 'hemphill',
+    name: 'Hemphill Hornets',
+    city: 'Hemphill',
+    stadium: null,
+    shortName: 'HEM',
+    primary: 'rgb(11, 107, 58)',
+    primaryRgb: '11, 107, 58',
+    primaryFg: '#ffffff',
+    secondary: '#000000',
+    logo: './logos/hemphill-hornets.png',
+    dark: { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' },
+    light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
+    matches: ['hemphill', 'hemphill hornets', 'hornets'],
+  },
+  {
+    id: 'shelbyville',
+    name: 'Shelbyville Dragons',
+    city: 'Shelbyville',
+    stadium: null,
+    shortName: 'SHEL',
+    primary: 'rgb(224, 16, 24)',
+    primaryRgb: '224, 16, 24',
+    primaryFg: '#ffffff',
+    secondary: '#000000',
+    logo: './logos/shelbyville-dragons.png',
+    dark: { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' },
+    light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
+    matches: ['shelbyville', 'shelbyville dragons', 'dragons'],
+  },
+  {
+    id: 'timpson',
+    name: 'Timpson Bears',
+    city: 'Timpson',
+    stadium: null,
+    shortName: 'TIM',
+    primary: 'rgb(242, 176, 30)',
+    primaryRgb: '242, 176, 30',
+    primaryFg: '#111111',
+    secondary: '#000000',
+    logo: './logos/timpson-bears.png',
+    dark: { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' },
+    light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
+    matches: ['timpson', 'timpson bears', 'bears'],
+  },
+  // ---- Other opponents from recent schedules: no logo or verified colors yet (neutral until added) ----
+  {
+    id: 'axtell',
+    name: 'Axtell Longhorns',
+    city: 'Axtell',
+    stadium: null,
+    shortName: 'AXT',
+    primary: 'rgb(92, 98, 112)',
+    primaryRgb: '92, 98, 112',
+    primaryFg: '#ffffff',
+    secondary: '#000000',
+    logo: null,
+    dark: { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' },
+    light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
+    matches: ['axtell', 'axtell longhorns', 'longhorns'],
+  },
+  {
+    id: 'brook-hill',
+    name: 'Brook Hill Guard',
+    city: 'Bullard',
+    stadium: null,
+    shortName: 'BH',
+    primary: 'rgb(92, 98, 112)',
+    primaryRgb: '92, 98, 112',
+    primaryFg: '#ffffff',
+    secondary: '#000000',
+    logo: null,
+    dark: { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' },
+    light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
+    matches: ['brook hill', 'brook hill guard', 'the brook hill school', 'guard'],
+  },
+  {
+    id: 'groveton',
+    name: 'Groveton Indians',
+    city: 'Groveton',
+    stadium: null,
+    shortName: 'GROV',
+    primary: 'rgb(92, 98, 112)',
+    primaryRgb: '92, 98, 112',
+    primaryFg: '#ffffff',
+    secondary: '#000000',
+    logo: null,
+    dark: { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' },
+    light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
+    matches: ['groveton', 'groveton indians'],
+  },
+  {
+    id: 'west-sabine',
+    name: 'West Sabine Tigers',
+    city: 'Pineland',
+    stadium: null,
+    shortName: 'WS',
+    primary: 'rgb(92, 98, 112)',
+    primaryRgb: '92, 98, 112',
+    primaryFg: '#ffffff',
+    secondary: '#000000',
+    logo: null,
+    dark: { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' },
+    light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
+    matches: ['west sabine', 'west sabine tigers', 'tigers'],
+  },
+  {
+    id: 'elkhart',
+    name: 'Elkhart Elks',
+    city: 'Elkhart',
+    stadium: null,
+    shortName: 'ELK',
+    primary: 'rgb(92, 98, 112)',
+    primaryRgb: '92, 98, 112',
+    primaryFg: '#ffffff',
+    secondary: '#000000',
+    logo: null,
+    dark: { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' },
+    light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
+    matches: ['elkhart', 'elkhart elks', 'elks'],
+  },
+  {
+    id: 'union-grove',
+    name: 'Union Grove Lions',
+    city: 'Gladewater',
+    stadium: null,
+    shortName: 'UG',
+    primary: 'rgb(92, 98, 112)',
+    primaryRgb: '92, 98, 112',
+    primaryFg: '#ffffff',
+    secondary: '#000000',
+    logo: null,
+    dark: { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' },
+    light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
+    matches: ['union grove', 'union grove lions', 'lions'],
+  },
+  {
+    id: 'tom-bean',
+    name: 'Tom Bean Tomcats',
+    city: 'Tom Bean',
+    stadium: null,
+    shortName: 'TB',
+    primary: 'rgb(92, 98, 112)',
+    primaryRgb: '92, 98, 112',
+    primaryFg: '#ffffff',
+    secondary: '#000000',
+    logo: null,
+    dark: { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' },
+    light: { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' },
+    matches: ['tom bean', 'tom bean tomcats', 'tomcats'],
   },
 ];
 
@@ -144,7 +311,7 @@ function applyThemeVars(theme, mode) {
 }
 
 function headerTitle(theme) {
-  return theme.city ? `Live Scoring - ${theme.city}` : 'Live Scoring';
+  return theme.city || theme.name || 'Game Scorer';
 }
 
 async function setThemeMode(mode) {
@@ -159,18 +326,25 @@ async function toggleThemeMode() {
   render();
 }
 
+const SETUP_STEPS = [
+  ['Teams', ['setup', 'roster', 'rosterPreview']],
+  ['Lineup', ['lineup']],
+  ['Starters', ['starters']],
+  ['Kickoff', ['kicking', 'gameEntry']],
+];
 function renderHeader() {
   const theme = state.teamTheme;
   const logoHtml = theme.logo
     ? `<img src="${theme.logo}" class="app-logo" alt="" onerror="this.remove()">`
     : '';
-  const icon = state.themeMode === 'dark' ? '☀' : '☾';
-  const label = state.themeMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  const at = SETUP_STEPS.findIndex(([, screens]) => screens.includes(state.screen));
+  const steps = SETUP_STEPS.map(([label], i) =>
+    `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><i></i><span>${label}</span></li>`).join('');
   return `
     <header class="app-header">
       ${logoHtml}
-      <span class="app-team">${esc(headerTitle(theme))}</span>
-      <button class="theme-toggle" data-action="toggle-theme" aria-label="${label}" title="${label}">${icon}</button>
+      <div class="hdr-txt"><span class="hdr-kicker">Live Scoring</span><span class="app-team">${esc(headerTitle(theme))}</span></div>
+      <ol class="steps" aria-label="Setup steps">${steps}</ol>
     </header>
   `;
 }
@@ -205,15 +379,26 @@ function faceoffInner() {
   const userNameClass = state.setup.home.trim() ? 'faceoff-name' : 'faceoff-name muted-name';
   const oppNameClass = state.setup.opponent.trim() ? 'faceoff-name' : 'faceoff-name muted-name';
 
+  const tc = (t, known) => (known ? t.primary : 'rgb(92, 98, 112)');
+  // "San Augustine" over "Wolves", like the game screen's top bar
+  const split = (name, t, known) => {
+    if (known && t.city && name.toLowerCase().startsWith(t.city.toLowerCase())) return [t.city, name.slice(t.city.length).trim()];
+    const w = name.split(/\s+/); return w.length > 1 ? [w.slice(0, -1).join(' '), w[w.length - 1]] : [name, ''];
+  };
+  const [uc, um] = split(userName, userTheme, userIsKnown), [oc, om] = split(oppName, oppTheme, oppIsKnown);
   return `
-    <div class="faceoff-team">
-      <div class="faceoff-logo">${userLogoHtml}</div>
-      <div class="${userNameClass}">${esc(userName)}</div>
-    </div>
-    <div class="faceoff-vs">VS</div>
-    <div class="faceoff-team">
-      <div class="faceoff-logo">${oppLogoHtml}</div>
-      <div class="${oppNameClass}">${esc(oppName)}</div>
+    <div class="fo-turf" style="--hc:${tc(userTheme, userIsKnown)};--oc:${tc(oppTheme, oppIsKnown)}">
+      <div class="faceoff-team">
+        <div class="faceoff-logo">${userLogoHtml}</div>
+        <div class="${userNameClass}"><b>${esc(uc)}</b>${um ? `<small>${esc(um)}</small>` : ''}</div>
+        <span class="fo-bar home"></span>
+      </div>
+      <div class="faceoff-vs">VS</div>
+      <div class="faceoff-team">
+        <div class="faceoff-logo">${oppLogoHtml}</div>
+        <div class="${oppNameClass}"><b>${esc(oc)}</b>${om ? `<small>${esc(om)}</small>` : ''}</div>
+        <span class="fo-bar opp"></span>
+      </div>
     </div>
   `;
 }
@@ -357,6 +542,7 @@ function renderSetup() {
     <main class="app-main">
       <div class="screen">
         <h1>Game Setup</h1>
+        <p class="sub muted small">Pick the two teams, load your roster, then set the lineup.</p>
 
         <div class="faceoff" id="faceoff">${faceoffInner()}</div>
 
@@ -843,8 +1029,8 @@ function renderGameEntry() {
             <thead>
               <tr style="background:var(--bg-3)">
                 <th style="padding:0.5rem;text-align:left;font-size:0.75rem;color:var(--fg-muted);text-transform:uppercase;letter-spacing:0.05em">Q</th>
-                <th style="padding:0.5rem;text-align:center;font-size:0.75rem;color:var(--fg-muted);text-transform:uppercase;letter-spacing:0.05em">${esc(home.split(' ')[0])}</th>
-                <th style="padding:0.5rem;text-align:center;font-size:0.75rem;color:var(--fg-muted);text-transform:uppercase;letter-spacing:0.05em">${esc(opp.split(' ')[0])}</th>
+                <th style="padding:0.5rem;text-align:center;font-size:0.75rem;color:var(--fg-muted);text-transform:uppercase;letter-spacing:0.05em">${esc(faceoffAbbr(state.teamTheme, home))}</th>
+                <th style="padding:0.5rem;text-align:center;font-size:0.75rem;color:var(--fg-muted);text-transform:uppercase;letter-spacing:0.05em">${esc(faceoffAbbr(state.opponentTheme, opp))}</th>
               </tr>
             </thead>
             <tbody>${scoreRows}</tbody>
@@ -1184,6 +1370,7 @@ async function boot() {
     await requestPersistence();
     await store.init();
     await loadSetup();
+    await setThemeMode('dark');          // the game screen is dark-only; setup matches it
     render();
   } catch (e) {
     app.innerHTML = `<p class="bad" style="padding:1rem">Boot failed: ${esc(e.message)}</p>`;
