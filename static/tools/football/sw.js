@@ -1,9 +1,9 @@
 // sw.js — stale-while-revalidate, HTTP-cache-safe.
-const VERSION = 'v28';
+const VERSION = 'v29';
 const CACHE = `safb-${VERSION}`;
 const SHELL = [
   './', './index.html', './app.js', './storage.js', './roster.js',
-  './game-state.js', './drive.html', './drive.js',
+  './game-state.js', './schools.js', './schools.json', './drive.html', './drive.js',
   './engine/engine.js', './engine/config.js', './engine/field.js',
   './engine/stats.js', './engine/prose.js', './engine/test-teams.js',
   './manifest.webmanifest', './vendor/fflate.min.js',

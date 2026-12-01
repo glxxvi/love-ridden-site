@@ -1,6 +1,7 @@
 import { store, selfTest, requestPersistence } from './storage.js';
 import { parseRoster, previewLines } from './roster.js';
 import { saveGame, newGameId } from './game-state.js';
+import { loadSchools, searchSchools, findSchool } from './schools.js';
 
 const app = document.getElementById('app');
 
@@ -13,7 +14,8 @@ window.__handleLogoError = function(img) {
   img.replaceWith(span);
 };
 
-const THEMES = [
+// Used only if schools.json can't load (first visit offline). The full list comes from schools.json.
+const FALLBACK_THEMES = [
   {
     id: 'san-augustine',
     name: 'San Augustine Wolves',
@@ -213,6 +215,11 @@ const THEMES = [
   },
 ];
 
+// Teams the UIL sheet doesn't cover (private schools); kept alongside the loaded list.
+const EXTRA_IDS = new Set(['brook-hill']);
+let THEMES = FALLBACK_THEMES;
+for (const t of FALLBACK_THEMES) { t._name = t.name.toLowerCase(); t._school = (t.city || '').toLowerCase(); t._town = t._school; t._mascot = ''; }
+
 const DEFAULT_THEME = {
   id: 'default',
   name: 'Home Team',
@@ -231,7 +238,7 @@ const DEFAULT_THEME = {
 
 const state = {
   screen: 'setup',
-  setup: { home: 'San Augustine Wolves', opponent: '' },
+  setup: { home: 'San Augustine Wolves', opponent: '', homeId: null, oppId: null },
   teamTheme: DEFAULT_THEME,
   opponentTheme: DEFAULT_THEME,
   themeMode: 'dark',
@@ -254,23 +261,19 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 
-function detectTheme(name) {
-  if (!name) return DEFAULT_THEME;
-  const norm = name.trim().toLowerCase().replace(/\s+/g, ' ');
-  for (const t of THEMES) {
-    if (t.matches.includes(norm)) return t;
+// A team picked from the dropdown is remembered by id, so names shared by two schools
+// ("Highland Park", "Robert E. Lee") stay on the one the user chose.
+function detectTheme(name, id) {
+  if (!name || !name.trim()) return DEFAULT_THEME;
+  if (id) {
+    const picked = THEMES.find(t => t.id === id);
+    if (picked && picked.name === name.trim()) return picked;
   }
-  return DEFAULT_THEME;
+  return findSchool(THEMES, name) || DEFAULT_THEME;
 }
 
 function filterThemes(query) {
-  const q = (query || '').trim().toLowerCase();
-  if (q.length === 0) return [];
-  return THEMES.filter(t => {
-    if (t.name.toLowerCase().includes(q)) return true;
-    if (t.city && t.city.toLowerCase().includes(q)) return true;
-    return t.matches.some(m => m.includes(q));
-  });
+  return searchSchools(THEMES, query);
 }
 
 function initialsFor(name) {
@@ -335,7 +338,7 @@ const SETUP_STEPS = [
 function renderHeader() {
   const theme = state.teamTheme;
   const logoHtml = theme.logo
-    ? `<img src="${theme.logo}" class="app-logo" alt="" onerror="this.remove()">`
+    ? `<img src="${esc(theme.logo)}" class="app-logo" alt="" onerror="this.remove()">`
     : '';
   const at = SETUP_STEPS.findIndex(([, screens]) => screens.includes(state.screen));
   const steps = SETUP_STEPS.map(([label], i) =>
@@ -415,8 +418,8 @@ function updateHeaderInPlace(newTheme) {
       logoEl.src = newTheme.logo;
       logoEl.style.display = '';
     } else {
-      const teamEl = app.querySelector('.app-team');
-      if (teamEl) teamEl.insertAdjacentHTML('beforebegin', `<img src="${newTheme.logo}" class="app-logo" alt="" onerror="this.remove()">`);
+      const txt = app.querySelector('.hdr-txt');
+      if (txt) txt.insertAdjacentHTML('beforebegin', `<img src="${esc(newTheme.logo)}" class="app-logo" alt="" onerror="this.remove()">`);
     }
   } else if (logoEl) {
     logoEl.remove();
@@ -440,10 +443,10 @@ function attachTeamPicker(inputId) {
     if (matches.length === 0) { closeDropdown(); return; }
     dropdown.innerHTML = matches.map(t => {
       const logoHtml = t.logo
-        ? `<img src="${t.logo}" class="team-item-logo" alt="" onerror="this.style.display='none'">`
-        : `<span class="team-item-logo-fallback" style="background:${t.primary};color:${t.primaryFg}">${esc(t.shortName.slice(0,3))}</span>`;
-      const secondary = [t.city ? `${t.city}, TX` : null, t.stadium].filter(Boolean).join(' · ');
-      return `<div class="team-item" data-theme-id="${t.id}">
+        ? `<img src="${esc(t.logo)}" class="team-item-logo" alt="" loading="lazy" onerror="this.style.display='none'">`
+        : `<span class="team-item-logo-fallback" style="background:${t.primary};color:${t.primaryFg}">${esc(t.shortName.slice(0,4))}</span>`;
+      const secondary = [t.town ? `${t.town}, TX` : null, t.classification, t.stadium].filter(Boolean).join(' · ');
+      return `<div class="team-item" data-theme-id="${esc(t.id)}">
         ${logoHtml}
         <div class="team-item-info">
           <div class="team-item-name">${esc(t.name)}</div>
@@ -459,6 +462,7 @@ function attachTeamPicker(inputId) {
         const theme = THEMES.find(t => t.id === item.dataset.themeId);
         if (!theme) return;
         input.value = theme.name;
+        state.setup[inputId === 'opponent' ? 'oppId' : 'homeId'] = theme.id;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         closeDropdown();
         input.blur();
@@ -473,8 +477,9 @@ function attachTeamPicker(inputId) {
 
 function handleHomeInput(e) {
   state.setup.home = e.target.value;
+  const newTheme = detectTheme(e.target.value, state.setup.homeId);
+  state.setup.homeId = newTheme.id === 'default' ? null : newTheme.id;
   saveSetup();
-  const newTheme = detectTheme(e.target.value);
   if (newTheme.id !== state.teamTheme.id) {
     state.teamTheme = newTheme;
     applyThemeVars(newTheme, state.themeMode);
@@ -486,8 +491,9 @@ function handleHomeInput(e) {
 
 function handleOpponentInput(e) {
   state.setup.opponent = e.target.value;
+  const newOpp = detectTheme(e.target.value, state.setup.oppId);
+  state.setup.oppId = newOpp.id === 'default' ? null : newOpp.id;
   saveSetup();
-  const newOpp = detectTheme(e.target.value);
   if (newOpp.id !== state.opponentTheme.id) {
     state.opponentTheme = newOpp;
   }
@@ -514,8 +520,8 @@ async function refreshRoster() {
 async function loadSetup() {
   const saved = await store.meta('setup');
   if (saved) state.setup = { ...state.setup, ...saved };
-  state.teamTheme = detectTheme(state.setup.home);
-  state.opponentTheme = detectTheme(state.setup.opponent);
+  state.teamTheme = detectTheme(state.setup.home, state.setup.homeId);
+  state.opponentTheme = detectTheme(state.setup.opponent, state.setup.oppId);
   const savedTheme = await store.meta('themeMode');
   state.themeMode = savedTheme === 'light' ? 'light' : 'dark';
   document.documentElement.dataset.theme = state.themeMode;
@@ -1369,6 +1375,10 @@ async function boot() {
     await selfTest();
     await requestPersistence();
     await store.init();
+    try {
+      const loaded = await loadSchools();
+      THEMES = [...loaded, ...FALLBACK_THEMES.filter(t => EXTRA_IDS.has(t.id))];
+    } catch (e) { console.warn('school list unavailable, using built-in teams', e); }
     await loadSetup();
     await setThemeMode('dark');          // the game screen is dark-only; setup matches it
     render();
