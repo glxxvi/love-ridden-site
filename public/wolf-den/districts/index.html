@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>District Lookup · The Wolf Den</title>
+<meta name="description" content="Every UIL football district in Texas: who is in it, where they play, and which region it sits in.">
+<link rel="icon" href="/tools/football/logos/san-augustine-wolves.png" type="image/png">
+<link rel="stylesheet" href="/wolf-den/wolfden.css">
+<style>
+  .page { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  .crumbs { font-size: .85rem; color: var(--muted); margin-bottom: 1rem; }
+  .crumbs a { text-decoration: none; font-weight: 600; color: var(--text); }
+  .crumbs a:hover { text-decoration: underline; }
+  h1.title { font-size: 1.6rem; letter-spacing: -.01em; margin-bottom: .25rem; }
+  .lede { color: var(--muted); margin-bottom: 1.25rem; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.75rem; }
+  .chips a {
+    padding: .4rem .85rem; border-radius: 999px; background: var(--pill); color: var(--text);
+    text-decoration: none; font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .chips a:hover { background: var(--pill-hover); }
+  .chips a[aria-current="page"] { background: var(--accent); color: var(--accent-text); }
+
+  .region + .region { margin-top: 2rem; }
+  .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .9rem; }
+  .dcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: .9rem 1rem; }
+  .dcard h3 { font-size: 1rem; display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .4rem; }
+  .dcard h3 a { text-decoration: none; }
+  .dcard h3 a:hover { text-decoration: underline; }
+  .dcard h3 small { font-weight: 400; font-size: .78rem; color: var(--muted); }
+  .dcard ul { list-style: none; }
+  .dcard li a { display: flex; align-items: center; gap: .5rem; padding: .2rem 0; text-decoration: none; font-size: .88rem; }
+  .dcard li a:hover span { text-decoration: underline; }
+  .dcard .sr-logo, .roster .sr-logo { width: 22px; height: 22px; }
+  .dcard .ini, .roster .ini { font-size: .5rem; border-radius: 5px; }
+  .hl { background: color-mix(in srgb, var(--wolf) 14%, transparent); border-radius: 6px; margin: 0 -.35rem; padding: 0 .35rem; }
+
+  /* One district */
+  .dhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; margin-bottom: 1rem; }
+  .dhead .pager { margin-left: auto; display: flex; gap: .4rem; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+  table.roster { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .roster th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: .7rem 1rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .roster td { padding: .65rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .roster tr:last-child td { border-bottom: 0; }
+  .roster td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .roster th.num { text-align: right; }
+  .roster .school { display: flex; align-items: center; gap: .6rem; text-decoration: none; font-weight: 600; white-space: nowrap; }
+  .roster .school:hover span { text-decoration: underline; }
+  .roster small { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; }
+  .roster tr.hl td { background: color-mix(in srgb, var(--wolf) 10%, transparent); }
+  @media (max-width: 640px) { .roster .opt { display: none; } }
+  .others { margin-top: 2rem; }
+  .missing { padding: 1.25rem; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); margin-bottom: 1.5rem; }
+</style>
+<script>
+  (function () {
+    var s = null; try { s = localStorage.getItem('theme'); } catch (e) {}
+    if (!s) s = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = s;
+  })();
+</script>
+</head>
+<body>
+<script>var t=document.documentElement.dataset.theme; if (t==='dark'||t==='amoled') document.body.classList.add(t);</script>
+  <header class="top">
+    <a class="pill home" href="/wolf-den/" aria-label="Back to The Wolf Den"><span aria-hidden="true">←</span><span class="txt">Wolf Den</span></a>
+    <a href="/" aria-label="Love Ridden home">
+      <img class="mark light-only" src="/wordmark-black.PNG" alt="Love Ridden">
+      <img class="mark dark-only" src="/wordmark-white.PNG" alt="Love Ridden">
+    </a>
+    <button class="pill theme" id="theme" type="button" title="Switch theme"><span id="themeIcon">🌙</span></button>
+  </header>
+
+  <div class="page">
+    <nav class="crumbs" id="crumbs"><a href="/wolf-den/">The Wolf Den</a> / <a href="/wolf-den/districts/">Districts</a></nav>
+    <div id="view" aria-live="polite"></div>
+  </div>
+
+  <footer>The Wolf Den is part of <a href="/">Love Ridden</a>.</footer>
+
+<script>
+  (function () {
+    var cycle = ['light', 'dark', 'amoled'], icons = { light: '☀️', dark: '🌙', amoled: '⬛' };
+    var icon = document.getElementById('themeIcon');
+    function apply(t) {
+      document.body.classList.remove('dark', 'amoled');
+      if (t !== 'light') document.body.classList.add(t);
+      icon.textContent = icons[t] || '🌙';
+      try { localStorage.setItem('theme', t); } catch (e) {}
+    }
+    apply(cycle.indexOf(document.documentElement.dataset.theme) >= 0 ? document.documentElement.dataset.theme : 'light');
+    document.getElementById('theme').addEventListener('click', function () {
+      var cur = cycle.find(function (c) { return document.body.classList.contains(c); }) || 'light';
+      apply(cycle[(cycle.indexOf(cur) + 1) % 3]);
+    });
+  })();
+</script>
+<script type="module">
+  import { schoolsReady, schoolUrl, logoHtml } from '/wolf-den/search.js';
+  import { districtUrl, classOrder, groupDistricts } from '/wolf-den/districts.js';
+
+  const view = document.getElementById('view');
+  const crumbs = document.getElementById('crumbs');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const params = new URLSearchParams(location.search);
+
+  const chips = (classes, cur) => `<nav class="chips" aria-label="Classification">${classes.map((c) =>
+    `<a href="${districtUrl(c)}"${c === cur ? ' aria-current="page"' : ''}>${esc(c)}</a>`).join('')}</nav>`;
+
+  function classView(g, cl, hlTeam) {
+    const regions = new Map();
+    for (const [d, list] of g.get(cl)) {
+      const r = list[0].region || '—';
+      (regions.get(r) || regions.set(r, []).get(r)).push([d, list]);
+    }
+    const total = [...g.get(cl).values()].reduce((s, l) => s + l.length, 0);
+    document.title = `${cl} Districts · The Wolf Den`;
+    crumbs.insertAdjacentHTML('beforeend', ` / <span>${esc(cl)}</span>`);
+    view.innerHTML = `
+      <h1 class="title">District Lookup</h1>
+      <p class="lede">${esc(cl)}: ${total} schools in ${g.get(cl).size} districts. Tap a district for stadiums and details.</p>
+      ${chips([...g.keys()], cl)}
+      ${[...regions.entries()].sort((a, b) => (+a[0] || 99) - (+b[0] || 99)).map(([r, ds]) => `
+        <section class="region"><h2>Region ${esc(r)}</h2><div class="dgrid">
+          ${ds.map(([d, list]) => `<div class="dcard">
+            <h3><a href="${districtUrl(cl, d)}">District ${esc(d)}</a><small>${list.length} teams</small></h3>
+            <ul>${list.map((t) => `<li><a href="${schoolUrl(t.id)}"${t.id === hlTeam ? ' class="hl"' : ''}>${logoHtml(t, 'sr-logo')}<span>${esc(t.name)}</span></a></li>`).join('')}</ul>
+          </div>`).join('')}
+        </div></section>`).join('')}`;
+  }
+
+  function districtView(g, cl, d, hlTeam) {
+    const list = g.get(cl).get(d);
+    const keys = [...g.get(cl).keys()];
+    const i = keys.indexOf(d), prev = keys[i - 1], next = keys[i + 1];
+    const region = list[0].region;
+    document.title = `${cl} District ${d} · The Wolf Den`;
+    crumbs.insertAdjacentHTML('beforeend', ` / <a href="${districtUrl(cl)}">${esc(cl)}</a> / <span>District ${esc(d)}</span>`);
+    const seats = list.reduce((s, t) => s + (t.capacity || 0), 0);
+    const turf = list.filter((t) => /turf/i.test(t.surface || '')).length;
+    const sameRegion = keys.filter((k) => k !== d && g.get(cl).get(k)[0].region === region);
+    view.innerHTML = `
+      <div class="dhead">
+        <div><h1 class="title">${esc(cl)} · District ${esc(d)}</h1>
+        <p class="lede" style="margin:0">${region ? `Region ${esc(region)} · ` : ''}${list.length} teams${seats ? ` · ${seats.toLocaleString()} seats` : ''}${list.some((t) => t.surface) ? ` · ${turf} on turf` : ''}</p></div>
+        <div class="pager">
+          ${prev ? `<a class="pill" href="${districtUrl(cl, prev)}">← ${esc(prev)}</a>` : ''}
+          ${next ? `<a class="pill" href="${districtUrl(cl, next)}">${esc(next)} →</a>` : ''}
+        </div>
+      </div>
+      <div class="table-wrap"><table class="roster">
+        <thead><tr><th>School</th><th class="opt">Town</th><th>Stadium</th><th class="num">Capacity</th><th class="opt">Surface</th></tr></thead>
+        <tbody>${list.map((t) => `<tr${t.id === hlTeam ? ' class="hl"' : ''}>
+          <td><a class="school" href="${schoolUrl(t.id)}">${logoHtml(t, 'sr-logo')}<span>${esc(t.city)}<small>${esc(t.mascot)}</small></span></a></td>
+          <td class="opt">${esc(t.town || '')}</td>
+          <td>${esc(t.stadium || '—')}</td>
+          <td class="num">${t.capacity ? t.capacity.toLocaleString() : '—'}</td>
+          <td class="opt">${esc(t.surface || '—')}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${sameRegion.length ? `<section class="others"><h2>Also in ${esc(cl)} Region ${esc(region)}</h2>
+        <nav class="chips">${sameRegion.map((k) => `<a href="${districtUrl(cl, k)}">District ${esc(k)}</a>`).join('')}</nav></section>` : ''}`;
+  }
+
+  schoolsReady.then((themes) => {
+    const g = groupDistricts(themes);
+    const classes = [...g.keys()];
+    let cl = params.get('cl'), d = params.get('d');
+    const team = params.get('team') && themes.find((t) => t.id === params.get('team'));
+    if (team) { cl = team.classification; d = team.district; }
+    if (cl && g.has(cl) && d && g.get(cl).has(d)) return districtView(g, cl, d, team && team.id);
+    if (cl && g.has(cl)) return classView(g, cl);
+    classView(g, classes.includes('2A-1') ? '2A-1' : classes[0]);
+  }).catch(() => { view.innerHTML = '<p class="missing">The school list couldn’t load. Check your connection and refresh.</p>'; });
+</script>
+</body>
+</html>

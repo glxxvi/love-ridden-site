@@ -33,6 +33,14 @@
   .fact b { font-weight: 600; }
   .swatches { display: flex; gap: .4rem; margin-top: .2rem; }
   .swatches i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border); display: inline-block; }
+  .fact a { color: inherit; }
+  .mates { padding: 1rem 1.25rem; border-top: 1px solid var(--border); }
+  .mates ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .1rem 1rem; margin-bottom: .75rem; }
+  .mates li a { display: flex; align-items: center; gap: .5rem; padding: .25rem 0; text-decoration: none; font-size: .9rem; }
+  .mates li a:hover span { text-decoration: underline; }
+  .mates .sr-logo { width: 24px; height: 24px; }
+  .mates .ini { font-size: .5rem; border-radius: 5px; }
+  .mates .go { text-decoration: none; }
   .soon-note { padding: 1rem 1.25rem; font-size: .9rem; color: var(--muted); border-top: 1px solid var(--border); }
   .soon-note a { font-weight: 600; color: var(--text); }
 
@@ -102,6 +110,7 @@
 </script>
 <script type="module">
   import { attachSearch, schoolsReady, schoolUrl, logoHtml } from '/wolf-den/search.js';
+  import { districtUrl, groupDistricts } from '/wolf-den/districts.js';
   attachSearch(document.getElementById('search'));
 
   const view = document.getElementById('view');
@@ -109,7 +118,7 @@
   const CLASS_ORDER = ['6A', '5A-1', '5A-2', '4A-1', '4A-2', '3A-1', '3A-2', '2A-1', '2A-2', '1A-1', '1A-2'];
   const rank = (c) => { const i = CLASS_ORDER.indexOf(c); return i < 0 ? 99 : i; };
 
-  function teamView(t) {
+  function teamView(t, mates) {
     document.title = `${t.name} · The Wolf Den`;
     const fact = (label, val) => val ? `<div class="fact"><span>${label}</span><b>${val}</b></div>` : '';
     const sw = [t.brand.primary, t.brand.secondary, t.brand.tertiary].filter(Boolean).map((c) => `<i style="background:${c}" title="${c}"></i>`).join('');
@@ -121,7 +130,7 @@
         </div>
         <div class="facts">
           ${fact('Classification', esc(t.classification))}
-          ${fact('District', t.district && esc(t.district))}
+          ${fact('District', t.district && `<a href="${districtUrl(t.classification, t.district)}">${esc(t.district)}</a>`)}
           ${fact('Region', t.region && esc(t.region))}
           ${fact('County', t.county && esc(t.county) + ' County')}
           ${fact('Stadium', esc(t.stadium))}
@@ -129,6 +138,9 @@
           ${fact('Surface', esc(t.surface))}
           ${sw ? `<div class="fact"><span>Colors</span><div class="swatches">${sw}</div></div>` : ''}
         </div>
+        ${mates.length ? `<div class="mates"><h2>District ${esc(t.district)} opponents</h2><ul>${mates.map((m) =>
+          `<li><a href="${schoolUrl(m.id)}">${logoHtml(m, 'sr-logo')}<span>${esc(m.name)}</span></a></li>`).join('')}</ul>
+          <a class="go" href="${districtUrl(t.classification, t.district)}">Stadiums and details for this district →</a></div>` : ''}
         <p class="soon-note">A full team page with schedules, results and history is coming. For now you can <a href="/tools/football/">score a game</a> with this team.</p>
       </article>`;
   }
@@ -161,7 +173,8 @@
     const id = new URLSearchParams(location.search).get('team');
     const t = id && themes.find((x) => x.id === id);
     if (t) {
-      teamView(t);
+      const mates = t.district ? (groupDistricts(themes).get(t.classification)?.get(t.district) || []).filter((m) => m.id !== t.id) : [];
+      teamView(t, mates);
       document.getElementById('crumbs').insertAdjacentHTML('beforeend', ` / <span>${esc(t.city)}</span>`);
     } else directoryView(themes, id);
   }).catch(() => { view.innerHTML = '<p class="missing">The school list couldn’t load. Check your connection and refresh.</p>'; });
