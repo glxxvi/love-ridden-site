@@ -57,7 +57,7 @@ def main():
             extra.setdefault(r['SCHOOL ID'].strip(), []).extend(t for t in r['EXTRA TERMS'].split(','))
     logos = set(os.listdir(LOGOS)) if os.path.isdir(LOGOS) else set()
 
-    out, seen, report = [], set(), {'junk': [], 'no_logo': [], 'no_color': [], 'dupe': [], 'unused_logo': []}
+    out, seen, report = [], set(), {'logo_name_fixed': [], 'junk': [], 'no_logo': [], 'no_color': [], 'dupe': [], 'unused_logo': []}
     for r in rows:
         g = lambda k: (r.get(k) or '').strip()
         sid = g('SCHOOL ID')
@@ -78,7 +78,10 @@ def main():
             n = norm(t)
             if n and n not in keys:
                 keys.append(n)
-        logo = (g('LOGO NAME') or sid + '.png')
+        logo = g('LOGO NAME') or sid + '.png'
+        if logo not in logos and sid + '.png' in logos:
+            report['logo_name_fixed'].append(f'{sid} (sheet says {logo})')
+            logo = sid + '.png'
         has_logo = logo in logos
         if not has_logo:
             report['no_logo'].append(sid)

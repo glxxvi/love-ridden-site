@@ -7,7 +7,9 @@ const LOCAL_LOGOS = new Set([
   'san-augustine-wolves', 'joaquin-rams', 'garrison-bulldogs',
   'hemphill-hornets', 'shelbyville-dragons', 'timpson-bears',
 ]);
-const LIBRARY = '../../logos/schools/';
+// Paths are worked out from this file, so other pages (like the Wolf Den hub) can import it.
+const here = (rel) => new URL(rel, import.meta.url).pathname;
+const LIBRARY = here('../../logos/schools/');
 const NEUTRAL = [92, 98, 112];
 const DARK = { bg: '#0a0a0b', bg2: '#141416', bg3: '#1c1c1f', border: '#2a2a2d' };
 const LIGHT = { bg: '#f5f6f8', bg2: '#ffffff', bg3: '#eef0f4', border: '#d8dce4' };
@@ -38,7 +40,7 @@ function toTheme(r) {
   const raw = r.p || NEUTRAL;
   const primary = r.p ? uiColor(raw, r.s) : NEUTRAL;
   const fg = lum(primary) > 0.32 ? '#111111' : '#ffffff';
-  const logo = LOCAL_LOGOS.has(r.id) ? `./logos/${r.id}.png` : r.logo ? LIBRARY + r.logo : null;
+  const logo = LOCAL_LOGOS.has(r.id) ? here(`./logos/${r.id}.png`) : r.logo ? LIBRARY + r.logo : null;
   const keys = [norm(name), norm(school), ...(r.k || [])];
   return {
     id: r.id,
@@ -68,7 +70,7 @@ function toTheme(r) {
 }
 
 export async function loadSchools() {
-  const res = await fetch('./schools.json');
+  const res = await fetch(here('./schools.json'));
   if (!res.ok) throw new Error(`schools.json ${res.status}`);
   return (await res.json()).map(toTheme);
 }

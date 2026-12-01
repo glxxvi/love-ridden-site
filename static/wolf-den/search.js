@@ -1,0 +1,61 @@
+// search.js — school search box for Wolf Den pages. Uses the same school list and
+// matching as the scorer's team picker. Each result links to that school's page.
+import { loadSchools, searchSchools } from '/tools/football/schools.js';
+
+export const schoolsReady = loadSchools();
+
+export const schoolUrl = (id) => `/wolf-den/schools/?team=${encodeURIComponent(id)}`;
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+export function logoHtml(t, cls) {
+  return t.logo
+    ? `<img class="${cls}" src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${cls} ini',textContent:${JSON.stringify(t.shortName)}}))">`
+    : `<span class="${cls} ini" style="background:${t.primary};color:${t.primaryFg}">${esc(t.shortName)}</span>`;
+}
+
+export function attachSearch(form) {
+  const input = form.querySelector('input');
+  const list = form.querySelector('[role="listbox"]');
+  let themes = [], results = [], active = -1;
+
+  schoolsReady.then((t) => { themes = t; if (input.value) update(); })
+    .catch(() => { input.placeholder = 'School search is unavailable right now'; input.disabled = true; });
+
+  const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
+  const highlight = (i) => {
+    active = i;
+    list.querySelectorAll('[role="option"]').forEach((el, n) => el.setAttribute('aria-selected', n === i ? 'true' : 'false'));
+    const el = list.children[i];
+    if (el) { el.scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', el.id); }
+  };
+
+  function update() {
+    results = searchSchools(themes, input.value, 12);
+    if (!input.value.trim()) { close(); return; }
+    list.innerHTML = results.length
+      ? results.map((t, i) => `<a role="option" id="sr-${i}" aria-selected="false" href="${schoolUrl(t.id)}">
+          ${logoHtml(t, 'sr-logo')}
+          <span class="sr-txt"><b>${esc(t.name)}</b><small>${esc([t.town && `${t.town}, TX`, t.classification, t.district && `District ${t.district}`].filter(Boolean).join(' · '))}</small></span>
+        </a>`).join('')
+      : `<p class="sr-none">No schools match “${esc(input.value.trim())}”.</p>`;
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    active = -1;
+  }
+
+  input.addEventListener('input', update);
+  input.addEventListener('focus', () => { if (input.value.trim()) update(); });
+  input.addEventListener('keydown', (e) => {
+    if (list.hidden || !results.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); highlight((active + 1) % results.length); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); highlight((active - 1 + results.length) % results.length); }
+    else if (e.key === 'Escape') { close(); }
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const pick = results[active >= 0 ? active : 0];
+    if (pick) location.href = schoolUrl(pick.id);
+  });
+  document.addEventListener('pointerdown', (e) => { if (!form.contains(e.target)) close(); });
+}
