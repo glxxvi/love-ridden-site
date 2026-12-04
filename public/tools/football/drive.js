@@ -2424,6 +2424,14 @@ $('gm-opp-import').addEventListener('change', async e => {
   showToast(`${list.length} ${game.teams.OPP.short || 'opponent'} players loaded`);
 });
 
+// ---------- Save both team logos for offline ----------
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.ready.then(reg => {
+    const urls = [game.teams.US.logo, game.teams.OPP.logo].filter(Boolean).map(u => new URL(u, location.href).href);
+    if (urls.length && reg.active) reg.active.postMessage({ type: 'cache-logos', urls });
+  }).catch(() => {});
+}
+
 // ---------- Keep the screen awake while scoring ----------
 // Screen Wake Lock (Safari 16.4+, and in Home Screen apps since iOS 18.4). iOS drops the lock whenever the app
 // leaves the screen, so it is asked for again on return and on the next tap. Older iOS: nothing happens.

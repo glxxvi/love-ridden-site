@@ -1,6 +1,15 @@
 // sw.js — stale-while-revalidate, HTTP-cache-safe.
-const VERSION = 'v39';
+const VERSION = 'v40';
 const CACHE = `safb-${VERSION}`;
+// School logos never change, so they live in their own cache that app updates don't wipe.
+// (They used to be cleared with every update, which is how an opponent's logo went blank offline.)
+const LOGOS = 'safb-logos';
+const isLogo = url => /\/logos\//.test(url.pathname) && /\.(png|svg|webp|jpe?g)$/i.test(url.pathname);
+async function cacheLogo(href) {
+  const cache = await caches.open(LOGOS);
+  if (await cache.match(href)) return;
+  try { const res = await fetch(href, { cache: 'no-store' }); if (res.ok) await cache.put(href, await cleanResponse(res)); } catch {}
+}
 const SHELL = [
   './', './index.html', './app.js', './storage.js', './roster.js',
   './game-state.js', './schools.js', './schools.json', './drive.html', './drive.js',
@@ -66,15 +75,37 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== LOGOS).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
+});
+
+// The game screen sends its two team logos so they are saved before the phone goes offline.
+self.addEventListener('message', e => {
+  const d = e.data || {};
+  if (d.type === 'cache-logos' && Array.isArray(d.urls)) {
+    e.waitUntil(Promise.all(d.urls.filter(Boolean).map(u => cacheLogo(new URL(u, self.location.href).href))));
+  }
 });
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
+  if (isLogo(url)) {
+    // cache-first from the permanent logo cache
+    e.respondWith((async () => {
+      const cache = await caches.open(LOGOS);
+      const hit = await cache.match(url.href, { ignoreSearch: true });
+      if (hit) return hit;
+      try {
+        const res = await fetch(url.href, { cache: 'no-store' });
+        if (res.ok) { const clean = await cleanResponse(res); await cache.put(url.href, clean.clone()); return clean; }
+        return res;
+      } catch { return new Response('', { status: 504 }); }
+    })());
+    return;
+  }
   const isPage = e.request.mode === 'navigate';
 
   // A navigation Request can't be re-fetched with options, so pages are fetched by URL (following redirects).
