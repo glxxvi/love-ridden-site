@@ -1,6 +1,6 @@
 import { store, selfTest, requestPersistence } from './storage.js';
 import { parseRoster, previewLines } from './roster.js';
-import { saveGame, newGameId, loadSnapshot, loadGame } from './game-state.js';
+import { saveGame, newGameId, loadSnapshot, loadGame, clearGame } from './game-state.js';
 import { loadSchools, searchSchools, findSchool } from './schools.js';
 import { replay } from './engine/engine.js';
 
@@ -647,7 +647,29 @@ function resumeCardHtml() {
   return `<div class="resume-card">
     <div><strong>Game in progress</strong><div class="muted small">${line}</div></div>
     <a class="btn-primary resume-btn" href="./drive.html">Resume</a>
+    <button type="button" class="resume-del" id="resumeDelBtn" aria-label="Delete this game" title="Delete this game">×</button>
   </div>`;
+}
+// Delete the game in progress for good: the game, its plays and its clock. Saved copies under
+// Options → Saved games and exported files are not touched.
+function bindResumeCard() {
+  const btn = document.getElementById('resumeDelBtn');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const info = currentGameInfo();
+    if (!info) return;
+    const { cur, g } = info;
+    const us = cur.teams.US.short || cur.teams.US.name, opp = cur.teams.OPP.short || cur.teams.OPP.name;
+    const score = g ? ` (${g.st.score.US}–${g.st.score.OPP}, ${g.entries.length} play${g.entries.length === 1 ? '' : 's'})` : '';
+    if (!confirm(`Delete ${us} vs ${opp}${score} for good? This can't be undone.`)) return;
+    try {
+      localStorage.removeItem('safb:events:' + cur.gameId);
+      localStorage.removeItem('safb:clock:' + cur.gameId);
+    } catch {}
+    clearGame();
+    const card = document.querySelector('.resume-card');
+    if (card) card.remove();
+  });
 }
 
 function renderSetup() {
@@ -716,6 +738,7 @@ function renderSetup() {
   attachTeamPicker('opponent');
 
   bindOppRosterRow();
+  bindResumeCard();
   document.getElementById('importBtn').addEventListener('click', () => {
     state.importTarget = 'us';
     state.screen = 'roster';
