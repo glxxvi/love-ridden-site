@@ -48,9 +48,11 @@ export const distance = (team, p, ltg) =>
 export const ordinal = n => ['', '1st', '2nd', '3rd', '4th'][n] ?? `${n}th`;
 
 /** "2nd & 7", "1st & Goal", or "Turnover on downs" once a 4th down has failed. */
-export function downAndDistance(team, down, p, ltg) {
+export function downAndDistance(team, down, p, ltg, inches = false) {
   if (down > 4) return 'Turnover on downs';
-  return `${ordinal(down)} & ${isGoalToGo(team, ltg) ? 'Goal' : distance(team, p, ltg)}`;
+  if (isGoalToGo(team, ltg)) return `${ordinal(down)} & Goal`;
+  const d = distance(team, p, ltg);
+  return `${ordinal(down)} & ${inches && d <= 1 ? 'inches' : d}`;
 }
 
 /**

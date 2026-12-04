@@ -479,13 +479,15 @@ test('AUDIT: a sack is not a pass attempt and not passing yardage, but is a play
   assert.equal(T(g, 'OPP')['def.sacks'], 1);
 });
 
-test('AUDIT: kneel is credited to the kneeling QB; defense-only tackle credits the OFFENSE a play and the yards', () => {
+test('NCAA: a kneel is a TEAM rush (the QB is not charged); defense-only tackle credits the OFFENSE a play and the yards', () => {
   const g = replay(setup, [
     poss('US', F.pos('US', 30)),
     play('kneel', { passer: us(7), spot: F.pos('US', 29) }),
   ]);
-  assert.equal(P(g, 'US:jake-miller').s['rush.att'], 1);
-  assert.equal(P(g, 'US:jake-miller').s['rush.yds'], -1);
+  assert.equal(T(g, 'US')['rush.att'], 1);
+  assert.equal(T(g, 'US')['rush.yds'], -1);
+  assert.equal(P(g, 'US:jake-miller').s['rush.att'], undefined);
+  assert.equal(P(g, 'US:jake-miller').s['rush.yds'], undefined);
   const g2 = replay(setup, [
     poss('OPP', F.pos('OPP', 40)),
     play('tackle', { tackles: [us(13)], spot: F.pos('OPP', 34) }),   // OPP own 40 → own 34: a 6-yard loss
@@ -662,8 +664,8 @@ test('AUDIT: the same logic works for the OPPONENT on offense (no US-only assump
   assert.deepEqual(g.entries[2].big, ['20-Yard Pass']);
   assert.equal(T(g, 'OPP')['fd.pass'], 1);
   assert.equal(P(g, 'OPP:#71').s['pen.yds'], 10);          // pos 40 → 50
-  assert.equal(P(g, 'US:jadavian-garner').s['pen.yds'], 5); // pos 50 → 45, and it is OPP's ball
-  assert.equal(g.st.pos, 45);
+  assert.equal(P(g, 'US:jadavian-garner').s['pen.yds'], 10); // NCAA defensive holding: pos 50 → 40, OPP's ball
+  assert.equal(g.st.pos, 40);
   assert.equal(g.st.down, 1);
   assert.equal(T(g, 'OPP')['pen.n'], 1);
   assert.equal(T(g, 'US')['pen.n'], 1);
@@ -704,7 +706,7 @@ test('AUDIT: suggestPenalty moves the ball the right way for defensive fouls, wi
   assert.equal(o.newSpot, 80);
   // OPP offense, DEFENSIVE (US) foul: moves toward OPP's goal target (pos down)
   const dd = suggestPenalty('defensive_holding', 70, 'OPP', 'US');
-  assert.equal(dd.newSpot, 65);
+  assert.equal(dd.newSpot, 60);   // NCAA 9-3-4: 10 yards
 });
 
 test('AUDIT: a penalty with negatesPrev wipes the previous play and its stats', () => {
@@ -872,4 +874,101 @@ test('A game started from kickoff waits for the opening kickoff (receiving team 
   const g = replay({ ...testSetup(), openingKick: 'US' }, []);
   assert.deepEqual(g.st.awaitingPossession, { reason: 'kickoff', suggestedOffense: 'OPP' });
   assert.equal(g.st.offense, null);
+});
+
+// ---------- UIL / NCAA stat-manual rules (Dec 2026) ----------
+test('NCAA 1-1: a touchdown from scrimmage is a first down, except when the series started goal-to-go', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 40)),
+    { type: 'score', team: 'US', scoreType: 'td_rush', carrier: us(22), yards: 60 },
+  ]);
+  assert.equal(T(g, 'US')['fd.rush'], 1);
+  assert.equal(T(g, 'US')['fd.total'], 1);
+  const g2 = replay(setup, [
+    poss('US', F.pos('OPP', 5)),        // 1st & Goal at the 5
+    { type: 'score', team: 'US', scoreType: 'td_pass', passer: us(7), receiver: us(80), yards: 5 },
+  ]);
+  assert.equal(T(g2, 'US')['fd.pass'], undefined);
+  assert.equal(T(g2, 'US')['fd.total'], 0);
+});
+
+test('NCAA 1-4: no first down or 3rd-down conversion when the ball is fumbled away on the play', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 30)),
+    play('run', { id: 'a', carrier: us(22), spot: F.pos('US', 32) }),
+    play('run', { id: 'b', carrier: us(22), spot: F.pos('US', 33) }),
+    play('run', { id: 'c', carrier: us(22), spot: F.pos('US', 45) }),     // 3rd & 7: gets there, then fumbles
+    { type: 'possession', reason: 'fumble', offense: 'OPP', spot: F.pos('US', 45), linked: 'c', fumbledBy: us(22) },
+  ]);
+  assert.equal(T(g, 'US')['fd.rush'] ?? 0, 0);
+  assert.equal(T(g, 'US')['fd.total'], 0);
+  assert.equal(T(g, 'US')['third.att'], 1);
+  assert.equal(T(g, 'US')['third.conv'] ?? 0, 0);
+  assert.equal(T(g, 'US')['to.fum'], 1);
+  assert.equal(g.stats.players.find(p => p.team === 'US' && p.num === 22).s['rush.yds'], 15);   // the rushing yards still count
+  // recovered by the offense: the first down stands
+  const g2 = replay(setup, [
+    poss('US', F.pos('US', 30)),
+    play('run', { id: 'a', carrier: us(22), spot: F.pos('US', 45) }),
+    { type: 'possession', reason: 'fumble', offense: 'US', spot: F.pos('US', 45), linked: 'a', fumbledBy: us(22) },
+  ]);
+  assert.equal(T(g2, 'US')['fd.rush'], 1);
+});
+
+test('NCAA sec. 12: a spike is a team pass attempt only', () => {
+  const g = replay(setup, [poss('US', F.pos('US', 30)), play('spike', { passer: us(7) })]);
+  assert.equal(T(g, 'US')['pass.att'], 1);
+  assert.equal(P(g, 'US:jake-miller').s['pass.att'], undefined);
+});
+
+test('Turnovers are interceptions + fumbles lost, not turnovers on downs', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('OPP', 40)),
+    play('run', { spot: F.pos('OPP', 40) }), play('run', { spot: F.pos('OPP', 40) }),
+    play('run', { spot: F.pos('OPP', 40) }), play('run', { spot: F.pos('OPP', 40) }),
+    { type: 'possession', reason: 'downs', offense: 'OPP', spot: F.pos('OPP', 40) },
+  ]);
+  assert.equal(T(g, 'US')['to.downs'], 1);
+  assert.equal(T(g, 'US')['to.total'], 0);
+});
+
+test('Short by inches: spotted a yard back (one-yard rule), next down reads "& inches"', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 25)),                                  // 1st & 10, line to gain = own 35
+    play('run', { carrier: us(22), spot: F.pos('US', 34), inches: true }),
+  ]);
+  assert.equal(g.st.down, 2);
+  assert.equal(F.downAndDistance('US', g.st.down, g.st.pos, g.st.ltg, g.st.inches), '2nd & inches');
+  assert.equal(g.stats.players.find(p => p.team === 'US' && p.num === 22).s['rush.yds'], 9);
+  assert.match(g.entries[1].text, /2nd & inches/);
+  // the next snap clears it
+  const g2 = replay(setup, [
+    poss('US', F.pos('US', 25)),
+    play('run', { spot: F.pos('US', 34), inches: true }),
+    play('run', { spot: F.pos('US', 34) }),
+  ]);
+  assert.equal(F.downAndDistance('US', g2.st.down, g2.st.pos, g2.st.ltg, g2.st.inches), '3rd & 1');
+});
+
+test('NCAA penalties: defensive personal fouls give a first down; offensive ones do not', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 25)),
+    play('run', { spot: F.pos('US', 27) }),                                  // 2nd & 8
+    { type: 'penalty', team: 'OPP', foul: 'face_mask', accepted: true },     // 15 yards + first down
+  ]);
+  assert.equal(g.st.down, 1);
+  assert.equal(T(g, 'US')['fd.pen'], 1);
+  const g2 = replay(setup, [
+    poss('US', F.pos('US', 25)),
+    play('run', { spot: F.pos('US', 27) }),
+    { type: 'penalty', team: 'US', foul: 'personal_foul', accepted: true },  // offense: 15 back, replay 2nd down
+  ]);
+  assert.equal(g2.st.down, 2);
+  assert.equal(T(g2, 'US')['fd.pen'], undefined);
+  const g3 = replay(setup, [
+    poss('US', F.pos('US', 25)),
+    { type: 'penalty', team: 'US', foul: 'pass_interference_off', accepted: true },   // 10 yards, no loss of down
+  ]);
+  assert.equal(g3.st.down, 1);
+  assert.equal(g3.st.pos, F.pos('US', 15));
 });

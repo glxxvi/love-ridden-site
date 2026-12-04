@@ -350,6 +350,24 @@
   .pad-header { font-size: 11px; color: var(--text-dim); letter-spacing: 1.2px; text-transform: uppercase; }
   .pad-display { font-size: 32px; font-weight: 800; min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
   .pad-display.empty { color: var(--text-dim); }
+  /* faded snap spot in an empty yard box: typing replaces it, it is never submitted */
+  .pad-display .ghost { opacity: .32; font-weight: 700; }
+  /* "Snapped at SA 35" / "SA 35 → SA 42 · +7 · 1st down" under the prompt while entering a spot */
+  /* players entered so far on this play: "#12 Miller → #84 Jones" */
+  .pad-who { grid-column: 2 / -1; grid-row: 2; margin-top: -4px; font-size: 13px; font-weight: 700; color: var(--ball); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pad-who:empty { display: none; }
+  .pad-ref { grid-column: 2 / -1; grid-row: 3; margin-top: -4px; font-size: 13px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pad-ref:empty { display: none; }
+  .pad-ref .dim { color: var(--text-dim); font-weight: 600; }
+  .pad-ref .good { color: #7ee08a; }
+  .pad-ref .bad { color: #ff8a80; }
+
+  /* down & distance + spot hanging under the clock: the header is never covered by the pad or a card */
+  .meta .sit { display: flex; align-items: center; justify-content: center; gap: 5px; letter-spacing: -.2px; max-width: calc(100% + 16px); margin: 2px -8px 0; font-size: 11px; line-height: 14px; height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; overflow: hidden; }
+  .meta .sit::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--off-color, var(--ball)); box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+  .meta .sit.none::before { display: none; }
+  .meta .sit b { font-weight: 800; color: var(--text); }
+  .meta .sit span { font-weight: 600; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; }
   #pad-yard { justify-content: center; }
   .side-toggle { display: inline-flex; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--border); overflow: hidden; }
   .side-toggle button { padding: 8px 22px; border: none; background: transparent; color: var(--text-dim); font-size: 13px; font-weight: 700; letter-spacing: .5px; cursor: pointer; }
@@ -380,7 +398,7 @@
   dialog menu button { flex: 1; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-3); color: var(--text); font-family: inherit; font-size: 14px; cursor: pointer; }
 
   /* TOAST */
-  .toast { position: fixed; left: 50%; bottom: calc(var(--controls-h, 190px) + 84px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: var(--bg-3); color: var(--text); padding: 10px 18px; border-radius: 999px; font-size: 13px; border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 100; white-space: nowrap; }
+  .toast { position: fixed; left: 50%; bottom: calc(var(--controls-h, 190px) + 84px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); background: var(--bg-3); color: var(--text); padding: 10px 18px; border-radius: 999px; font-size: 13px; border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 250; width: max-content; max-width: calc(100vw - 32px); text-align: center; white-space: normal; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   /* LOG */
@@ -601,7 +619,7 @@
         <button class="tb-btn" id="btn-game" type="button" aria-label="Options, save and load"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Options</button>
         <button class="tb-btn" id="btn-stats" type="button" aria-label="Stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
       </div>
-      <button class="meta" id="meta" type="button" aria-label="Set game clock"><span class="q" id="meta-q">1st</span><span class="t" id="meta-t">12:00</span><span class="hint" id="meta-hint"></span></button>
+      <button class="meta" id="meta" type="button" aria-label="Set game clock"><span class="q" id="meta-q">1st</span><span class="t" id="meta-t">12:00</span><span class="hint" id="meta-hint"></span><span class="sit" id="meta-sit" aria-live="polite"><b id="meta-dd"></b><span id="meta-spot"></span></span></button>
     </div>
     <div class="sb-team opp"><div class="logo-wrap"><div class="logo" id="logo-opp"></div><span class="poss-arrow" id="poss-opp" aria-label="Has the ball"><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M2 1.5 L10 8 L2 14.5 Z"/></svg></span></div><div class="tb-name"><span class="tb-city" id="name-opp"></span><span class="tb-mascot" id="mascot-opp"></span></div></div>
     <!-- row 2: timeouts left sit level with the timeout button -->
@@ -694,6 +712,8 @@
         <button class="pad-cancel" id="pad-cancel" type="button" aria-label="Cancel play">✕</button>
         <div class="pad-header" id="pad-header">Select a play type</div>
         <div class="pad-display empty" id="pad-display">—</div>
+        <div class="pad-who" id="pad-who"></div>
+        <div class="pad-ref" id="pad-ref"></div>
       </div>
       <div id="pad-yard" style="display:none">
         <div class="side-toggle" id="side-toggle"><button data-side="own">Own</button><button data-side="opp">Opp</button></div>

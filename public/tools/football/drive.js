@@ -572,8 +572,29 @@ function renderSituation(g) {
   const s = g.st;
   if (s.awaitingTry) situationEl.textContent = `PAT needed — ${g.names[s.awaitingTry.team]}`;
   else if (s.awaitingPossession) situationEl.textContent = 'Possession update needed';
-  else situationEl.textContent = F.downAndDistance(s.offense, s.down, s.pos, s.ltg);
+  else situationEl.textContent = F.downAndDistance(s.offense, s.down, s.pos, s.ltg, s.inches);
   situationEl.style.color = '';
+  renderSitTag(g);
+}
+// Down & distance and the spot, hung under the clock. The pad and every card float over the field
+// (hiding the ball chip) but never over the top bar, so this is always readable while entering a play.
+// It shows the state BEFORE the play being entered: nothing changes until the play is saved.
+const metaSit = $('meta-sit'), metaDD = $('meta-dd'), metaSpot = $('meta-spot');
+function spotName(p) {
+  if (p == null) return '';
+  const { side, yd } = F.yardLine(p);
+  return side ? `${abbrOf(side)} ${yd}` : 'Midfield';
+}
+function renderSitTag(g) {
+  const s = g.st;
+  let dd, spot = '';
+  if (s.awaitingTry) dd = `PAT · ${abbrOf(s.awaitingTry.team)}`;
+  else if (!s.offense) { dd = 'Kickoff'; }
+  else if (s.awaitingPossession) { dd = 'New poss.'; spot = spotName(s.pos); }
+  else { dd = s.down > 4 ? 'Downs' : F.downAndDistance(s.offense, s.down, s.pos, s.ltg, s.inches); spot = spotName(s.pos); }
+  metaDD.textContent = dd;
+  metaSpot.textContent = spot;
+  metaSit.classList.toggle('none', !s.offense || !!s.awaitingTry);
 }
 // ---------- TV caption ----------
 // A new play pops a caption up over the bottom of the field. Long text scrolls to its end, scrolls
@@ -678,12 +699,31 @@ function maybeAutoOpen(g) {
 }
 
 // ---------- Flows ----------
+// Ball spotted exactly on the line to gain: the scorer can't see inches, so ask what the chains said.
+function atLineToGain(spot) {
+  if (spot == null) return false;
+  const s = replay(setup, events).st;
+  return !!s.offense && s.ltg != null && !F.isGoalToGo(s.offense, s.ltg) && spot === s.ltg;
+}
+const MEASURE_STEP = (also = () => true) => ({
+  key: 'measure', prompt: 'At the sticks: chains say', type: 'choice',
+  options: [{ label: '1st down', value: 'first' }, { label: 'Short (inches)', value: 'short' }],
+  when: d => also(d) && atLineToGain(d.spot),
+});
+// "Short" moves the spot a yard back: the NCAA stat manual's one-yard rule (there is always at least
+// a yard left to gain), and the next down reads "& inches".
+function measuredSpot(data) {
+  if (data.measure !== 'short') return { spot: data.spot };
+  const off = currentOff();
+  return { spot: F.clamp(data.spot - F.dir(off)), inches: true };
+}
 function makeFlow(kind) {
   switch (kind) {
     case 'run': return {
       steps: [
         { key: 'carrier', prompt: 'Rusher #', type: 'number' },
         { key: 'spot',    prompt: 'Ball ended on', type: 'yard', posTeam: 'off' },
+        MEASURE_STEP(),
         { key: 'tackler', prompt: 'Tackler # (optional)', type: 'number', optional: true, when: () => opts.askTackler },
         { key: 'tackler2', prompt: 'Assisted by # (optional)', type: 'number', optional: true, when: d => opts.askTackler && isNum(d.tackler) },
       ],
@@ -693,7 +733,7 @@ function makeFlow(kind) {
           type: 'play', kind: 'run',
           carrier: isNum(data.carrier) ? offRef(data.carrier) : null,
           tackles: [data.tackler, data.tackler2].filter(isNum).map(defRef),
-          spot: data.spot,
+          ...measuredSpot(data),
         });
         persist();
         if (extra === 'fumble') {
@@ -717,6 +757,7 @@ function makeFlow(kind) {
       ] },
     { key: 'receiver',    prompt: 'Receiver #',    type: 'number', when: d => d.completion === 'complete' },
     { key: 'spot',        prompt: 'Ball ended on', type: 'yard',   posTeam: 'off', when: d => d.completion === 'complete' },
+    MEASURE_STEP(d => d.completion === 'complete'),
     { key: 'tackler',     prompt: 'Tackler # (optional)', type: 'number', optional: true, when: d => opts.askTackler && d.completion === 'complete' },
     { key: 'tackler2',    prompt: 'Assisted by # (optional)', type: 'number', optional: true, when: d => opts.askTackler && d.completion === 'complete' && isNum(d.tackler) },
     { key: 'intended',    prompt: 'Intended receiver # (optional)', type: 'number', optional: true, when: d => d.completion === 'int' },
@@ -747,7 +788,7 @@ function makeFlow(kind) {
       receiver: isNum(data.receiver) ? offRef(data.receiver) : null,
       completed: data.completion === 'complete',
       tackles: [data.tackler, data.tackler2].filter(isNum).map(defRef),
-      spot: data.spot,
+      ...(data.completion === 'complete' ? measuredSpot(data) : { spot: data.spot }),
     });
     persist();
     if (extra === 'fumble' && data.completion === 'complete') {
@@ -892,6 +933,17 @@ function stepEnter() {
     const { side } = F.yardLine(prevSpot);
     sideChoice = (!side || side === currentPosTeam) ? 'own' : 'opp';
     yardInput.value = '';
+    // what the faded text and the reference line measure from: the snap spot, or where the pick
+    // happened for an interception return
+    const s = g.st;
+    flow.yref = (step.key === 'returnSpot' && flow.data.intAt != null)
+      ? { spot: flow.data.intAt, label: 'Picked off at', kind: 'return', team: otherTeam(s.offense) }
+      : { spot: prevSpot, label: 'Snapped at', kind: step.posTeam === 'off' ? 'gain' : 'none',
+          team: s.offense, down: s.down, ltg: s.ltg, inches: !!s.inches };
+    if (flow.yref.kind === 'return') {
+      const r = F.yardLine(flow.yref.spot).side;
+      sideChoice = (!r || r === currentPosTeam) ? 'own' : 'opp';
+    }
   }
    else if (step.type === 'choice') {
     mode = 'choice';
@@ -900,8 +952,62 @@ function stepEnter() {
   renderPad();
 }
 
+const padRefEl = $('pad-ref'), padWhoEl = $('pad-who');
+// which side a jersey number on each step belongs to
+const OFF_KEYS = new Set(['carrier', 'passer', 'receiver', 'intended']);
+function stepTeam(key) { const off = currentOff(); return OFF_KEYS.has(key) ? off : otherTeam(off); }
+function rosterName(team, num) {
+  if (!isNum(num)) return '';
+  const list = team === 'US' ? (game.roster || []).filter(r => r.active !== false) : (game.oppRoster || []);
+  const p = list.find(r => Number(r.wornNumber) === Number(num));
+  if (!p || !p.displayName) return '';
+  const parts = String(p.displayName).trim().split(/\s+/);
+  return parts.length > 1 ? parts.slice(1).join(' ') : parts[0];     // last name keeps the line short
+}
+const tagOf = (team, num) => { const n = rosterName(team, num); return `#${num}${n ? ' ' + n : ''}`; };
+// "#12 Miller → #84 Jones · tkl #55 Lee": everyone entered so far on this play
+const WHO_PREFIX = { carrier: '', passer: '', receiver: '→ ', intended: '→ ', interceptor: 'INT ', defender: 'by ',
+  tackler: 'tkl ', tackler2: '+ ', sacker1: 'sack ', sacker2: '+ ' };
+function renderWho() {
+  if (!flow) { padWhoEl.textContent = ''; return; }
+  const parts = [];
+  for (const st of flow.steps) {
+    if (st.type !== 'number' || !(st.key in WHO_PREFIX) || !isNum(flow.data[st.key])) continue;
+    parts.push(WHO_PREFIX[st.key] + tagOf(stepTeam(st.key), flow.data[st.key]));
+  }
+  padWhoEl.textContent = parts.join(' ');
+}
+function yardRef() { return (flow && flow.yref) || { spot: null }; }
+function renderPadRef(ref, sideTeam) {
+  if (ref.spot == null) { padRefEl.innerHTML = ''; return; }
+  const from = escapeHtml(spotName(ref.spot));
+  const raw = yardInput.value, val = Number(raw);
+  if (raw === '') {
+    const dd = ref.kind === 'gain' && ref.team ? ` <span class="dim">· ${escapeHtml(F.downAndDistance(ref.team, ref.down, ref.spot, ref.ltg, ref.inches))}</span>` : '';
+    padRefEl.innerHTML = `<span class="dim">${ref.label}</span> ${from}${dd}`;
+    return;
+  }
+  if (!Number.isInteger(val) || val < 1 || val > 50) { padRefEl.innerHTML = `<span class="bad">Yard line must be 1–50</span>`; return; }
+  const to = F.pos(sideTeam, val);
+  const arrow = `${from} <span class="dim">→</span> ${escapeHtml(spotName(to))}`;
+  if (ref.kind === 'none' || !ref.team) { padRefEl.innerHTML = arrow; return; }
+  const gain = F.gainFor(ref.team, ref.spot, to);
+  const gainTxt = gain === 0 ? 'No gain' : `${gain > 0 ? '+' : '−'}${Math.abs(gain)}`;
+  if (ref.kind === 'return') {
+    padRefEl.innerHTML = `${arrow} <span class="dim">·</span> <span class="${gain < 0 ? 'bad' : ''}">return ${gainTxt}</span>`;
+    return;
+  }
+  let note = '';
+  if (!F.isGoalToGo(ref.team, ref.ltg) && to === ref.ltg) note = ` <span class="dim">·</span> <span class="good">on the line</span>`;
+  else if (!F.isGoalToGo(ref.team, ref.ltg) && F.gainFor(ref.team, to, ref.ltg) <= 0) note = ` <span class="dim">·</span> <span class="good">1st down</span>`;
+  else if (ref.down >= 4) note = ` <span class="dim">·</span> <span class="bad">turnover on downs</span>`;
+  padRefEl.innerHTML = `${arrow} <span class="dim">·</span> <span class="${gain < 0 ? 'bad' : ''}">${gainTxt}</span>${note}`;
+}
+
 function renderPad() {
   document.body.classList.toggle('entering', mode !== 'idle');
+  if (mode !== 'yard') padRefEl.innerHTML = '';
+  renderWho();
   padNumber.style.display = (mode === 'number' || mode === 'yard') ? 'grid' : 'none';
   padYard.style.display = mode === 'yard' ? 'flex' : 'none';
   $('pad-choice').style.display = mode === 'choice' ? 'flex' : 'none';
@@ -913,12 +1019,25 @@ function renderPad() {
     padDisplay.innerHTML = `${escapeHtml(numBuffer)}<span class="caret"></span>`;
     padDisplay.classList.toggle('empty', !numBuffer);
     const step = flow.steps[flow.idx];
+    // the name for the number being typed, so a wrong jersey is caught before ✓
+    const shown = numBuffer || (getDefault(step) ? String(getDefault(step).num) : '');
+    if (shown !== '') {
+      const nm = rosterName(stepTeam(step.key), shown);
+      padRefEl.innerHTML = nm ? `<span class="dim">#${escapeHtml(shown)}</span> ${escapeHtml(nm)}` : '';
+    }
     skipBtn.style.display = (getDefault(step) || step.optional) ? 'block' : 'none';
     fumbleBtn.style.display = 'none';
   } else if (mode === 'yard') {
     const sideTeam = sideChoice === 'own' ? currentPosTeam : otherTeam(currentPosTeam);
-    padDisplay.innerHTML = `${escapeHtml(abbrOf(sideTeam))} ${escapeHtml(yardInput.value)}<span class="caret"></span>`;
+    const ref = yardRef();
+    if (!yardInput.value && ref.spot != null) {
+      // faded reference spot; the first digit typed replaces it, and a blank box is never accepted
+      padDisplay.innerHTML = `<span class="ghost">${escapeHtml(spotName(ref.spot))}</span><span class="caret"></span>`;
+    } else {
+      padDisplay.innerHTML = `${escapeHtml(abbrOf(sideTeam))} ${escapeHtml(yardInput.value)}<span class="caret"></span>`;
+    }
     padDisplay.classList.toggle('empty', !yardInput.value);
+    renderPadRef(ref, sideTeam);
     sideToggle.querySelectorAll('button').forEach(b => {
       b.classList.toggle('active', b.dataset.side === sideChoice);
       b.textContent = `${b.dataset.side === 'own' ? 'Own' : 'Opp'} · ${abbrOf(b.dataset.side === 'own' ? currentPosTeam : otherTeam(currentPosTeam))}`;
@@ -930,6 +1049,11 @@ function renderPad() {
     padDisplay.textContent = '—';
     padDisplay.classList.add('empty');
     const step = flow.steps[flow.idx];
+    if (step.key === 'measure') {
+      padDisplay.textContent = spotName(flow.data.spot);
+      padDisplay.classList.remove('empty');
+      padRefEl.innerHTML = `<span class="dim">Short:</span> next down is & inches`;
+    }
     const wrap = $('pad-choice');
     wrap.innerHTML = '';
     if (step.options) {
@@ -1037,6 +1161,7 @@ function submitYard(extra) {
   const val = Number(raw);
   if (raw === '' || !Number.isInteger(val) || val < 1 || val > 50) {
     if (extra === 'fumble') padAlert('Enter where the ball carrier was down first — the run keeps its yards, then log the fumble');
+    else if (raw === '') padAlert('Type the spot. Faded = where it was snapped');
     else padAlert('Enter a yard line 1–50');
     return;
   }
@@ -1625,6 +1750,10 @@ function submitPossession() {
 
   let spot = null;
   const sideMap = { own: offense, opp: otherTeam(offense) };
+  // a spot box over 50 is a typo (e.g. 355 or 65): F.pos would quietly put the ball on the wrong side
+  const over50 = [possDraft.v_spot, possDraft.v_returnEnd, possDraft.v_takeAt, possDraft.v_override]
+    .some(v => { const n = grab(v); return n != null && n > 50; });
+  if (over50) { showToast('Yard lines are 0–50. Check the spot boxes'); return; }
 
   if (KICK_RET(r)) {
     if (possDraft.touchback) {
@@ -2450,7 +2579,7 @@ function renderPenalty() {
   const foulList = d.on === 'both' ? Object.keys(FOULS) : foulsFor(d.on);
   const sideBtns = (field) => `<button class="side-btn ${d[field] === 'own' ? 'active' : ''}" data-pen="${field}" data-val="own">Own</button><button class="side-btn ${d[field] === 'opp' ? 'active' : ''}" data-pen="${field}" data-val="opp">Opp</button>`;
   const info = FOULS[d.foul] || {};
-  const notes = [info.autoFirst ? 'automatic first down' : '', info.lossOfDown ? 'loss of down' : '', d.sug && d.sug.halfApplied ? 'half the distance' : ''].filter(Boolean);
+  const notes = [info.autoFirst && d.on === 'def' ? 'automatic first down' : '', info.lossOfDown && d.on === 'off' ? 'loss of down' : '', d.sug && d.sug.halfApplied ? 'half the distance' : ''].filter(Boolean);
   ovPen.querySelector('#ov-pen-body').innerHTML = `
     <div class="ov-row"><label>Foul</label>
       <select id="pen-foul">${foulList.map(k => `<option value="${k}" ${k === d.foul ? 'selected' : ''}>${escapeHtml(foulLabel(k))} · ${FOULS[k].yards} yds</option>`).join('')}</select>

@@ -152,7 +152,10 @@ function detectBig(f) {
 function creditRun(book, f) {
   const c = f.carrier, off = f.off;
   if (f.kind === 'kneel' && !RULES.kneelCountsAsRush) return;
-  book.team(off, 'rush.att'); book.team(off, 'rush.yds', f.gain); book.teamMax(off, 'rush.long', f.gain);
+  book.team(off, 'rush.att'); book.team(off, 'rush.yds', f.gain);
+  // NCAA stat manual sec. 12: a kneel-down is a TEAM rush; the quarterback is not charged with it
+  if (f.kind === 'kneel') return;
+  book.teamMax(off, 'rush.long', f.gain);
   if (c) { book.add(c, 'rush.att'); book.add(c, 'rush.yds', f.gain); book.max(c, 'rush.long', f.gain); }
 }
 function creditPass(book, f) {
@@ -260,8 +263,7 @@ function applyPlay(ev, st, book, roster) {
   else if (kind === 'pass') creditPass(book, f);
   else if (kind === 'sack') creditSack(book, f);
   else if (kind === 'spike' && RULES.spikeCountsAsPass) {
-    book.team(off, 'pass.att');
-    if (f.passer) book.add(f.passer, 'pass.att');
+    book.team(off, 'pass.att');   // NCAA stat manual sec. 12: a TEAM pass attempt; the QB is not charged
   }
   creditTackles(book, f);
   creditFumble(book, f);
@@ -269,13 +271,21 @@ function applyPlay(ev, st, book, roster) {
   // Advance state
   st.pos = to;
   const reached = moves && gain > 0 && (off === 'US' ? to >= st.ltg : to <= st.ltg);
+  const convKey = st.down === 3 ? 'third.conv' : st.down === 4 ? 'fourth.conv' : null;
   downTry(book, st, off, reached);
+  // if this play is followed by a lost fumble, its first down and conversion are taken back
+  // (NCAA stat manual 1-4: no first down when possession is lost on the play)
+  st.lastPlay = { id: null, off, reached, fdKey: null, convKey: reached ? convKey : null };
   if (reached) {
     // first downs are attributed by how they were earned, so fd.total (their sum) is complete
-    book.team(off, kind === 'pass' ? 'fd.pass' : kind === 'tackle' ? 'fd.other' : 'fd.rush');
+    st.lastPlay.fdKey = kind === 'pass' ? 'fd.pass' : kind === 'tackle' ? 'fd.other' : 'fd.rush';
+    book.team(off, st.lastPlay.fdKey);
     setFirstDown(st, off, to);
   } else {
     st.down += 1;
+    // "Short" at the line to gain: the ball was spotted a yard back (the stat manual's one-yard rule)
+    // and the next down reads "& inches"
+    if (ev.inches) st.inches = true;
     afterDownAdvance(st);
   }
   return f;
@@ -317,6 +327,7 @@ function applyScore(ev, st, book, roster) {
       book.team(team, 'plays'); book.team(team, 'yds', y);
       book.team(team, 'rush.att'); book.team(team, 'rush.yds', y); book.team(team, 'rush.td'); book.teamMax(team, 'rush.long', y);
       if (f.carrier) { book.add(f.carrier, 'rush.att'); book.add(f.carrier, 'rush.yds', y); book.max(f.carrier, 'rush.long', y); book.add(f.carrier, 'rush.td'); }
+      if (st.offense === team && st.ltg != null && !F.isGoalToGo(team, st.ltg)) book.team(team, 'fd.rush');
       downTry(book, st, team, true);
       break;
     case 'td_pass':
@@ -325,6 +336,7 @@ function applyScore(ev, st, book, roster) {
       book.team(team, 'pass.att'); book.team(team, 'pass.cmp'); book.team(team, 'pass.yds', y); book.team(team, 'pass.td'); book.teamMax(team, 'pass.long', y);
       if (f.passer) { book.add(f.passer, 'pass.att'); book.add(f.passer, 'pass.cmp'); book.add(f.passer, 'pass.yds', y); book.max(f.passer, 'pass.long', y); book.add(f.passer, 'pass.td'); }
       if (f.receiver) { book.add(f.receiver, 'rec.tgt'); book.add(f.receiver, 'rec.rec'); book.add(f.receiver, 'rec.yds', y); book.max(f.receiver, 'rec.long', y); book.add(f.receiver, 'rec.td'); }
+      if (st.offense === team && st.ltg != null && !F.isGoalToGo(team, st.ltg)) book.team(team, 'fd.pass');
       downTry(book, st, team, true);
       break;
     case 'td_int_return':
@@ -544,6 +556,11 @@ function applyPossession(ev, st, book, roster) {
     if (f.retained) {
       if (f.recoveredBy) book.add(f.recoveredBy, 'fum.rec');
     } else {
+      const lp = st.lastPlay;
+      if (lp && lp.reached && lp.id && f.linked === lp.id && lp.off === prevOff) {
+        if (lp.fdKey) book.team(lp.off, lp.fdKey, -1);
+        if (lp.convKey) book.team(lp.off, lp.convKey, -1);
+      }
       if (f.fumbledBy) book.add(f.fumbledBy, 'fum.lost');
       book.team(prevOff || F.other(team), 'to.fum'); book.team(team, 'def.fr');
       if (f.recoveredBy) { book.add(f.recoveredBy, 'def.fr'); if (f.returnYards) book.add(f.recoveredBy, 'def.fryds', f.returnYards); }
@@ -743,9 +760,12 @@ export function replay(setup, events) {
         warnings.push({ id, level: 'warn', message: `Logged a ${ev.type} while a try was pending — PAT skipped?` });
       }
       const entry = { id, type: ev.type, needsClock: false };
+      if (['play', 'score', 'possession', 'penalty'].includes(ev.type)) st.inches = false;
+      if (!['possession', 'clock', 'timeout', 'bigplay'].includes(ev.type)) st.lastPlay = null;
 
       if (ev.type === 'play') {
         const f = applyPlay(ev, st, book, roster);
+        if (st.lastPlay) st.lastPlay.id = id;
         entry.gain = f.gain;
         entry.big = detectBig(f);
         if (entry.big.length) book.team(f.off, 'big');

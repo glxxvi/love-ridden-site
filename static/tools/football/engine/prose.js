@@ -21,8 +21,8 @@ const gainPhrase = (g, noun) =>
   g > 0 ? `${g} yard ${noun}` : g === 0 ? `${noun} for no gain` : `${noun} for a loss of ${-g} yard${plural(g)}`;
 
 export function situation(cx) {
-  const { offense, pos, down, ltg } = cx.st;
-  return `${F.spotText(offense, pos, cx.names)}. ${F.downAndDistance(offense, down, pos, ltg)}.`;
+  const { offense, pos, down, ltg, inches } = cx.st;
+  return `${F.spotText(offense, pos, cx.names)}. ${F.downAndDistance(offense, down, pos, ltg, inches)}.`;
 }
 
 // After a change of possession, name the team that has the ball: "Pfenex ball on Love Ridden's 38. 1st & 10."

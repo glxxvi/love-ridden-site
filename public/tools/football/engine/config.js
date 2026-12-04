@@ -1,5 +1,6 @@
 // config.js — every tunable rule lives here. Edit data, not logic.
-// Assumes Texas high school football (UIL, which follows NFHS rules).
+// Assumes Texas high school football: UIL plays NCAA rules with UIL exceptions (not NFHS).
+// Stat conventions follow the NCAA Football Statisticians' Manual.
 
 export const RULES = {
   quarterSeconds: 12 * 60,
@@ -17,11 +18,11 @@ export const RULES = {
   twoMinuteWarning: true,       // NCAA rule 3-3-5-b two-minute timeout (kept by UIL, exception 41): the clock stops at 2:00 of Q2/Q4
   otStartYd: 25,                // NCAA / UIL overtime: each possession starts at the opponent's 25
   defaultSecPerPlay: 25,
-  kneelCountsAsRush: true,
+  kneelCountsAsRush: true,      // NCAA stat manual sec. 12: a kneel-down is a TEAM rush; the QB is not charged
   shareTfl: true,
   sackCountsAsTackle: true,
   sackCountsAsTfl: true,        // a sack also counts as a tackle for loss for the sacker(s)
-  spikeCountsAsPass: true,      // VERIFY: NFL counts a spike as an incomplete pass attempt; some HS stat conventions don't
+  spikeCountsAsPass: true,      // NCAA stat manual sec. 12: a spike is a TEAM pass attempt; the QB is not charged
   halfDistanceRounding: 'floor',// VERIFY: how an odd "half the distance to the goal" is rounded
 };
 
@@ -78,19 +79,19 @@ export const FOULS = {
   holding:                { label: 'Holding',                 yards: 10, half: true },
   illegal_block:          { label: 'Illegal Block',           yards: 10, half: true },
   illegal_block_in_back:  { label: 'Block in the Back',       yards: 10, half: true },
-  defensive_holding:      { label: 'Defensive Holding',       yards: 5,  half: true, autoFirst: true },
+  defensive_holding:      { label: 'Defensive Holding',       yards: 10, half: true, autoFirst: true },   // NCAA 9-3-4: 10 yards + first down
   pass_interference_def:  { label: 'Pass Interference',       yards: 15, half: true, autoFirst: true },
-  pass_interference_off:  { label: 'Pass Interference',       yards: 15, half: true, lossOfDown: true },
-  personal_foul:          { label: 'Personal Foul',           yards: 15, half: true },
+  pass_interference_off:  { label: 'Pass Interference',       yards: 10, half: true },   // NCAA 2026 (7-3-8-b): 10 yards, no loss of down
+  personal_foul:          { label: 'Personal Foul',           yards: 15, half: true, autoFirst: true },   // NCAA 9-1: first down for Team B fouls
   unsportsmanlike:        { label: 'Unsportsmanlike Conduct', yards: 15, half: true },
-  face_mask:              { label: 'Face Mask',               yards: 15, half: true },
-  horse_collar:           { label: 'Horse Collar',            yards: 15, half: true },
+  face_mask:              { label: 'Face Mask',               yards: 15, half: true, autoFirst: true },
+  horse_collar:           { label: 'Horse Collar',            yards: 15, half: true, autoFirst: true },
   roughing_passer:        { label: 'Roughing the Passer',     yards: 15, half: true, autoFirst: true },
   roughing_kicker:        { label: 'Roughing the Kicker',     yards: 15, half: true, autoFirst: true },
   running_into_kicker:    { label: 'Running Into the Kicker', yards: 5,  half: true },
   kick_catch_interference:{ label: 'Kick Catch Interference', yards: 15, half: true },
   clipping:               { label: 'Clipping',                yards: 15, half: true },
-  targeting:              { label: 'Targeting',               yards: 15, half: true },
+  targeting:              { label: 'Targeting',               yards: 15, half: true, autoFirst: true },
   intentional_grounding:  { label: 'Intentional Grounding',   yards: 5,  half: true, lossOfDown: true },
   illegal_forward_pass:   { label: 'Illegal Forward Pass',    yards: 5,  half: true, lossOfDown: true },
   ineligible_downfield:   { label: 'Ineligible Downfield',    yards: 5,  half: true },
