@@ -1241,7 +1241,7 @@ capMenu.addEventListener('click', e => e.stopPropagation());
 document.addEventListener('click', () => closeCapMenu());
 undoBtn.addEventListener('click', () => { closeCapMenu(true); showToast('Play undone'); });
 historyBtn.addEventListener('click', () => closeCapMenu());
-historyBtn.addEventListener('click', () => { logDialog.showModal(); requestAnimationFrame(() => { logList.scrollTop = logList.scrollHeight; }); });
+historyBtn.addEventListener('click', () => { openQuiet(logDialog); requestAnimationFrame(() => { logList.scrollTop = logList.scrollHeight; }); });
 logClose.addEventListener('click', () => logDialog.close());
 
 // ---------- FAB handlers ----------
@@ -2321,7 +2321,13 @@ function renderGameMenu() {
       <div class="gm-save-actions"><button data-gm="load">Load</button><button data-gm="del" class="danger">✕</button></div>
     </div>`).join('') : '<p class="st-empty" style="padding:8px 0">No saved games on this device yet.</p>';
 }
-$('btn-game').addEventListener('click', () => { renderGameMenu(); gameDialog.showModal(); });
+// iOS raises the keyboard if a dialog opens with a text box focused: keep focus on the title instead
+function openQuiet(dlg) {
+  dlg.showModal();
+  const h = dlg.querySelector('h2[tabindex]');
+  if (h && document.activeElement !== h) h.focus({ preventScroll: true });
+}
+$('btn-game').addEventListener('click', () => { renderGameMenu(); openQuiet(gameDialog); });
 $('gm-close').addEventListener('click', () => gameDialog.close());
 $('gm-tackler').addEventListener('change', e => setOpt('askTackler', e.target.checked));
 $('gm-clock').addEventListener('change', e => { setOpt('runClock', e.target.checked); if (!e.target.checked) stopClock(); render(); });

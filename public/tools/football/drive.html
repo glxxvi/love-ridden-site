@@ -350,6 +350,8 @@
   .pad-header { font-size: 11px; color: var(--text-dim); letter-spacing: 1.2px; text-transform: uppercase; }
   .pad-display { font-size: 32px; font-weight: 800; min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
   .pad-display.empty { color: var(--text-dim); }
+  /* dialogs focus their title on open (not the first text box), so iOS doesn't raise the keyboard */
+  dialog h2[tabindex]:focus { outline: none; }
   .cap-c { display: inline-block; font-size: 9px; font-weight: 800; line-height: 13px; padding: 0 3px; border-radius: 3px; background: var(--ball); color: #111; vertical-align: 1px; }
   /* faded snap spot in an empty yard box: typing replaces it, it is never submitted */
   .pad-display .ghost { opacity: .32; font-weight: 700; }
@@ -751,7 +753,7 @@
   </div>
 
   <dialog id="log-dialog">
-    <h2>Play-by-play</h2>
+    <h2 tabindex="-1" autofocus>Play-by-play</h2>
     <div class="log-list" id="log-list"></div>
     <menu><button type="button" id="log-close">Close</button></menu>
   </dialog>
@@ -847,7 +849,7 @@
 
   <!-- GAME MENU -->
   <dialog id="game-dialog">
-    <h2>Options</h2>
+    <h2 tabindex="-1" autofocus>Options</h2>
     <div class="gm-current" id="gm-current"></div>
     <div style="font-size:11px;color:var(--text-dim)">Every play is saved on this device automatically as you go.</div>
 
