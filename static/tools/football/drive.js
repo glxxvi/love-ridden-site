@@ -3,7 +3,8 @@
 import { replay, us, opp, clk, suggestPenalty, field as F } from './engine/engine.js';
 import { FOULS, RULES, BIG_TYPES } from './engine/config.js';
 import { testSetup } from './engine/test-teams.js';
-import { loadGame, saveGame, newGameId } from './game-state.js';
+import { loadGame, saveGame, newGameId, loadSnapshot, isSnapshot } from './game-state.js';
+import { parseRoster } from './roster.js';
 
 // ---------- Boot ----------
 const stored = loadGame();
@@ -15,10 +16,21 @@ if (!stored && !isDev) {
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;padding:24px;text-align:center;font-family:'Geist Mono',ui-monospace,monospace;color:#e8e8ea;background:#0a0a0b">
       <h1 style="font-size:20px;margin:0 0 12px;font-weight:600">No game loaded</h1>
       <p style="color:#7e7e83;margin:0 0 24px;font-size:14px;line-height:1.5;max-width:320px">
-        Start a game from the setup page, or append <code style="background:#1c1c1f;padding:2px 6px;border-radius:4px;font-size:12px">?dev=1</code> to this URL.
+        Start a game from the setup page, or load a game file exported from another device.
       </p>
       <a href="./index.html" style="background:#3ddc97;color:#052418;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600">Go to Setup</a>
+      <label style="margin-top:12px;border:1px solid #2a2a2d;color:#e8e8ea;padding:12px 24px;border-radius:8px;font-weight:600;cursor:pointer">Load game file<input id="nogame-import" type="file" accept=".json,application/json" hidden></label>
+      <p id="nogame-err" style="color:#ff8a80;font-size:13px;min-height:18px;margin-top:12px"></p>
     </div>`;
+  document.getElementById('nogame-import').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    let data = null;
+    try { data = JSON.parse(await file.text()); } catch {}
+    const err = data ? loadSnapshot(data) : 'That file is not a saved game';
+    if (err) { document.getElementById('nogame-err').textContent = err; return; }
+    location.replace('./drive.html');
+  });
   throw new Error('No game loaded');
 }
 
@@ -959,7 +971,8 @@ function stepTeam(key) { const off = currentOff(); return OFF_KEYS.has(key) ? of
 function rosterName(team, num) {
   if (!isNum(num)) return '';
   const list = team === 'US' ? (game.roster || []).filter(r => r.active !== false) : (game.oppRoster || []);
-  const p = list.find(r => Number(r.wornNumber) === Number(num));
+  const p = list.find(r => Number(r.wornNumber) === Number(num))
+    || (team !== 'US' ? list.find(r => (r.numbers || []).some(n => Number(n) === Number(num))) : null);
   if (!p || !p.displayName) return '';
   const parts = String(p.displayName).trim().split(/\s+/);
   return parts.length > 1 ? parts.slice(1).join(' ') : parts[0];     // last name keeps the line short
@@ -1965,8 +1978,14 @@ const PLAYER_CATS = [
     cols: [['NO', p => n1(sv(p, 'pen.n'))], ['YDS', p => n1(sv(p, 'pen.yds'))], ['OFFSET', p => n1(sv(p, 'pen.offset'))]] },
 ];
 
+// captains picked on the setup screen get a small C in the box score: ours by roster id or number, theirs by number
+function isCaptain(p) {
+  const c = game.captains && game.captains[p.team];
+  if (!c || !c.length) return false;
+  return c.some(x => (p.id && x.id === p.id) || Number(x.num) === Number(p.num));
+}
 function playerLabel(p) {
-  return `<span class="pn">#${p.num ?? '?'}</span> ${escapeHtml(p.name || '')}`;
+  return `<span class="pn">#${p.num ?? '?'}</span> ${escapeHtml(p.name || '')}${isCaptain(p) ? ' <span class="cap-c">C</span>' : ''}`;
 }
 function statTable(cat, players) {
   const rows = players.filter(cat.has).sort((a, b) => cat.sort(b) - cat.sort(a));
@@ -2279,16 +2298,10 @@ function makeSnapshot(name) {
     events: JSON.parse(JSON.stringify(events)),
   };
 }
-function validSnapshot(d) {
-  return d && d.format === 'safb-game' && d.game && d.game.teams && d.game.teams.US && d.game.teams.OPP && Array.isArray(d.events);
-}
+const validSnapshot = isSnapshot;
 function applySnapshot(snap) {
-  const g = { ...snap.game };
-  if (!g.gameId) g.gameId = newGameId();
-  try {
-    saveGame(g);
-    localStorage.setItem('safb:events:' + g.gameId, JSON.stringify(snap.events));
-  } catch { showToast('Could not store that game on this device'); return; }
+  const err = loadSnapshot(snap);
+  if (err) { showToast(err); return; }
   location.replace('./drive.html');   // reload so every screen reads the loaded game
 }
 const defaultSaveName = () => `${game.teams.US.short || 'US'} vs ${game.teams.OPP.short || 'OPP'} · ${new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
@@ -2298,6 +2311,7 @@ function renderGameMenu() {
   const g = replay(setup, events);
   $('gm-current').textContent = `${game.teams.US.short || 'US'} ${g.st.score.US} – ${g.st.score.OPP} ${game.teams.OPP.short || 'OPP'} · Q${g.st.quarter} · ${g.entries.length} plays`;
   $('gm-name').value = defaultSaveName();
+  renderRosterInfo();
   $('gm-tackler').checked = opts.askTackler;
   $('gm-clock').checked = opts.runClock;
   $('gm-list').innerHTML = saves.length ? saves.map(sv_ => `
@@ -2359,6 +2373,36 @@ $('gm-import').addEventListener('change', async e => {
   keep.push(makeSnapshot('Autosave (before load)'));
   writeSaves(keep);
   applySnapshot(data);
+});
+
+// ---------- Rosters inside the game ----------
+// Both rosters live in the game object (and so in every save and export). Opponent players are tracked by
+// jersey number, so their roster can be added or replaced mid-game: names fill in on plays already logged.
+function renderRosterInfo() {
+  const usN = (game.roster || []).filter(r => r.active !== false).length;
+  const oppN = (game.oppRoster || []).length;
+  $('gm-roster-us').textContent = `${game.teams.US.short || 'Us'}: ${usN ? usN + ' players' : 'no roster'}`;
+  $('gm-roster-opp').textContent = `${game.teams.OPP.short || 'Opponent'}: ${oppN ? oppN + ' players' : 'numbers only'}`;
+  $('gm-opp-label').firstChild.textContent = oppN ? 'Replace CSV' : 'Import CSV';
+}
+$('gm-opp-import').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let parsed;
+  try { parsed = parseRoster(await file.text()); } catch (err) { showToast(err.message || 'Could not read that roster'); return; }
+  const list = parsed.players.map(p => ({
+    id: p.id, displayName: p.displayName, numbers: p.numbers,
+    wornNumber: Number(p.numbers[0]), positions: p.positions || [], captain: !!p.captain,
+  }));
+  const had = (game.oppRoster || []).length;
+  if (had && !confirm(`Replace the ${had}-player ${game.teams.OPP.short || 'opponent'} roster with ${list.length} players?`)) return;
+  game.oppRoster = list;
+  setup.oppRoster = list;
+  try { saveGame(game); } catch { showToast('Could not save the roster on this device'); return; }
+  renderRosterInfo();
+  render();
+  showToast(`${list.length} ${game.teams.OPP.short || 'opponent'} players loaded`);
 });
 
 // keep the floating buttons just above the controls, whatever their height

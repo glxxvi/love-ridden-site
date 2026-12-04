@@ -972,3 +972,10 @@ test('NCAA penalties: defensive personal fouls give a first down; offensive ones
   assert.equal(g3.st.down, 1);
   assert.equal(g3.st.pos, F.pos('US', 15));
 });
+
+test('Opponent roster: names attach to any listed number', () => {
+  const oppRoster = [{ id: 'bo-hill', displayName: 'Bo Hill', numbers: ['5', '25'], wornNumber: 5 }];
+  const g = replay({ ...setup, oppRoster }, [poss('OPP', 60), play('run', { carrier: opp(25), spot: 55 })]);
+  const p = g.stats.players.find(x => x.team === 'OPP' && x.num === 25);
+  assert.equal(p.name, 'Bo Hill');
+});

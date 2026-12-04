@@ -610,6 +610,21 @@
   .steps { gap: 6px; align-items: flex-start; }
   .screen > p { text-align: left !important; }
   .team-dropdown { background: #141416; z-index: 120; box-shadow: 0 18px 40px rgba(0,0,0,.7); }
+
+  /* captains screen: one card per team, chips + a quick number box */
+  .cap-card { border: 1px solid var(--border); border-left: 4px solid var(--cap-color); border-radius: var(--radius); background: var(--bg-2, rgba(255,255,255,.03)); padding: 12px 14px; margin: 12px 0; }
+  .cap-head { display: flex; align-items: center; gap: 8px; font-family: 'Oswald', 'Arial Narrow', sans-serif; font-weight: 600; font-size: 17px; letter-spacing: .8px; text-transform: uppercase; }
+  .cap-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cap-color); }
+  .cap-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; min-height: 34px; align-items: center; }
+  .cap-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: 999px; background: var(--bg-3, rgba(255,255,255,.08)); border: 1px solid var(--border); font-size: 15px; }
+  .cap-chip b { color: var(--ball, var(--warn)); }
+  .cap-x { display: grid; place-items: center; padding: 0; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); color: var(--fg); font-size: 18px; line-height: 1; cursor: pointer; }
+  .cap-add { display: grid; grid-template-columns: 72px 1fr auto; gap: 10px; align-items: center; }
+  .cap-num { width: 72px; font-size: 22px; font-weight: 700; text-align: center; padding: 8px 6px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
+  .cap-preview { font-size: 14px; font-weight: 600; color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cap-preview.good { color: var(--fg); }
+  .cap-preview.bad { color: var(--danger); }
+  .cap-add-btn { padding: 0.5rem 1rem; }
 </style>
 </head>
 <body>

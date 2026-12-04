@@ -47,7 +47,9 @@ function resolveRef(ref, roster) {
 
   if (ref.team === 'OPP') {
     if (num != null) {
-      const p = roster.find(r => r._side === 'OPP' && Number(r.wornNumber) === num);
+      // no lineup step for the opponent, so any number listed for a player matches (worn number first)
+      const p = roster.find(r => r._side === 'OPP' && Number(r.wornNumber) === num)
+        || roster.find(r => r._side === 'OPP' && (r.numbers || []).some(n => Number(n) === num));
       const name = ref.name || (p ? p.displayName : '');
       return { key: `OPP:#${num}`, team: 'OPP', num, name: name || '', id: null };
     }

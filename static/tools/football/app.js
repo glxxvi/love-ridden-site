@@ -1,6 +1,6 @@
 import { store, selfTest, requestPersistence } from './storage.js';
 import { parseRoster, previewLines } from './roster.js';
-import { saveGame, newGameId } from './game-state.js';
+import { saveGame, newGameId, loadSnapshot, loadGame } from './game-state.js';
 import { loadSchools, searchSchools, findSchool } from './schools.js';
 
 const app = document.getElementById('app');
@@ -247,6 +247,9 @@ const state = {
   roster: [],
   importPreview: null,
   importError: null,
+  importTarget: 'us',      // 'us' = our roster, 'opp' = the opponent's (optional, saved per opponent)
+  oppRoster: [],
+  captains: null,          // { US: [{num,id,name}], OPP: [{num,name}] } for this game, or null if skipped
   lineupDraft: null,
   starters: { qb: null, k: null },
   kicking: null,
@@ -332,7 +335,7 @@ async function toggleThemeMode() {
 const SETUP_STEPS = [
   ['Teams', ['setup', 'roster', 'rosterPreview']],
   ['Lineup', ['lineup']],
-  ['Starters', ['starters']],
+  ['Starters', ['starters', 'captains']],
   ['Kickoff', ['kicking', 'gameEntry']],
 ];
 function renderHeader() {
@@ -494,6 +497,7 @@ function handleOpponentInput(e) {
   const newOpp = detectTheme(e.target.value, state.setup.oppId);
   state.setup.oppId = newOpp.id === 'default' ? null : newOpp.id;
   saveSetup();
+  refreshOppRoster();
   if (newOpp.id !== state.opponentTheme.id) {
     state.opponentTheme = newOpp;
   }
@@ -528,6 +532,65 @@ async function loadSetup() {
   applyThemeVars(state.teamTheme, state.themeMode);
   updateFavicon(state.teamTheme);
   await refreshRoster();
+  await refreshOppRoster();
+}
+
+// ---------- Opponent roster (optional) ----------
+// Saved per opponent, so a rematch or a playoff game finds it again. Only names by jersey number are used:
+// opponent stats stay keyed by number, the roster just puts names on them.
+function oppKey() {
+  const name = (state.setup.opponent || '').trim().toLowerCase();
+  if (!name) return null;
+  return 'oppRoster:' + (state.setup.oppId || name.replace(/[^a-z0-9]+/g, '-'));
+}
+let oppLoadSeq = 0;
+async function refreshOppRoster() {
+  const seq = ++oppLoadSeq;
+  const key = oppKey();
+  const list = key ? ((await store.meta(key)) || []) : [];
+  if (seq !== oppLoadSeq) return;            // a newer opponent was typed while this one loaded
+  state.oppRoster = Array.isArray(list) ? list : [];
+  const el = document.getElementById('oppRosterRow');
+  if (el) { el.innerHTML = oppRosterRowInner(); bindOppRosterRow(); }
+}
+function oppRosterRowInner() {
+  const n = state.oppRoster.length;
+  const has = !!(state.setup.opponent || '').trim();
+  return `
+    <div>
+      <strong>Opponent roster</strong>
+      <div class="muted small">${!has ? 'Pick the opponent first' : n ? `${n} players · names show on their numbers` : 'Optional · numbers only without it'}</div>
+    </div>
+    <div class="roster-actions">
+      ${n ? `<button id="clearOppRosterBtn" class="btn-secondary">Clear</button>` : ''}
+      <button id="importOppBtn" class="btn-secondary" ${has ? '' : 'disabled'}>${n ? 'Replace' : 'Import'}</button>
+    </div>`;
+}
+function bindOppRosterRow() {
+  const imp = document.getElementById('importOppBtn');
+  if (imp) imp.addEventListener('click', () => {
+    state.importTarget = 'opp';
+    state.importPreview = null;
+    state.importError = null;
+    state.screen = 'roster';
+    render();
+  });
+  const clr = document.getElementById('clearOppRosterBtn');
+  if (clr) clr.addEventListener('click', async () => {
+    if (!confirm(`Remove the ${state.setup.opponent} roster?`)) return;
+    const key = oppKey();
+    if (key) await store.meta(key, []);
+    await refreshOppRoster();
+  });
+}
+// what goes into the game: number + name per player (the first listed number is the one worn)
+function oppRosterForGame() {
+  if (!state.oppRoster.length) return null;
+  return state.oppRoster.map(p => ({
+    id: p.id, displayName: p.displayName, numbers: p.numbers,
+    wornNumber: Number(p.wornNumber ?? p.numbers[0]), positions: p.positions || [],
+    captain: !!p.captain,
+  }));
 }
 
 async function saveSetup() {
@@ -583,8 +646,12 @@ function renderSetup() {
           </div>
         </div>
 
+        <div class="roster-row" id="oppRosterRow">${oppRosterRowInner()}</div>
+
         <button id="startBtn" class="btn-primary" ${ready ? '' : 'disabled'}>Start Game</button>
         <p class="muted small" id="setupHint" style="text-align:center">${hint}</p>
+        <label class="btn-secondary" style="display:block;text-align:center;margin-top:.75rem;cursor:pointer">Load a game file<input id="loadGameFile" type="file" accept=".json,application/json" hidden></label>
+        <p class="muted small" style="text-align:center">Picks up a game exported from another device, rosters and all.</p>
       </div>
     </main>
   `;
@@ -594,7 +661,9 @@ function renderSetup() {
   attachTeamPicker('home');
   attachTeamPicker('opponent');
 
+  bindOppRosterRow();
   document.getElementById('importBtn').addEventListener('click', () => {
+    state.importTarget = 'us';
     state.screen = 'roster';
     state.importPreview = null;
     state.importError = null;
@@ -607,6 +676,19 @@ function renderSetup() {
     render();
   });
 
+  document.getElementById('loadGameFile').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    let data = null;
+    try { data = JSON.parse(await file.text()); } catch {}
+    if (!data) { alert('That file is not a saved game'); return; }
+    const cur = loadGame();
+    if (cur && cur.teams && !confirm(`Replace the game in progress on this phone (${cur.teams.US?.short || 'Us'} vs ${cur.teams.OPP?.short || 'Opponent'})? Export it first from Options if you need it.`)) return;
+    const err = loadSnapshot(data);
+    if (err) { alert(err); return; }
+    location.href = './drive.html';
+  });
   document.getElementById('startBtn').addEventListener('click', () => {
     state.lineupDraft = null;
     state.screen = 'lineup';
@@ -860,6 +942,120 @@ function renderStarters() {
   });
   document.getElementById('continueBtn').addEventListener('click', () => {
     state.kicking = { quarter: 1, kickingTeam: null };
+    capState.US = capState.OPP = null;      // reload defaults so lineup changes are picked up
+    state.screen = 'captains';
+    render();
+  });
+}
+
+// ---------- Captains (both teams, optional, before the opening kickoff) ----------
+// Known captains are filled in as chips (tap × to drop one for this game); type a jersey number to add.
+// Ours default to last game's picks, else [C] in the roster CSV. Theirs default to the picks saved for
+// that opponent, else [C] in their roster. Works without an opponent roster (numbers only).
+const capState = { US: null, OPP: null };            // working picks: [{ num, id?, name }]
+const usActive = () => state.roster.filter(p => p.active !== false);
+const wornOf = p => Number(p.wornNumber ?? p.numbers[0]);
+const usByNum = n => usActive().find(p => wornOf(p) === n);
+const oppByNum = n => state.oppRoster.find(p => wornOf(p) === n)
+  || state.oppRoster.find(p => (p.numbers || []).some(x => Number(x) === n));
+const oppCapKey = () => { const k = oppKey(); return k ? k.replace(/^oppRoster:/, 'oppCaptains:') : null; };
+
+async function loadCaptainDefaults() {
+  const savedUS = await store.meta('captains:us');
+  let us = Array.isArray(savedUS) ? savedUS.map(id => usActive().find(p => p.id === id)).filter(Boolean) : [];
+  if (!us.length) us = usActive().filter(p => p.captain);
+  capState.US = us.map(p => ({ num: wornOf(p), id: p.id, name: p.displayName }));
+  const k = oppCapKey();
+  const savedOPP = k ? await store.meta(k) : null;
+  const nums = Array.isArray(savedOPP) && savedOPP.length ? savedOPP.map(Number)
+    : state.oppRoster.filter(p => p.captain).map(wornOf);
+  capState.OPP = nums.map(n => { const p = oppByNum(n); return { num: n, name: p ? p.displayName : '' }; });
+}
+
+function renderCaptains(focusSide) {
+  if (!capState.US || !capState.OPP) {
+    app.innerHTML = renderHeader();
+    loadCaptainDefaults().then(() => renderCaptains());
+    return;
+  }
+  const card = side => {
+    const theme = side === 'US' ? state.teamTheme : state.opponentTheme;
+    const name = side === 'US' ? (state.setup.home || 'Us') : (state.setup.opponent || 'Opponent');
+    const chips = capState[side].map((c, i) =>
+      `<span class="cap-chip"><b>#${c.num}</b>${c.name ? ' ' + esc(c.name) : ''}<button type="button" class="cap-x" data-side="${side}" data-i="${i}" aria-label="Remove #${c.num}">×</button></span>`).join('');
+    return `<section class="cap-card" style="--cap-color:${esc(theme.primary || '#888')}">
+      <div class="cap-head"><span class="cap-dot"></span>${esc(name)}</div>
+      <div class="cap-chips">${chips || '<span class="muted small">None yet</span>'}</div>
+      <form class="cap-add" data-side="${side}" autocomplete="off">
+        <input class="cap-num" id="capnum-${side}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="#" enterkeyhint="done">
+        <span class="cap-preview" id="cappv-${side}"></span>
+        <button type="submit" class="btn-secondary cap-add-btn">Add</button>
+      </form>
+    </section>`;
+  };
+
+  app.innerHTML = `
+    ${renderHeader()}
+    <main class="app-main">
+      <div class="screen">
+        <h1>Captains</h1>
+        <p class="muted small" style="text-align:center">Tap × to drop one. Type a number to add.</p>
+        ${card('US')}
+        ${card('OPP')}
+        <div class="row-buttons">
+          <button id="backBtn" class="btn-secondary">Back</button>
+          <button id="continueBtn" class="btn-primary">Continue</button>
+        </div>
+        <button id="skipBtn" class="btn-secondary" style="width:100%;margin-top:.5rem">Skip: no captains this game</button>
+      </div>
+    </main>
+  `;
+
+  const lookup = (side, n) => {
+    if (side === 'US') { const p = usByNum(n); return p ? { ok: true, id: p.id, name: p.displayName } : { ok: false, msg: `No #${n} in your lineup` }; }
+    const p = oppByNum(n);
+    if (p) return { ok: true, name: p.displayName };
+    return { ok: true, name: '', msg: state.oppRoster.length ? `#${n} isn't on their roster: adds as #${n}` : '' };
+  };
+  for (const side of ['US', 'OPP']) {
+    const input = document.getElementById('capnum-' + side);
+    const pv = document.getElementById('cappv-' + side);
+    input.addEventListener('input', () => {
+      input.value = input.value.replace(/\D/g, '').slice(0, 2);
+      if (input.value === '') { pv.textContent = ''; pv.className = 'cap-preview'; return; }
+      const n = Number(input.value), r = lookup(side, n);
+      const dup = capState[side].some(c => c.num === n);
+      pv.textContent = dup ? 'Already added' : (r.name || r.msg || '');
+      pv.className = 'cap-preview' + (!r.ok || dup ? ' bad' : r.name ? ' good' : '');
+    });
+  }
+  document.querySelectorAll('.cap-add').forEach(f => f.addEventListener('submit', e => {
+    e.preventDefault();
+    const side = f.dataset.side;
+    const input = document.getElementById('capnum-' + side);
+    if (input.value === '') return;
+    const n = Number(input.value), r = lookup(side, n);
+    if (!r.ok || capState[side].some(c => c.num === n)) { input.select(); return; }
+    capState[side].push({ num: n, ...(r.id ? { id: r.id } : {}), name: r.name });
+    renderCaptains(side);
+  }));
+  document.querySelectorAll('.cap-x').forEach(b => b.addEventListener('click', () => {
+    capState[b.dataset.side].splice(Number(b.dataset.i), 1);
+    renderCaptains();
+  }));
+  if (focusSide) document.getElementById('capnum-' + focusSide).focus();
+
+  document.getElementById('backBtn').addEventListener('click', () => { state.screen = 'starters'; render(); });
+  document.getElementById('skipBtn').addEventListener('click', () => {
+    state.captains = null;
+    state.screen = 'kicking';
+    render();
+  });
+  document.getElementById('continueBtn').addEventListener('click', async () => {
+    state.captains = { US: capState.US.slice(), OPP: capState.OPP.slice() };
+    await store.meta('captains:us', capState.US.map(c => c.id).filter(Boolean));
+    const k = oppCapKey();
+    if (k) await store.meta(k, capState.OPP.map(c => c.num));
     state.screen = 'kicking';
     render();
   });
@@ -916,7 +1112,7 @@ function renderKicking() {
   });
 
   document.getElementById('backBtn').addEventListener('click', () => {
-    state.screen = 'starters';
+    state.screen = 'captains';
     render();
   });
 
@@ -935,6 +1131,7 @@ function renderKicking() {
         displayName: p.displayName,
         numbers: p.numbers,
         wornNumber: Number(p.wornNumber ?? p.numbers[0]),
+        captain: !!p.captain,
         active: true,
       }));
 
@@ -960,7 +1157,8 @@ function renderKicking() {
         },
       },
       roster,
-      oppRoster: null,
+      oppRoster: oppRosterForGame(),
+      captains: state.captains || null,
       openingKick: k.kickingTeam === 'SA' ? 'US' : 'OPP',
       startQuarter: k.quarter,
       starters: state.starters,
@@ -1130,6 +1328,7 @@ function renderGameEntry() {
         displayName: p.displayName,
         numbers: p.numbers,
         wornNumber: Number(p.wornNumber ?? p.numbers[0]),
+        captain: !!p.captain,
         active: true,
       }));
 
@@ -1155,7 +1354,8 @@ function renderGameEntry() {
         },
       },
       roster,
-      oppRoster: null,
+      oppRoster: oppRosterForGame(),
+      captains: state.captains || null,
       openingKick: state.kicking.kickingTeam === 'SA' ? 'US' : 'OPP',
       startQuarter: e.quarter,
       starters: state.starters,
@@ -1270,7 +1470,7 @@ function renderRosterImport() {
     ${renderHeader()}
     <main class="app-main">
       <div class="screen">
-        <h1>Import Roster</h1>
+        <h1>${state.importTarget === 'opp' ? `${esc(state.setup.opponent || 'Opponent')} Roster` : 'Import Roster'}</h1>
         ${body}
       </div>
     </main>
@@ -1282,6 +1482,17 @@ function renderRosterImport() {
       render();
     });
     document.getElementById('confirmBtn').addEventListener('click', async () => {
+      if (state.importTarget === 'opp') {
+        const key = oppKey();
+        const players = state.importPreview.players.map(p => ({ ...p, wornNumber: p.numbers[0] }));
+        if (key) await store.meta(key, players);
+        state.importPreview = null;
+        state.importTarget = 'us';
+        state.screen = 'setup';
+        await refreshOppRoster();
+        render();
+        return;
+      }
       const players = state.importPreview.players.map(p => ({
         ...p,
         active: true,
@@ -1299,6 +1510,7 @@ function renderRosterImport() {
 
     document.getElementById('backBtn').addEventListener('click', () => {
     state.importError = null;
+    state.importTarget = 'us';
     state.screen = 'setup';
     render();
   });
@@ -1358,6 +1570,7 @@ function render() {
     case 'rosterPreview': renderRosterPreview(); break;
     case 'lineup': renderLineup(); break;
     case 'starters': renderStarters(); break;
+    case 'captains': renderCaptains(); break;
     case 'kicking': renderKicking(); break;
 	case 'gameEntry': renderGameEntry(); break;
     case 'drive': renderDriveStub(); break;

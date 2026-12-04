@@ -350,6 +350,7 @@
   .pad-header { font-size: 11px; color: var(--text-dim); letter-spacing: 1.2px; text-transform: uppercase; }
   .pad-display { font-size: 32px; font-weight: 800; min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
   .pad-display.empty { color: var(--text-dim); }
+  .cap-c { display: inline-block; font-size: 9px; font-weight: 800; line-height: 13px; padding: 0 3px; border-radius: 3px; background: var(--ball); color: #111; vertical-align: 1px; }
   /* faded snap spot in an empty yard box: typing replaces it, it is never submitted */
   .pad-display .ghost { opacity: .32; font-weight: 700; }
   /* "Snapped at SA 35" / "SA 35 → SA 42 · +7 · 1st down" under the prompt while entering a spot */
@@ -854,6 +855,14 @@
       <div class="gm-row"><input id="gm-name" type="text" autocomplete="off"><button class="gm-btn primary" id="gm-save" type="button">Save</button></div>
     </div>
     <div class="gm-sec"><h3>Saved games</h3><div id="gm-list"></div></div>
+    <div class="gm-sec"><h3>Rosters in this game</h3>
+      <div style="font-size:11px;color:var(--text-dim);margin-bottom:8px">Saves and exports carry these with them, so a loaded game never needs rosters on the device.</div>
+      <div class="gm-row" style="align-items:center"><span id="gm-roster-us" style="flex:1;font-size:13px"></span></div>
+      <div class="gm-row" style="align-items:center;margin-top:8px">
+        <span id="gm-roster-opp" style="flex:1;font-size:13px"></span>
+        <label class="gm-file" id="gm-opp-label">Import CSV<input id="gm-opp-import" type="file" accept=".csv,text/csv,text/plain"></label>
+      </div>
+    </div>
     <div class="gm-sec"><h3>Move between devices</h3>
       <div class="gm-row">
         <button class="gm-btn" id="gm-export" type="button" style="flex:1">Export to file</button>
