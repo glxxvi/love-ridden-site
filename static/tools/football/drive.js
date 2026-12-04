@@ -156,6 +156,7 @@ const getDefault = step => (typeof step.defaultRef === 'function' ? step.default
 // ---------- Options (persisted per device) ----------
 const opts = {
   askTackler: (() => { try { return localStorage.getItem('safb:opt:askTackler') !== '0'; } catch { return true; } })(),
+  keepAwake: (() => { try { return localStorage.getItem('safb:opt:keepAwake') !== '0'; } catch { return true; } })(),
   runClock: (() => { try { return localStorage.getItem('safb:opt:runClock') !== '0'; } catch { return true; } })(),
 };
 function setOpt(key, val) { opts[key] = val; try { localStorage.setItem('safb:opt:' + key, val ? '1' : '0'); } catch {} }
@@ -2314,6 +2315,7 @@ function renderGameMenu() {
   renderRosterInfo();
   $('gm-tackler').checked = opts.askTackler;
   $('gm-clock').checked = opts.runClock;
+  $('gm-awake').checked = opts.keepAwake;
   $('gm-list').innerHTML = saves.length ? saves.map(sv_ => `
     <div class="gm-save" data-id="${escapeHtml(sv_.id)}">
       <div class="gm-save-info"><strong>${escapeHtml(sv_.name)}</strong>
@@ -2330,6 +2332,7 @@ function openQuiet(dlg) {
 $('btn-game').addEventListener('click', () => { renderGameMenu(); openQuiet(gameDialog); });
 $('gm-close').addEventListener('click', () => gameDialog.close());
 $('gm-tackler').addEventListener('change', e => setOpt('askTackler', e.target.checked));
+$('gm-awake').addEventListener('change', e => { setOpt('keepAwake', e.target.checked); if (e.target.checked) keepAwake(); else releaseAwake(); });
 $('gm-clock').addEventListener('change', e => { setOpt('runClock', e.target.checked); if (!e.target.checked) stopClock(); render(); });
 
 $('gm-save').addEventListener('click', () => {
@@ -2410,6 +2413,22 @@ $('gm-opp-import').addEventListener('change', async e => {
   render();
   showToast(`${list.length} ${game.teams.OPP.short || 'opponent'} players loaded`);
 });
+
+// ---------- Keep the screen awake while scoring ----------
+// Screen Wake Lock (Safari 16.4+, and in Home Screen apps since iOS 18.4). iOS drops the lock whenever the app
+// leaves the screen, so it is asked for again on return and on the next tap. Older iOS: nothing happens.
+let wakeLock = null;
+async function keepAwake() {
+  if (!opts.keepAwake || wakeLock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch { wakeLock = null; }
+}
+function releaseAwake() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+document.addEventListener('pointerdown', () => { if (!wakeLock) keepAwake(); }, { passive: true });
+keepAwake();
 
 // keep the floating buttons just above the controls, whatever their height
 const setAppH = () => rootStyle.setProperty('--app-h', `${window.innerHeight}px`);

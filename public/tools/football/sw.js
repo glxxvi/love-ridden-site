@@ -1,5 +1,5 @@
 // sw.js — stale-while-revalidate, HTTP-cache-safe.
-const VERSION = 'v37';
+const VERSION = 'v38';
 const CACHE = `safb-${VERSION}`;
 const SHELL = [
   './', './index.html', './app.js', './storage.js', './roster.js',

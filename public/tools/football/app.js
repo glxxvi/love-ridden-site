@@ -2,6 +2,47 @@ import { store, selfTest, requestPersistence } from './storage.js';
 import { parseRoster, previewLines } from './roster.js';
 import { saveGame, newGameId, loadSnapshot, loadGame } from './game-state.js';
 import { loadSchools, searchSchools, findSchool } from './schools.js';
+import { replay } from './engine/engine.js';
+
+// ---------- The game already on this phone ----------
+// A Home Screen app reopens on this setup page (e.g. after iOS closes it in the background), so the game in
+// progress gets a Resume card here, and starting a new game first files the current one under
+// Options → Saved games instead of replacing it outright.
+function currentGameInfo() {
+  const cur = loadGame();
+  if (!cur || !cur.teams || !cur.gameId) return null;
+  let events = [];
+  try { events = JSON.parse(localStorage.getItem('safb:events:' + cur.gameId) || '[]') || []; } catch {}
+  let g = null;
+  try {
+    g = replay({
+      teams: cur.teams, roster: cur.roster, oppRoster: cur.oppRoster,
+      openingKick: cur.openingKick, startQuarter: cur.startQuarter,
+      initialPossession: cur.initialPossession, initialSpot: cur.initialSpot,
+      initialDown: cur.initialDown, initialDistance: cur.initialDistance,
+      initialScore: cur.initialScore, initialClock: cur.initialClock,
+    }, events);
+  } catch {}
+  return { cur, events, g };
+}
+function archiveCurrentGame() {
+  const info = currentGameInfo();
+  if (!info || !info.events.length) return;
+  const { cur, events, g } = info;
+  const us = cur.teams.US.short || cur.teams.US.name || 'US', opp = cur.teams.OPP.short || cur.teams.OPP.name || 'OPP';
+  const snap = {
+    format: 'safb-game', version: 1, id: 's-' + Date.now(),
+    name: `Autosave (replaced) · ${us} vs ${opp}`, savedAt: new Date().toISOString(),
+    summary: { us, opp, scoreUS: g ? g.st.score.US : 0, scoreOPP: g ? g.st.score.OPP : 0, quarter: g ? g.st.quarter : 1, plays: g ? g.entries.length : events.length },
+    game: cur, events,
+  };
+  try {
+    const saves = JSON.parse(localStorage.getItem('safb:saves') || '[]');
+    const keep = (Array.isArray(saves) ? saves : []).filter(x => x.name !== snap.name);
+    keep.push(snap);
+    localStorage.setItem('safb:saves', JSON.stringify(keep));
+  } catch {}
+}
 
 const app = document.getElementById('app');
 
@@ -597,6 +638,18 @@ async function saveSetup() {
   await store.meta('setup', state.setup);
 }
 
+function resumeCardHtml() {
+  const info = currentGameInfo();
+  if (!info) return '';
+  const { cur, g } = info;
+  const us = cur.teams.US.short || cur.teams.US.name, opp = cur.teams.OPP.short || cur.teams.OPP.name;
+  const line = g ? `${esc(us)} ${g.st.score.US} – ${g.st.score.OPP} ${esc(opp)} · ${g.st.quarter > 4 ? 'OT' : 'Q' + g.st.quarter} · ${g.entries.length} play${g.entries.length === 1 ? '' : 's'}` : `${esc(us)} vs ${esc(opp)}`;
+  return `<div class="resume-card">
+    <div><strong>Game in progress</strong><div class="muted small">${line}</div></div>
+    <a class="btn-primary resume-btn" href="./drive.html">Resume</a>
+  </div>`;
+}
+
 function renderSetup() {
   const { home, opponent } = state.setup;
   const ready = opponent.trim() && state.hasRoster;
@@ -610,6 +663,7 @@ function renderSetup() {
     ${renderHeader()}
     <main class="app-main">
       <div class="screen">
+        ${resumeCardHtml()}
         <h1>Game Setup</h1>
         <p class="sub muted small">Pick the two teams, load your roster, then set the lineup.</p>
 
@@ -684,12 +738,15 @@ function renderSetup() {
     try { data = JSON.parse(await file.text()); } catch {}
     if (!data) { alert('That file is not a saved game'); return; }
     const cur = loadGame();
-    if (cur && cur.teams && !confirm(`Replace the game in progress on this phone (${cur.teams.US?.short || 'Us'} vs ${cur.teams.OPP?.short || 'Opponent'})? Export it first from Options if you need it.`)) return;
+    if (cur && cur.teams && !confirm(`Open this file in place of the game in progress (${cur.teams.US?.short || 'Us'} vs ${cur.teams.OPP?.short || 'Opponent'})? The current game is kept under Options → Saved games.`)) return;
+    archiveCurrentGame();
     const err = loadSnapshot(data);
     if (err) { alert(err); return; }
     location.href = './drive.html';
   });
   document.getElementById('startBtn').addEventListener('click', () => {
+    const info = currentGameInfo();
+    if (info && info.events.length && !confirm(`A game is in progress (${info.cur.teams.US.short || 'Us'} vs ${info.cur.teams.OPP.short || 'Opponent'}). Set up a new one? The current game will be kept under Options → Saved games.`)) return;
     state.lineupDraft = null;
     state.screen = 'lineup';
     render();
@@ -1165,6 +1222,7 @@ function renderKicking() {
       themeMode: state.themeMode,
     };
 
+    archiveCurrentGame();
     saveGame(game);
     window.location.href = './drive.html';
   });
@@ -1367,6 +1425,7 @@ function renderGameEntry() {
       initialScore: { US: totalUS, OPP: totalOPP },
     };
 
+    archiveCurrentGame();
     saveGame(game);
     window.location.href = './drive.html';
   });
