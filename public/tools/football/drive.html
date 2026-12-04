@@ -448,7 +448,17 @@
   table.st { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
   table.st th, table.st td { padding: 7px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
   table.st th:first-child, table.st td:first-child { text-align: left; position: sticky; left: 0; background: var(--bg-2); }
-  table.st th { color: var(--text-dim); font-weight: 500; font-size: 10px; letter-spacing: .5px; }
+  table.st th { color: var(--text-dim); font-weight: 500; font-size: 10px; letter-spacing: .3px; white-space: normal; line-height: 1.15; }
+  /* fit a phone: tighter cells, and the name column gives way (ellipsis) before the table gets wider than the screen */
+  @media (max-width: 520px) {
+    table.st th, table.st td { padding: 7px 5px; }
+    table.st th:first-child, table.st td:first-child { padding-left: 8px; }
+  }
+  @media (max-width: 400px) {
+    table.st { font-size: 11.5px; }
+    table.st th, table.st td { padding: 7px 4px; }
+  }
+  table.st td.st-name { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; }
   table.st tr:last-child td { border-bottom: none; }
   table.st .pn { color: var(--text-dim); }
   table.st.team td.lbl { color: var(--text-dim); }

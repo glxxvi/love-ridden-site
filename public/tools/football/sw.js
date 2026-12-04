@@ -1,5 +1,5 @@
 // sw.js — stale-while-revalidate, HTTP-cache-safe.
-const VERSION = 'v38';
+const VERSION = 'v39';
 const CACHE = `safb-${VERSION}`;
 const SHELL = [
   './', './index.html', './app.js', './storage.js', './roster.js',
@@ -15,14 +15,43 @@ const SHELL = [
   './fonts/Oswald-VariableFont_wght.ttf',
 ];
 
+// Cloudflare serves pages at pretty URLs: /x/drive.html redirects to /x/drive and /x/index.html to /x/.
+// Safari will not show a navigation answered from the service worker with a redirected response
+// ("Response served by service worker has redirections"), so every response is stored un-redirected,
+// under both the URL asked for and the URL it landed on, and pages are looked up by every alias.
+async function cleanResponse(res) {
+  if (!res.redirected) return res;
+  const body = await res.clone().blob();
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+function aliases(pathname) {
+  const out = [pathname];
+  if (pathname.endsWith('/index.html')) out.push(pathname.slice(0, -'index.html'.length));
+  else if (pathname.endsWith('.html')) out.push(pathname.slice(0, -'.html'.length));
+  else if (pathname.endsWith('/')) out.push(pathname + 'index.html');
+  else if (!/\.[a-z0-9]+$/i.test(pathname)) out.push(pathname + '.html');
+  return out;
+}
+async function putClean(cache, keyUrl, res) {
+  const clean = await cleanResponse(res);
+  const urls = new Set([new URL(keyUrl, self.location.href).href.split('?')[0]]);
+  if (res.url) urls.add(res.url.split('?')[0]);
+  for (const u of urls) await cache.put(u, clean.clone());
+}
+async function matchPage(url) {
+  const cache = await caches.open(CACHE);
+  for (const p of aliases(url.pathname)) {
+    const hit = await cache.match(new URL(p, url.origin).href, { ignoreSearch: true });
+    if (hit) return hit;
+  }
+  return null;
+}
+
 // Precache with no-store so we don't inherit stale browser HTTP cache entries.
 async function precache(url) {
   try {
     const res = await fetch(url, { cache: 'no-store' });
-    if (res.ok) {
-      const cache = await caches.open(CACHE);
-      await cache.put(url, res);
-    }
+    if (res.ok) await putClean(await caches.open(CACHE), url, res);
   } catch {}
 }
 
@@ -42,30 +71,18 @@ self.addEventListener('activate', e => {
   );
 });
 
-async function cleanResponse(res) {
-  if (!res.redirected) return res;
-  const body = await res.clone().blob();
-  return new Response(body, {
-    status: res.status,
-    statusText: res.statusText,
-    headers: res.headers,
-  });
-}
-
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
+  const isPage = e.request.mode === 'navigate';
 
-  // cache: 'no-store' forces a real network request, bypassing HTTP cache.
-  const networkPromise = fetch(e.request, { cache: 'no-store' })
+  // A navigation Request can't be re-fetched with options, so pages are fetched by URL (following redirects).
+  const networkPromise = (isPage ? fetch(url.href, { cache: 'no-store', credentials: 'same-origin' }) : fetch(e.request, { cache: 'no-store' }))
     .then(async res => {
       if (res && res.status === 200) {
-        try {
-          const clean = await cleanResponse(res.clone());
-          const cache = await caches.open(CACHE);
-          await cache.put(e.request, clean);
-        } catch {}
+        try { await putClean(await caches.open(CACHE), e.request.url, res.clone()); } catch {}
+        return isPage ? cleanResponse(res) : res;
       }
       return res;
     })
@@ -73,13 +90,16 @@ self.addEventListener('fetch', e => {
 
   e.waitUntil(networkPromise);
 
-  e.respondWith(
-    caches.match(e.request).then(async cached => {
-      if (cached && cached.status === 200 && !cached.redirected) return cached;
-      const res = await networkPromise;
-      if (res) return res;
-      const shell = await caches.match('./index.html');
-      return shell || new Response('', { status: 503 });
-    })
-  );
+  e.respondWith((async () => {
+    const cached = isPage ? await matchPage(url) : await caches.match(e.request);
+    if (cached && cached.status === 200) return cleanResponse(cached);
+    const res = await networkPromise;
+    if (res) return res;
+    if (isPage) {
+      // offline and never cached at this address: fall back to the matching page of the app
+      const shell = await matchPage(new URL(/drive/.test(url.pathname) ? './drive.html' : './index.html', self.location.href));
+      if (shell) return cleanResponse(shell);
+    }
+    return new Response('Offline and not cached yet', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+  })());
 });

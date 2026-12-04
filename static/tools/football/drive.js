@@ -1988,12 +1988,22 @@ function isCaptain(p) {
 function playerLabel(p) {
   return `<span class="pn">#${p.num ?? '?'}</span> ${escapeHtml(p.name || '')}${isCaptain(p) ? ' <span class="cap-c">C</span>' : ''}`;
 }
+// Box-score tables are sized to fit a phone without sideways scrolling: columns that are zero for every
+// player in the table are dropped (the first two always stay), names are shortened to "C. Montgomery",
+// and two-word headers wrap. The scroll box only ever scrolls as a fallback.
+const isZeroCell = v => /^(0|–|-|0\/0|0-0|0\.0)?$/.test(String(v).trim());
+function shortName(name) {
+  const parts = String(name || '').trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[0][0]}. ${parts.slice(1).join(' ')}` : (parts[0] || '');
+}
 function statTable(cat, players) {
   const rows = players.filter(cat.has).sort((a, b) => cat.sort(b) - cat.sort(a));
   if (!rows.length) return '';
+  const cols = cat.cols.filter((c, i) => i < 2 || rows.some(p => !isZeroCell(c[1](p))));
+  const label = p => `<span class="pn">#${p.num ?? '?'}</span> ${escapeHtml(shortName(p.name))}${isCaptain(p) ? ' <span class="cap-c">C</span>' : ''}`;
   return `<section class="st-sec"><h3>${cat.title}</h3><div class="st-scroll"><table class="st">
-    <thead><tr><th>Player</th>${cat.cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(p => `<tr><td>${playerLabel(p)}</td>${cat.cols.map(c => `<td>${c[1](p)}</td>`).join('')}</tr>`).join('')}</tbody>
+    <thead><tr><th>Player</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(p => `<tr><td class="st-name">${label(p)}</td>${cols.map(c => `<td>${c[1](p)}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div></section>`;
 }
 
