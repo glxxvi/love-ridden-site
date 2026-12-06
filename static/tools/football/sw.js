@@ -1,5 +1,5 @@
 // sw.js — stale-while-revalidate, HTTP-cache-safe.
-const VERSION = 'v42';
+const VERSION = 'v43';
 const CACHE = `safb-${VERSION}`;
 // School logos never change, so they live in their own cache that app updates don't wipe.
 // (They used to be cleared with every update, which is how an opponent's logo went blank offline.)
