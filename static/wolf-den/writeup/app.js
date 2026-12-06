@@ -1,14 +1,17 @@
 // app.js — the Wolf Den writeup tool: a form on one side, the forum post rendering live on the other.
 // Everything is kept in one plain object (the "writeup"). Typing updates it and redraws the preview;
 // Copy HTML hands over the finished post. Drafts stay in this browser; Export/Import moves them around.
-import { buildPost, esc } from './render.js';
+import { buildPost, esc, pollOf, pollMock } from './render.js';
 import { loadSchools, searchSchools, norm } from '/tools/football/schools.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const RAW = 'https://raw.githubusercontent.com/glxxvi/love-ridden-site/refs/heads/master/static';
 const STORE = 'wd-writeup-v1';
 
-let css = '', schools = [], stadiums = [], w = null;
+let css = '', schools = [], stadiums = [], addresses = {}, wordmarks = {}, w = null;
+const WM = 'wd-wordmarks-v1';
+const localMarks = () => { try { return JSON.parse(localStorage.getItem(WM) || '{}'); } catch (e) { return {}; } };
+const rememberMark = (id, url) => { if (!id) return; try { const m = localMarks(); if (url) m[id] = url; else delete m[id]; localStorage.setItem(WM, JSON.stringify(m)); } catch (e) {} };
 let store = { current: null, drafts: {} };
 let lastField = null;
 
@@ -36,13 +39,13 @@ function blank(keepL) {
     v: 1, title: 'New writeup',
     L: keepL ? clone(keepL) : { city: '', mascot: '', logo: '', wordmark: '', c1: '#c8102e', c2: '#111111' },
     R: { city: '', mascot: '', logo: '', wordmark: '', c1: '#444444', c2: '#dddddd' },
-    kicker: 'Wolf Den Preview', headline: '', poll: 'Who do you have taking it?', date: '', time: '19:00',
+    kicker: 'Wolf Den Preview', headline: '', poll: { show: true, title: '', question: 'Who do you have taking it?', opts: [{ team: 'L', text: '' }, { team: 'R', text: '' }] }, date: '', time: '19:00',
     venue: { name: '', city: '', lat: null, lng: null, address: '', tip: '' }, chips: [{ text: '', hot: true }],
     watch: { text: '', link: '', linkText: 'Watch' }, tickets: { prices: [['Adults', ''], ['Students', '']], tip: '', link: '', linkText: 'Buy online' },
     season: ['Record', 'PPG', 'OPPG', 'Rush YPG', 'Pass YPG', 'Last Week', 'Current Streak'].map((label) => ({ label, L: '', R: '' })),
     district: [{ label: 'District', L: '', R: '' }, { label: 'Dist. PPG', L: '', R: '', vs: 'PPG', better: 'high' }, { label: 'Dist. OPPG', L: '', R: '', vs: 'OPPG', better: 'low' },
       { label: 'Dist. Rush YPG', L: '', R: '', vs: 'Rush YPG', better: 'high' }, { label: 'Dist. Pass YPG', L: '', R: '', vs: 'Pass YPG', better: 'high' }],
-    story: ['', '', '', ''], players: [], series: { sub: 'First meeting' },
+    story: ['', '', '', ''], players: [], series: { auto: true, sub: 'First meeting', rows: [] },
     programs: { sub: '', L: { name: '', facts: [] }, R: { name: '', facts: [] }, rows: [] },
     road: { show: false, sub: 'Winner → AT&T', semis: [], final: { title: '', sub: '' }, paths: [], foot: '' },
     notes: '', sources: [], photos: [],
@@ -53,10 +56,11 @@ function blank(keepL) {
 const field = (label, k, opts = {}) => {
   const v = get(w, k) ?? '';
   const type = opts.type || 'text';
+  const thumb = opts.img ? `<img class="thumb" data-thumb="${k}" alt=""${v ? ` src="${esc(v)}"` : ' hidden'}>` : '';
   const inp = type === 'textarea'
     ? `<textarea data-k="${k}" placeholder="${esc(opts.ph || '')}">${esc(v)}</textarea>`
     : `<input type="${type}" data-k="${k}" value="${esc(v)}" placeholder="${esc(opts.ph || '')}"${opts.num ? ' inputmode="decimal"' : ''}>`;
-  return label ? `<label class="f">${esc(label)}${inp}</label>` : inp;
+  return label ? `<label class="f">${esc(label)}${thumb}${inp}</label>` : (thumb ? `<span class="imgf">${thumb}${inp}</span>` : inp);
 };
 const check = (label, k) => `<label class="f inline"><input type="checkbox" data-k="${k}"${get(w, k) ? ' checked' : ''}> ${esc(label)}</label>`;
 const btn = (txt, act, extra = '') => `<button type="button" class="b sm" data-act="${act}"${extra}>${txt}</button>`;
@@ -70,8 +74,9 @@ function teamBox(s) {
     <div class="who">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ''}<span>${s === 'L' ? 'Left' : 'Right'} team${t.city ? ` · ${esc(t.city)} ${esc(t.mascot)}` : ''}</span></div>
     <div class="pick"><input type="search" data-pick="${s}" placeholder="Search schools to fill this side" aria-label="Find a school"><div role="listbox" hidden></div></div>
     <div class="row2">${field('City / school', s + '.city')}${field('Mascot', s + '.mascot')}</div>
-    ${field('Logo URL', s + '.logo', { type: 'url' })}
-    ${field('Word mark URL (optional)', s + '.wordmark', { type: 'url' })}
+    ${field('Logo URL', s + '.logo', { type: 'url', img: 1 })}
+    ${field('Word mark URL (optional)', s + '.wordmark', { type: 'url', img: 1 })}
+    ${t.id ? `<div class="hint">${wordmarks[t.id] ? 'Word mark on file for this school.' : 'A word mark you paste here is remembered for this school on this device. To keep it for good, add it as static/logos/wordmarks/' + esc(t.id) + '.png in the site.'}</div>` : ''}
     <div class="row2">
       <label class="f">Primary color<span style="display:flex;gap:.4rem"><input type="color" data-k="${s}.c1" value="${toHex(t.c1)}"><input type="text" data-k="${s}.c1" value="${esc(t.c1 || '')}"></span></label>
       <label class="f">Secondary color<span style="display:flex;gap:.4rem"><input type="color" data-k="${s}.c2" value="${toHex(t.c2)}"><input type="text" data-k="${s}.c2" value="${esc(t.c2 || '')}"></span></label>
@@ -91,7 +96,7 @@ function cmpGrid(key, withVs) {
 function playerCard(p, i) {
   return `<div class="card">${del(`rm:players:${i}`)}
     <div class="row3"><label class="f">Team<select data-k="players.${i}.side"><option value="L"${p.side !== 'R' ? ' selected' : ''}>${esc(w.L.city || 'Left')}</option><option value="R"${p.side === 'R' ? ' selected' : ''}>${esc(w.R.city || 'Right')}</option></select></label>${field('Name', `players.${i}.name`)}${field('Number', `players.${i}.num`)}</div>
-    <div class="row3">${field('Class', `players.${i}.cls`, { ph: 'SR' })}${field('Position', `players.${i}.pos`, { ph: 'QB' })}${field('Photo URL', `players.${i}.photo`, { type: 'url' })}</div>
+    <div class="row3">${field('Class', `players.${i}.cls`, { ph: 'SR' })}${field('Position', `players.${i}.pos`, { ph: 'QB' })}${field('Photo URL', `players.${i}.photo`, { type: 'url', img: 1 })}</div>
     <div class="row2">${[0, 1, 2, 3].map((j) => `<span style="display:flex;gap:.3rem">${field('', `players.${i}.stats.${j}.0`, { ph: 'value' })}${field('', `players.${i}.stats.${j}.1`, { ph: 'label' })}</span>`).join('')}</div>
     ${field('Spotlight line', `players.${i}.spot`)}
     <div>${i > 0 ? btn('↑ Move up', `up:players:${i}`) : ''}</div>
@@ -101,11 +106,92 @@ function playerCard(p, i) {
 function coachBox(s) {
   const c = w.programs[s] || (w.programs[s] = { name: '', facts: [] });
   return `<div class="card"><b>${esc(w[s].city || (s === 'L' ? 'Left' : 'Right'))} coach</b>
-    <div class="row2">${field('Name', `programs.${s}.name`)}${field('Photo URL', `programs.${s}.photo`, { type: 'url' })}</div>
+    <div class="row2">${field('Name', `programs.${s}.name`)}${field('Photo URL', `programs.${s}.photo`, { type: 'url', img: 1 })}</div>
     <div class="row2">${field('Season', `programs.${s}.years`, { ph: '6th season' })}${field('Tenure', `programs.${s}.since`, { ph: '2021–Now' })}</div>
     <div class="list">${(c.facts || []).map((f, i) => `<span style="display:flex;gap:.3rem;align-items:center">${field('', `programs.${s}.facts.${i}.0`, { ph: 'label' })}${field('', `programs.${s}.facts.${i}.1`, { ph: 'value' })}${del(`rm:programs.${s}.facts:${i}`)}</span>`).join('')}</div>
     ${btn('+ Fact', `add:programs.${s}.facts`)}
   </div>`;
+}
+
+function seriesForm() {
+  const s = w.series;
+  s.rows ||= [];
+  return `${check('Fill in from the game data when both teams are picked', 'series.auto')}
+    ${btn('↻ Refresh from data', 'series')}
+    ${field('Tile subtitle', 'series.sub', { ph: 'First meeting' })}
+    ${field('Panel heading', 'series.title')}
+    <div class="list">${s.rows.map((r, i) => `<span style="display:grid;grid-template-columns:1fr 1.2fr 1fr auto;gap:.3rem">${field('', `series.rows.${i}.0`)}${field('', `series.rows.${i}.1`)}${field('', `series.rows.${i}.2`)}${del(`rm:series.rows:${i}`)}</span>`).join('')}</div>
+    ${btn('+ Row', 'add:series.rows')}
+    ${field('Note under the table', 'series.foot')}
+    <div class="hint">${s.auto ? 'Filled in from the game data (every game since 1998, playoff games before that). Editing a row turns autofill off.' : 'Autofill is off, so your rows stay as typed.'} A * in front of a result makes it bold (the winner). Scores the two teams' own schedules disagree on get a red box.</div>`;
+}
+
+// ---------- series from the game data ----------
+const gameCache = {};
+const teamGames = (id) => (gameCache[id] ||= fetch(`/wolf-den/data/games/${id}.json`).then((r) => (r.ok ? r.json() : { g: [] })).then((d) => d.g).catch(() => []));
+const cityOf = (id, fallback) => (schools.find((t) => t.id === id) || {}).city || fallback || id;
+const yr = (d) => String(d).slice(0, 4);
+const res = (pf, pa) => (pf > pa ? 'W' : pf < pa ? 'L' : 'T');
+const flag = (g, txt) => (g[6] === 'd' ? `{{${txt}}}` : txt);
+async function autoSeries(force) {
+  const s = w.series;
+  if (!w.L.id || !w.R.id || (!s.auto && !force)) return;
+  const Lid = w.L.id, Rid = w.R.id, Lc = w.L.city, Rc = w.R.city;
+  const [Lg, Rg] = await Promise.all([teamGames(Lid), teamGames(Rid)]);
+  if (w.L.id !== Lid || w.R.id !== Rid) return;           // teams changed while loading
+  const meet = Lg.filter((g) => g[1] === Rid && !(w.date && String(g[0]) >= w.date));
+  const out = { auto: true };
+  if (meet.length) {
+    let W = 0, L = 0, T = 0;
+    for (const g of meet) { const r = res(g[3], g[4]); r === 'W' ? W++ : r === 'L' ? L++ : T++; }
+    const rec = `${W}-${L}${T ? '-' + T : ''}`;
+    out.sub = W > L ? `${Lc} leads ${rec}` : L > W ? `${Rc} leads ${L}-${W}${T ? '-' + T : ''}` : `Tied ${rec}`;
+    out.title = `${meet.length} meeting${meet.length > 1 ? 's' : ''} since ${yr(meet[0][0])}`;
+    out.rows = meet.slice(-8).reverse().map((g) => {
+      const won = g[3] > g[4], lost = g[3] < g[4];
+      return [`${won ? '*' : ''}${flag(g, String(g[3]))}`, [yr(g[0]), g[5]].filter(Boolean).join(' · '), `${lost ? '*' : ''}${flag(g, String(g[4]))}`];
+    });
+    out.foot = `${meet.length > 8 ? 'Last 8 shown. ' : ''}Every game since 1998; before that, playoff games only.`;
+  } else {
+    const season = w.date ? w.date.slice(0, 4) : yr(Lg.at(-1)?.[0] || '');
+    const inSeason = (gs) => gs.filter((g) => yr(g[0]) === season && g[1] && !(w.date && String(g[0]) >= w.date));
+    const Ls = inSeason(Lg), Rs = inSeason(Rg);
+    const Rby = new Map(Rs.map((g) => [g[1], g]));
+    const common = Ls.filter((g) => Rby.has(g[1]) && g[1] !== Lid && g[1] !== Rid);
+    out.sub = 'First meeting';
+    out.rows = [];
+    if (common.length) {
+      out.title = `No meetings on record. Common opponents in ${season}:`;
+      out.rows = common.map((g) => { const r = Rby.get(g[1]); return [flag(g, `${res(g[3], g[4])} ${g[3]}-${g[4]}`), cityOf(g[1]), flag(r, `${res(r[3], r[4])} ${r[3]}-${r[4]}`)]; });
+      out.foot = `Each side's result against the shared opponent.`;
+    } else {
+      // one step apart: Left played X, X played Y, Right played Y
+      const Ropp = new Set(Rs.map((g) => g[1]));
+      const chains = [];
+      for (const g of Ls) {
+        if (g[1] === Rid) continue;
+        const xg = await teamGames(g[1]);
+        for (const h of xg) if (yr(h[0]) === season && h[1] && Ropp.has(h[1]) && h[1] !== Lid && !(w.date && String(h[0]) >= w.date)) chains.push([g, h, Rby.get(h[1])]);
+      }
+      if (w.L.id !== Lid || w.R.id !== Rid) return;
+      out.title = chains.length ? `No meetings on record and no common opponents. One step apart in ${season}:` : `No meetings on record.`;
+      out.rows = chains.slice(0, 6).map(([g, h, r]) => [`${flag(g, `${res(g[3], g[4])} ${g[3]}-${g[4]}`)} vs ${cityOf(g[1])}`, `${cityOf(g[1])} ${flag(h, `${res(h[3], h[4])} ${h[3]}-${h[4]}`)} vs ${cityOf(h[1])}`, `${flag(r, `${res(r[3], r[4])} ${r[3]}-${r[4]}`)} vs ${cityOf(r[1])}`]);
+      out.foot = chains.length ? `${Lc} results on the left, ${Rc} on the right; the middle links the two.` : '';
+    }
+  }
+  w.series = out;
+  changed(true);
+}
+
+function pollForm() {
+  if (typeof w.poll === 'string' || !w.poll) w.poll = pollOf(w);
+  const p = w.poll;
+  const teamSel = (i) => `<select data-k="poll.opts.${i}.team"><option value="L"${p.opts[i].team === 'L' ? ' selected' : ''}>${esc(w.L.city || 'Left team')} (logo + colors)</option><option value="R"${p.opts[i].team === 'R' ? ' selected' : ''}>${esc(w.R.city || 'Right team')} (logo + colors)</option><option value="none"${p.opts[i].team === 'none' ? ' selected' : ''}>Neither (gray, no logo)</option></select>`;
+  return `${check('Style the forum poll for this game', 'poll.show')}
+    ${field('Poll title on the forum (preview only)', 'poll.title', { ph: 'Poll' })}
+    ${field('Question', 'poll.question', { ph: 'Who do you have taking it?' })}
+    <div class="row2">${[0, 1].map((i) => `<div class="card"><b>Option ${i + 1}</b><label class="f">Goes with${teamSel(i)}</label>${field('Option text (as typed on the forum)', `poll.opts.${i}.text`, { ph: i ? (w.R.city || '') : (w.L.city || '') })}</div>`).join('')}</div>
+    <div class="hint">Enter the options on the forum in this same order: option 1 first. The tool matches each option to its team's logo and colors by order. Quotes and line breaks in the question are made safe automatically.</div>`;
 }
 
 function drawForm() {
@@ -124,8 +210,8 @@ function drawForm() {
       <div class="hint">${w.venue.lat ? `Map pin: ${w.venue.lat}, ${w.venue.lng} (from the stadium list)` : 'Pick a stadium from the search to drop an exact map pin; otherwise the map searches the name and address.'}</div>
       <b style="font-size:.85rem">Tags under the date</b>
       <div class="list">${w.chips.map((c, i) => `<span style="display:flex;gap:.4rem;align-items:center">${field('', `chips.${i}.text`, { ph: 'State Semifinal' })}<label class="f inline"><input type="checkbox" data-k="chips.${i}.hot"${c.hot ? ' checked' : ''}> bold</label>${del(`rm:chips:${i}`)}</span>`).join('')}</div>
-      ${btn('+ Tag', 'add:chips')}
-      ${field('Poll question', 'poll')}`),
+      ${btn('+ Tag', 'add:chips')}`),
+    sec('poll', 'Poll', pollOf(w).show ? pollOf(w).question : 'off', pollForm()),
     sec('panels', 'Map, Watch & Tickets', '', `
       ${field('How to watch', 'watch.text', { type: 'textarea' })}
       <div class="row2">${field('Watch link', 'watch.link', { type: 'url' })}${field('Link text', 'watch.linkText')}</div>
@@ -145,7 +231,7 @@ function drawForm() {
       ${btn('+ Paragraph', 'add:story')}`),
     sec('players', 'Key players', `${w.players.length} cards`, `<div class="list">${w.players.map(playerCard).join('')}</div>${btn('+ Player', 'add:players')}
       <div class="hint">Cards show in this order. Alternate sides for the swipe.</div>`),
-    sec('series', 'Series', '', `${field('Tile subtitle', 'series.sub', { ph: 'First meeting' })}<div class="hint">Past meetings and common opponents will fill in here from the game data in the next round.</div>`),
+    sec('series', 'Series', w.series.sub || '', seriesForm()),
     sec('programs', 'Programs & coaches', '', `${field('Tile subtitle', 'programs.sub', { ph: '1 title vs 4' })}<div class="row2">${coachBox('L')}${coachBox('R')}</div>
       <b style="font-size:.85rem">Program rows</b>
       <div class="list">${w.programs.rows.map((r, i) => `<span style="display:grid;grid-template-columns:1fr 1.2fr 1fr auto;gap:.3rem">${field('', `programs.rows.${i}.0`)}${field('', `programs.rows.${i}.1`, { ph: 'State titles' })}${field('', `programs.rows.${i}.2`)}${del(`rm:programs.rows:${i}`)}</span>`).join('')}</div>
@@ -154,7 +240,7 @@ function drawForm() {
       ${field('Tile subtitle', 'road.sub')}
       <b style="font-size:.85rem">Semifinal boxes</b>
       <div class="list">${r.semis.map((s, i) => `<div class="card">${del(`rm:road.semis:${i}`)}${field('Label', `road.semis.${i}.label`, { ph: 'Region III vs IV · Thu, Dec 10 · New Caney' })}${check('Highlight (this game)', `road.semis.${i}.now`)}
-        ${[0, 1].map((j) => `<div class="row3">${field('', `road.semis.${i}.teams.${j}.name`, { ph: 'Team' })}${field('', `road.semis.${i}.teams.${j}.rec`, { ph: '12-2' })}<span style="display:flex;gap:.3rem"><input type="color" data-k="road.semis.${i}.teams.${j}.color" value="${toHex(get(w, `road.semis.${i}.teams.${j}.color`))}">${field('', `road.semis.${i}.teams.${j}.logo`, { ph: 'logo URL' })}</span></div>`).join('')}</div>`).join('')}</div>
+        ${[0, 1].map((j) => `<div class="row3">${field('', `road.semis.${i}.teams.${j}.name`, { ph: 'Team' })}${field('', `road.semis.${i}.teams.${j}.rec`, { ph: '12-2' })}<span style="display:flex;gap:.3rem"><input type="color" data-k="road.semis.${i}.teams.${j}.color" value="${toHex(get(w, `road.semis.${i}.teams.${j}.color`))}">${field('', `road.semis.${i}.teams.${j}.logo`, { ph: 'logo URL', img: 1 })}</span></div>`).join('')}</div>`).join('')}</div>
       ${btn('+ Semifinal', 'add:road.semis')}
       <div class="row2">${field('Final title', 'road.final.title', { ph: '2A Division I State Final' })}${field('Final details', 'road.final.sub', { type: 'textarea', ph: 'Dec. 16–19\nAT&T Stadium, Arlington' })}</div>
       <b style="font-size:.85rem">How they got here</b>
@@ -178,13 +264,14 @@ const NEW = {
   players: () => ({ side: w.players.length % 2 ? 'R' : 'L', name: '', num: '', cls: '', pos: '', photo: '', stats: [['', ''], ['', ''], ['', ''], ['', '']], spot: '' }),
   'programs.L.facts': () => ['', ''], 'programs.R.facts': () => ['', ''], 'programs.rows': () => ['', '', ''],
   'road.semis': () => ({ label: '', now: false, teams: [{ name: '', rec: '', color: '#888888', logo: '' }, { name: '', rec: '', color: '#888888', logo: '' }] }),
-  'road.paths': () => ['', '', '', '', ''], sources: () => ['', ''], photos: () => '',
+  'road.paths': () => ['', '', '', '', ''], 'series.rows': () => ['', '', ''], sources: () => ['', ''], photos: () => '',
 };
 
 function act(a) {
   const [op, key, idx] = a.split(':');
-  if (op === 'swap') { [w.L, w.R] = [w.R, w.L]; for (const r of [...w.season, ...w.district]) [r.L, r.R] = [r.R, r.L]; w.players.forEach((p) => (p.side = p.side === 'R' ? 'L' : 'R')); [w.programs.L, w.programs.R] = [w.programs.R, w.programs.L]; w.programs.rows.forEach((r) => ([r[0], r[2]] = [r[2], r[0]])); w.road.paths.forEach((p) => { [p[1], p[3]] = [p[3], p[1]]; [p[2], p[4]] = [p[4], p[2]]; }); }
+  if (op === 'swap') { setTimeout(autoSeries, 0); [w.L, w.R] = [w.R, w.L]; for (const r of [...w.season, ...w.district]) [r.L, r.R] = [r.R, r.L]; w.players.forEach((p) => (p.side = p.side === 'R' ? 'L' : 'R')); [w.programs.L, w.programs.R] = [w.programs.R, w.programs.L]; w.programs.rows.forEach((r) => ([r[0], r[2]] = [r[2], r[0]])); w.road.paths.forEach((p) => { [p[1], p[3]] = [p[3], p[1]]; [p[2], p[4]] = [p[4], p[2]]; }); }
   const list = key && get(w, key);
+  if (op === 'series') { autoSeries(true); return; }
   if (op === 'add') { if (!list) set(w, key, []); get(w, key).push(NEW[key] ? NEW[key]() : ''); }
   if (op === 'rm') list.splice(+idx, 1);
   if (op === 'up' && +idx > 0) list.splice(+idx - 1, 0, list.splice(+idx, 1)[0]);
@@ -195,11 +282,17 @@ function act(a) {
 function pickTeam(s, t) {
   const logo = t.logo ? (t.logo.startsWith('http') ? t.logo : RAW + t.logo) : '';
   const prev = w[s];
-  w[s] = { id: t.id, city: t.city, mascot: t.mascot, logo, wordmark: prev.id === t.id ? prev.wordmark : '', c1: t.brand.primary || t.primary, c2: t.brand.secondary || t.secondary };
+  const pl = typeof w.poll === 'object' && w.poll ? w.poll : null;
+  if (pl) (pl.opts || []).forEach((o) => { if (o.team === s && (!o.text || o.text === prev.city)) o.text = t.city; });
+  const mark = localMarks()[t.id] || wordmarks[t.id] || (prev.id === t.id ? prev.wordmark : '');
+  w[s] = { id: t.id, city: t.city, mascot: t.mascot, logo, wordmark: mark, c1: t.brand.primary || t.primary, c2: t.brand.secondary || t.secondary };
   changed(true);
+  if (!mark) fetch(`/logos/wordmarks/${t.id}.png`, { method: 'HEAD' }).then((r) => { if (r.ok && w[s].id === t.id && !w[s].wordmark) { w[s].wordmark = `${RAW}/logos/wordmarks/${t.id}.png`; changed(true); } }).catch(() => {});
+  autoSeries();
 }
 function pickVenue(v) {
-  w.venue = { ...w.venue, name: v.n, city: v.c, lat: v.y, lng: v.x };
+  const same = w.venue && w.venue.name === v.n && w.venue.city === v.c;
+  w.venue = { name: v.n, city: v.c, lat: v.y, lng: v.x, address: addresses[v.k] || '', tip: same ? w.venue.tip || '' : '' };
   changed(true);
 }
 function showPicks(inp) {
@@ -237,7 +330,7 @@ function drawPreview() {
   pvTimer = setTimeout(async () => {
     const doc = await frameDoc();
     const { html } = buildPost(w, css);
-    doc.getElementById('post').innerHTML = html;
+    doc.getElementById('post').innerHTML = html + pollMock(w);
     doc.body.classList.toggle('dark', $('#pvFrame').classList.contains('dark'));
   }, 120);
 }
@@ -274,9 +367,14 @@ function wire() {
     if (el.dataset.pick) { showPicks(el); return; }
     const k = el.dataset.k; if (!k) return;
     set(w, k, el.type === 'checkbox' ? el.checked : el.value);
+    if (/^series\.(rows|title|foot|sub)/.test(k)) w.series.auto = false;
+    if (k === 'series.auto' && el.checked) autoSeries(true);
     if (el.type === 'color') ed.querySelectorAll(`input[type=text][data-k="${k}"]`).forEach((x) => (x.value = el.value));
     else if (/\.c[12]$/.test(k)) ed.querySelectorAll(`input[type=color][data-k="${k}"]`).forEach((x) => (x.value = toHex(el.value)));
     el.classList.toggle('unv-has', /\{\{.+?\}\}|\d~/.test(el.value || ''));
+    const th = ed.querySelector(`img[data-thumb="${k}"]`);
+    if (th) { th.hidden = !el.value; if (el.value) th.src = el.value; }
+    const wm = k.match(/^(L|R)\.wordmark$/); if (wm) rememberMark(w[wm[1]].id, el.value);
     const structural = el.type === 'checkbox' || el.tagName === 'SELECT' || k === 'title' || /^(L|R)\.city$/.test(k);
     if (structural && k !== 'title') changed(false); else changed(false);
     if (k === 'title') drawDrafts();
@@ -322,6 +420,7 @@ function wire() {
     d.players = d.players.filter((p) => p.side !== 'R');
     d.programs.R = { name: '', facts: [] }; d.programs.rows.forEach((r) => (r[2] = ''));
     d.road.paths.forEach((p) => { p[3] = ''; p[4] = ''; });
+    d.series = { auto: true, sub: 'First meeting', rows: [] };
     use(d); toast('New week: your side kept, opponent cleared');
   });
   $('#blank').addEventListener('click', () => { use(blank(w.L)); toast('Started a blank writeup'); });
@@ -355,8 +454,11 @@ function wire() {
   ]);
   css = c;
   loadSchools().then((s) => (schools = s)).catch(() => {});
+  fetch('/wolf-den/writeup/stadium-addresses.json').then((r) => r.json()).then((d) => (addresses = d)).catch(() => {});
+  fetch('/wolf-den/writeup/wordmarks.json').then((r) => r.json()).then((d) => (wordmarks = d)).catch(() => {});
   fetch('/wolf-den/map/stadiums.json').then((r) => r.json()).then((d) => (stadiums = d.v || [])).catch(() => {});
   wire();
   if (store.current && store.drafts[store.current]) { w = store.drafts[store.current]; changed(true); }
   else use(sample, 'sample');
+  if (w.series && w.series.auto && !(w.series.rows || []).length) loadSchools().then((s) => { schools = s; autoSeries(); });
 })();

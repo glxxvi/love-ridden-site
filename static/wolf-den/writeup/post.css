@@ -562,3 +562,25 @@ section[data-controller="core.front.core.poll"] .cPollButtons button[type="submi
 .wd .unv::after { content: ""; position: absolute; inset: -2px -4px; border-radius: 4px; background: rgba(217,30,24,.16); border: 1px dashed rgba(217,30,24,.75); pointer-events: none; }
 .wd p .unv, .wd .spot .unv { white-space: normal; }
 .wd .legend .unv { margin: 0 4px; }
+
+/* Series panel (past meetings or common opponents) */
+.wd .o-bs, .wd .c-bs { --ic: var(--i-history); }
+.wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs) { grid-column: span 2; }
+@media (min-width: 700px) {
+  .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs) { grid-column: span 4; }
+  .wd #wd-bp:checked ~ .tiles > label.o-bs { grid-column: span 6; }
+}
+@media (max-width: 699px) {
+  .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs) { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 10px 6px; row-gap: 4px; }
+  .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs)::before { grid-row: auto; }
+  .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs) small, .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs)::after { display: none; }
+  .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs) b { font-size: .8em; line-height: 1.2; }
+}
+.wd #wd-bs:checked ~ .tiles .ps { display: block; }
+.wd #wd-bs:checked ~ .tiles .o-bs { display: none !important; }
+.wd #wd-bs:checked ~ .tiles .c-bs { display: grid !important; grid-column: 1 / -1 !important; justify-content: center; text-align: center; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.wd .ps h4 { margin: 0 0 6px; font-size: .9em; }
+.wd .ps .mini td:first-child, .wd .ps .mini td:last-child { width: 38%; }
+.wd .ps .mini td { font-weight: 600; }
+.wd .ps .mini td.w { font-weight: 900; }
+.wd .ps .foot { font-size: .78em; color: var(--muted); margin-top: 8px; }

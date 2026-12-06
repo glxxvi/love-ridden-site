@@ -33,6 +33,37 @@ const initials = (name) => String(name || '').split(/\s+/).filter(Boolean).map((
 const ord = (n) => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
 export { ord };
 
+// A CSS string can't hold a raw quote, backslash or line break: one stray character there breaks the whole poll style.
+const cssStr = (t) => String(t ?? '').replace(/[\r\n]+/g, ' ').replace(/[<>]/g, '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+export function pollOf(w) {
+  const p = w.poll;
+  if (typeof p === 'string' || !p) return { show: true, question: p || 'Who do you have taking it?', opts: [{ team: 'L', text: '' }, { team: 'R', text: '' }] };
+  return p;
+}
+function pollMap(w) {
+  const p = pollOf(w);
+  const v = (o, i) => o.team === 'L' ? `--t${i}: var(--home); --t${i}b: var(--home2); --t${i}-logo: var(--home-logo);`
+    : o.team === 'R' ? `--t${i}: var(--away); --t${i}b: var(--away2); --t${i}-logo: var(--away-logo);`
+    : `--t${i}: #6b7280; --t${i}b: #e5e7eb; --t${i}-logo: none;`;
+  return `/* Poll: which team's color and logo goes with each option, in the order the options are entered on the forum */
+section[data-controller="core.front.core.poll"] {
+  ${(p.opts || []).slice(0, 2).map((o, i) => v(o, i + 1)).join('\n  ')}
+}`;
+}
+export function pollMock(w) {
+  const p = pollOf(w);
+  if (!p.show) return '';
+  const name = (o) => o.text || (o.team === 'L' ? w.L.city : o.team === 'R' ? w.R.city : 'Other');
+  const pct = [58, 42];
+  return `<section data-controller="core.front.core.poll" style="margin-top:28px">
+  <h2 class="ipsType_sectionTitle">${esc(p.title || 'Poll')}<p>Preview of the forum poll</p></h2>
+  <ol class="cPollList" style="list-style:none;padding:0"><li><h3><span>1. ${esc(p.question)}</span></h3>
+  <ul class="cPollList_choices" style="list-style:none;padding:0">${(p.opts || []).slice(0, 2).map((o, i) => `<li>
+    <div class="ipsGrid_span4">${esc(name(o))}</div>
+    <div class="ipsGrid_span7"><span class="cPollVoteBar"><span class="cPollVoteBar_inside" style="width: ${pct[i]}%" data-votes="${pct[i]}%"></span></span></div>
+    <div class="ipsGrid_span1"><a>${pct[i] / 2} votes</a></div></li>`).join('')}</ul></li></ol></section>`;
+}
+
 function weekBlock(w) {
   return `.wd, section[data-controller="core.front.core.poll"] {
   --home: ${w.L.c1 || '#555'};  --home2: ${w.L.c2 || '#111'};
@@ -40,7 +71,7 @@ function weekBlock(w) {
   --home-logo: url(${w.L.logo || ''});
   --away-logo: url(${w.R.logo || ''});
 }
-section[data-controller="core.front.core.poll"] .cPollList > li > h3 > span::after { content: "${String(w.poll || 'Who do you have taking it?').replace(/["\\]/g, '')}"; }`;
+section[data-controller="core.front.core.poll"] .cPollList > li > h3 > span::after { content: "${cssStr(pollOf(w).question || 'Who do you have taking it?')}"; }`;
 }
 
 function teamCell(t) {
@@ -215,7 +246,15 @@ function tiles(w) {
     const n = (w.players || []).filter((x) => x.name).length;
     parts.push(`<label class="btn tile o-bk" for="wd-bk"><b>Key Players</b><small>${n} to watch</small></label><label class="btn tile shut c-bk" for="wd-b0"><b>Key Players</b><small>${n} to watch</small></label>`, k);
   }
-  parts.push(`<label class="btn tile none" for="wd-bs"><b>Series</b><small>${esc(s.sub || 'First meeting')}</small></label>`);
+  const sr = (s.rows || []).filter((r) => r.some(Boolean));
+  if (sr.length) {
+    parts.push(`<label class="btn tile o-bs" for="wd-bs"><b>Series</b><small>${esc(s.sub || '')}</small></label><label class="btn tile shut c-bs" for="wd-b0"><b>Series</b><small>${esc(s.sub || '')}</small></label>`,
+      `<div class="tpanel ps">
+			${s.title ? `<h4>${fmt(s.title)}</h4>` : ''}
+			<table class="mini"><tbody>${sr.map(([a, b, c]) => `<tr><td${/^\*/.test(a) ? ' class="w"' : ''}>${fmt(String(a).replace(/^\*/, ''))}</td><td>${fmt(b)}</td><td${/^\*/.test(c) ? ' class="w"' : ''}>${fmt(String(c).replace(/^\*/, ''))}</td></tr>`).join('')}</tbody></table>
+			${s.foot ? `<p class="foot">${fmt(s.foot)}</p>` : ''}
+		</div>`);
+  } else parts.push(`<label class="btn tile none" for="wd-bs"><b>Series</b><small>${esc(s.sub || 'First meeting')}</small></label>`);
   if (p) parts.push(`<label class="btn tile o-bp" for="wd-bp"><b>Programs</b><small>${esc((w.programs || {}).sub || 'Head to head')}</small></label><label class="btn tile shut c-bp" for="wd-b0"><b>Programs</b><small>${esc((w.programs || {}).sub || 'Head to head')}</small></label>`, p);
   if (rd) parts.push(`<label class="btn tile o-br" for="wd-br"><b>Road to State</b><small>${esc((w.road || {}).sub || '')}</small></label><label class="btn tile shut c-br" for="wd-b0"><b>Road to State</b><small>${esc((w.road || {}).sub || '')}</small></label>`, rd);
   return `<div class="tiles">
@@ -271,7 +310,9 @@ export function buildPost(w, css) {
    ========================================================= */
 ${weekBlock(w)}
 
-${css}</style>
+${css}
+
+${pollMap(w)}</style>
 <div class="wd">
 	${inputs}${body}
 	${notes(w, unconfirmed)}
