@@ -1,10 +1,13 @@
 address,lat,lon,source
 1 battlin buc blvd corpus christi tx 78407,27.794801,-97.422239,census
+1 bearkat blvd raymondville tx 78580,26.469414,-97.774731,osm
 1 bearkat dr cushing tx 75760,31.820206,-94.837596,osm
 1 bobcat lane hallsville tx 75650,32.489448,-94.572483,osm
 1 bulldog dr jefferson tx 75657,32.776318,-94.357182,census
 1 eagle dr eddy tx 76524,31.300824,-97.256802,census
 1 greyhound lane boerne tx 78006,29.800473,-98.710930,osm
+1 mile s fm 196 pattonville tx 75468,33.573772,-95.392715,osm
+1 stadium dr angleton tx 77515,29.197910,-95.417027,osm
 1 tiger dr mount vernon tx 75457,33.178080,-95.226993,osm
 100 badger st mccamey tx 79752,31.125300,-102.219893,census
 100 champions el paso tx 79912,31.837201,-106.547249,census
@@ -17,6 +20,7 @@ address,lat,lon,source
 100 stadium st thorndale tx 76577,30.617983,-97.201902,osm
 100 w perry st frankston tx 75763,32.061070,-95.506901,census
 1000 10th st floresville tx 78114,29.143340,-98.154706,census
+1000 1298 johnson rd iowa park tx 76367,33.962146,-98.692138,osm
 1000 bailey ranch rd aledo tx 76008,32.711101,-97.616245,census
 1000 cook ave odem tx 78370,27.948173,-97.588558,census
 1000 houston st sulphur springs tx 75482,33.141568,-95.606948,osm
@@ -52,6 +56,7 @@ address,lat,lon,source
 1085 n maple van tx 75790,32.536810,-95.637484,osm
 1085 s kimball ave southlake tx 76092,32.936616,-97.116064,census
 10855 county rd 65 iowa colony tx 77583,29.426801,-95.410821,census
+1094 raider dr altair tx 77412,29.572107,-96.459597,city
 1098 w decherd franklin tx 77856,31.026150,-96.488185,osm
 1098 w main st lewisville tx 75067,33.041944,-97.020472,census
 10th st at college st miles tx 76861,31.604582,-100.187933,census
@@ -67,6 +72,7 @@ address,lat,lon,source
 1107 s hwy 16 fredericksburg tx 78624,30.251148,-98.894414,census
 111 e harvester pampa tx 79065,35.549751,-100.965087,census
 1110 sam houston dr victoria tx 77901,28.823823,-96.975513,census
+11119 us 281 cooper tx 75432,33.359426,-95.699691,osm
 11377 union grove rd union grove tx 75647,32.576040,-94.921408,osm
 115 4th st whitesboro tx 76273,33.663921,-96.909340,census
 1151 e eldorado pky little elm tx 75068,33.168980,-96.921434,census
@@ -101,6 +107,7 @@ address,lat,lon,source
 130 indian lane sanger tx 76266,33.366911,-97.158977,census
 130 legion dr columbus tx 78934,29.706012,-96.553912,census
 1300 joe battle rd el paso tx 79936,31.721403,-106.267297,census
+1300 n cummings rd alvarado tx 76009,32.419095,-97.211290,osm
 1300 w moore terrell tx 75160,32.738875,-96.294057,census
 1301 7th st roscoe tx 79545,32.438755,-100.542218,census
 1301 main st panhandle tx 79068,35.352763,-101.385934,census
@@ -113,6 +120,8 @@ address,lat,lon,source
 1310 n elm st sweeny tx 77480,29.047684,-95.706238,census
 13172 state hwy 64 e tyler tx 75707,32.310559,-95.189600,census
 1330 us 67 omaha tx 75571,33.182914,-94.712975,census
+1330 w valwood pkwy carrollton tx 75006,32.940451,-96.914165,osm
+1331 fourth st hallettsville tx 77964,29.446908,-96.935815,osm
 13620 zion rd tomball tx 77375,30.113156,-95.629720,osm
 1373 cr 2377 alba tx 75410,32.759251,-95.586823,census
 13755 main st houston tx 77035,29.651366,-95.453890,osm
@@ -135,6 +144,7 @@ address,lat,lon,source
 14100 texas 150 coldspring tx 77331,30.579392,-95.138078,census
 14250 fm 1488 magnolia tx 77353,30.223264,-95.673553,census
 1429 27th st galveston tx 77550,29.295009,-94.795423,census
+14413 hwy 36 wallis tx 77485,29.631349,-96.065236,city
 14434 hwy 59 cross rds tx 75148,32.050409,-95.967145,census
 146 ave h ozona tx 76943,30.719168,-101.206218,census
 1460 martinez losoya rd san antonio tx 78221,29.241351,-98.472566,census
@@ -142,6 +152,7 @@ address,lat,lon,source
 14703 fm 2100 rd crosby tx 77532,29.899466,-95.063569,census
 148 dozier st callisburg tx 76240,33.701633,-97.011625,census
 1488 fm 1293 rd kountze tx 77625,30.382087,-94.308591,osm
+14900 n fm 973 manor tx 78653,30.353539,-97.563508,osm
 14964 greg dr el paso tx 79938,31.798099,-106.162793,census
 150 college st schulenburg tx 78956,29.684542,-96.899812,census
 150 e fair oaks pl san antonio tx 78209,29.492324,-98.464598,census
@@ -166,9 +177,11 @@ address,lat,lon,source
 1600 sw loop 304 crockett tx 75835,31.300017,-95.445728,census
 1600 w panola st carthage tx 75633,32.163734,-94.365056,osm
 1602 n st joseph st gonzales tx 78629,29.514192,-97.458255,census
+1606 hwy 24 commerce tx 75428,33.245839,-95.910067,osm
 1619 newton st w orange tx 77630,30.074947,-93.764955,census
 1625 staffordhire rd stafford tx 77477,29.600694,-95.543759,census
 1629 grand ave liberty tx 77575,30.063140,-94.800470,census
+16302 tx 493 loop lubbock tx 79423,33.451596,-101.910669,osm
 16319 hwy 36 needville tx 77461,29.371561,-95.804339,census
 16403 lexington blvd sugar land tx 77479,29.589985,-95.621487,census
 1650 w thompson san antonio tx 78226,29.396405,-98.555572,census
@@ -193,6 +206,7 @@ address,lat,lon,source
 1820 chism dr palestine tx 75801,31.731068,-95.682073,census
 1825 omohondro st rockport tx 78382,28.037847,-97.044951,osm
 185 w pkwy blvd coppell tx 75019,32.980924,-97.002798,census
+18501 hwy 114 justin tx 76247,33.031994,-97.320379,osm
 1865 aldine bender houston tx 77032,29.931593,-95.358625,census
 190 e ave b lampasas tx 76550,31.069327,-98.183346,census
 1900 mangum rd houston tx 77455,29.802762,-95.458630,census
@@ -202,6 +216,7 @@ address,lat,lon,source
 191 us hwy 377 argyle tx 76226,33.110768,-97.189617,census
 19115 david memorial dr shenandoah tx 77385,30.184922,-95.449022,census
 199 n school ave dawson tx 76639,31.897722,-96.712038,census
+1st at holiday st lexington tx 78947,30.412015,-97.004934,osm
 200 bobcat ln kerens tx 75144,32.121304,-96.227122,osm
 200 e wintergreen lancaster tx 75134,32.618532,-96.763273,census
 200 memorial del rio tx 78840,29.384608,-100.918813,census
@@ -223,6 +238,7 @@ address,lat,lon,source
 2020 mangum houston tx 77092,29.804313,-95.458689,census
 2021 n us hwy 83 roma tx 78584,26.436350,-99.027400,osm
 2025 la palma blvd san benito tx 78586,26.141830,-97.643848,census
+203 seahawk dr riviera tx 78379,27.297815,-97.809933,osm
 204 s harrison st crosbyton tx 79322,33.658768,-101.246679,census
 204 w brown st san saba tx 76877,31.196730,-98.722340,census
 20454 ranch rd 2084 christoval tx 76935,31.189010,-100.496976,osm
@@ -242,6 +258,7 @@ address,lat,lon,source
 212 w vance st refugio tx 78377,28.314047,-97.273753,census
 21360 valley ranch pkwy new caney tx 77357,30.134329,-95.234108,census
 21360 valley ranch pkwy porter tx 77357,30.134329,-95.234108,census
+2145 w nasa blvd webster tx 77598,29.535172,-95.116156,city
 215 churchill rd river oaks tx 76114,32.761975,-97.391436,census
 215 e 9th st muenster tx 76252,33.659084,-97.377685,census
 2155 n bicentennial blvd mcallen tx 78501,26.223847,-98.236404,census
@@ -262,8 +279,10 @@ address,lat,lon,source
 23411 fm 2090 splendora tx 77372,30.247261,-95.199553,census
 2350 estates pkwy lucas tx 75002,33.100189,-96.612385,census
 2400 fm 451 elysian fields tx 75642,32.379264,-94.148200,osm
+2411 w scyene rd mesquite tx 75149,32.763827,-96.634718,osm
 2421 waldron rd corpus christi tx 78418,27.646617,-97.295957,census
 2430 mcrae blvd el paso tx 79925,31.772158,-106.355735,census
+245 hwy 117 dilley tx 78017,28.678971,-99.171493,osm
 250 e tarrant rd grand prairie tx 75050,32.756040,-97.004786,census
 250 schumann rd bellville tx 77418,29.922646,-96.245770,census
 2509 e archer rd baytown tx 77521,29.794401,-94.936278,census
@@ -271,6 +290,7 @@ address,lat,lon,source
 2515 navajo san antonio tx 78224,29.348523,-98.546650,census
 2520 durkin rd pattison tx 77466,29.812171,-95.966218,osm
 25437 willy lane huffman tx 77336,30.044425,-95.060911,census
+2557 loop 337 north new braunfels tx 78130,29.717625,-98.151905,osm
 2576 northwest college dr fort worth tx 76179,32.714591,-97.335209,census
 26022 26054 fm 902 collinsville tx 76233,33.560483,-96.891321,census
 2603 ave h hondo tx 78861,29.341398,-99.136402,census
@@ -281,6 +301,7 @@ address,lat,lon,source
 2800 n 23rd st canyon tx 79015,35.011966,-101.916543,osm
 2801 gilmer st caddo mills tx 75135,33.071776,-96.230110,census
 2807 mustang ave ingleside tx 78362,27.877259,-97.218240,census
+2900 texas 286 loop paris tx 75462,33.633562,-95.522329,osm
 2901 leopard dr texarkana tx 75501,33.392373,-94.092053,census
 2902 dabney pasadena tx 77502,29.667513,-95.184281,census
 2938 mccullough early tx 76802,31.745852,-98.935160,osm
@@ -318,6 +339,7 @@ address,lat,lon,source
 341 us hwy 287 bowie tx 76230,33.548844,-97.849881,osm
 341 w navarro st de leon tx 76444,32.117032,-98.532332,census
 3411 peters colony rd flower mound tx 75022,33.034003,-97.081551,census
+343 fm 417 west shelbyville tx 75973,31.757050,-94.078606,osm
 3432 harwell lake rd peaster tx 76088,32.866444,-97.860484,census
 3450 campus dr bryan tx 77802,30.655642,-96.333856,census
 3498 atkinson ave killeen tx 76543,31.112194,-97.694114,census
@@ -331,6 +353,7 @@ address,lat,lon,source
 3700 e broad st mansfield tx 76063,32.578930,-97.076873,census
 3701 w hwy 22 corsicana tx 75110,32.086228,-96.512326,census
 3737 w loop 281 longview tx 75604,32.493508,-94.788193,osm
+3800 baker ave dickinson tx 77539,29.471478,-95.031726,osm
 3801 ram blvd mineral wells tx 76067,32.816569,-98.075432,census
 3815 spring valley rd addison tx 75001,32.940018,-96.850997,census
 3901 denison ave snyder tx 79549,32.696659,-100.931131,osm
@@ -354,9 +377,11 @@ address,lat,lon,source
 409 fm 3299 emory tx 75440,32.887741,-95.790850,osm
 409 newsome st winnsboro tx 75494,32.953913,-95.295507,census
 410 e davis mesquite tx 75149,32.765781,-96.592941,census
+410 eagle spirit brock tx 76087,32.676243,-97.940872,city
 410 w 12th st hale center tx 79041,34.069874,-101.851516,osm
 4100 westbank dr austin tx 78746,30.275096,-97.814032,census
 411 w 6th st forsan tx 79733,32.110891,-101.366067,osm
+412 victory lane new home tx 79383,33.328905,-101.910410,city
 4126 hwy 271 south bogata tx 75417,33.413341,-95.162106,census
 415 n 31st st temple tx 76504,31.105780,-97.355720,census
 420 e front st arp tx 75750,32.233097,-95.058616,census
@@ -389,7 +414,9 @@ address,lat,lon,source
 4800 jack c hays trail buda tx 78610,30.062939,-97.856847,osm
 483 hill st tatum tx 75691,32.319578,-94.517949,census
 490 e alamo st carrizo springs tx 78834,28.520336,-99.851245,census
+495 pojo dr springtown tx 76082,32.976727,-97.693597,osm
 4th and bulldog ln banquete tx 78339,27.806772,-97.796570,census
+4th at buchanan smyer tx 79367,33.584256,-102.163229,city
 4th st johnny ave agua dulce tx 78362,27.783650,-97.916203,census
 4th st nw at ave i nw childress tx 79201,34.430474,-100.206039,census
 50 e 43rd st san angelo tx 76903,31.503736,-100.459361,census
@@ -403,6 +430,7 @@ address,lat,lon,source
 500 w lindsey st breckenridge tx 76424,32.758406,-98.907640,census
 500 w lyndale ave robinson tx 76706,31.465393,-97.122807,census
 501 e henderson overton tx 75684,32.275713,-94.972773,osm
+501 ne hornet place tulia tx 79088,34.540091,-101.756140,osm
 503 n eighth st stratford tx 79084,36.340491,-102.076078,census
 503 s 4th st stockdale tx 78160,29.230980,-97.962649,census
 504 s home st corrigan tx 75939,31.002517,-94.825299,census
@@ -417,6 +445,7 @@ address,lat,lon,source
 5185 lohman ford rd lago vista tx 78645,30.439940,-97.979682,census
 520 bulldog dr marion tx 78124,29.567768,-98.140746,census
 520 w lewis crandall tx 75114,32.622122,-96.457719,census
+5208 st claudia lane laredo tx 78040,27.507921,-99.506983,city
 5250 bayou willow way beaumont tx 77707,30.022500,-94.167775,census
 5301 ross rd del valle tx 78617,30.178216,-97.615201,census
 538 eagle blvd fritch tx 79036,35.645925,-101.581255,census
@@ -429,10 +458,12 @@ address,lat,lon,source
 555 n tx 340 loop waco tx 76705,31.600661,-97.098226,osm
 5611 1st st danbury tx 77534,29.225415,-95.341741,census
 5641 s gulfway dr sabine pass tx 77655,29.731269,-93.894588,osm
+566 fairground rd mason tx 76856,30.743350,-99.241890,osm
 5707 morris rd flower mound tx 75028,33.063556,-97.061836,census
 573 chris kelley blvd hutto tx 78634,30.532049,-97.564236,census
 5805 bailey boswell rd saginaw tx 76179,32.880943,-97.414740,census
 586 w main st weimer tx 78962,29.703341,-96.791738,census
+5895 n state hwy 123 geronimo tx 78115,29.663004,-97.966949,city
 5932 quail ave el paso tx 79924,31.902888,-106.401067,census
 5th st wortham tx 76693,31.787456,-96.467298,osm
 600 bulldog blvd millsap tx 76066,32.758226,-98.014186,census
@@ -489,6 +520,8 @@ address,lat,lon,source
 7301 n river crossing china spring tx 76633,31.629218,-97.287101,census
 731 yarbrough dr el paso tx 79915,31.747272,-106.345997,census
 7311 bosque rd canutillo tx 79835,31.923829,-106.608078,census
+7327 hwy 89 n orange tx 77632,30.164352,-93.756416,osm
+755 tx 21 w cedar creek tx 78612,30.087161,-97.500830,city
 7636 rock creek rd bosqueville tx 76708,31.617724,-97.196303,census
 7719 state hwy 11 tom bean tx 75489,33.524652,-96.497628,census
 7791 e third st somerset tx 78069,29.229088,-98.654243,census
@@ -511,12 +544,14 @@ address,lat,lon,source
 8189 hwy 87 n san angelo tx 76901,31.558828,-100.546063,census
 819 jack st seagoville tx 75159,32.656613,-96.537031,census
 820 s vail st la grange tx 78945,29.903508,-96.865714,census
+8205 hwy 69 s lone oak tx 75453,32.995166,-95.941941,city
 822 w 5th clarendon tx 79226,34.938835,-100.897613,census
 822 w mason st mabank tx 75147,32.370230,-96.115282,census
 8228 maddox dallas tx 75217,32.732843,-96.679986,osm
 8233 military pkwy dallas tx 75227,32.770813,-96.677959,osm
 828 sheldon rd channelview tx 77530,29.791315,-95.124494,census
 830 w kramer rd burkburnett tx 76354,34.080026,-98.583037,osm
+8307 fm810 petrolia tx 76377,34.010929,-98.228100,osm
 831 stadium dr pleasanton tx 78064,28.966091,-98.495137,census
 834 s 4th st anthony tx 79935,31.993319,-106.602743,census
 836 bear dr timpson tx 75975,31.906553,-94.391349,census
@@ -529,6 +564,7 @@ address,lat,lon,source
 8877 barker cypress rd cypress tx 77433,29.906090,-95.685755,census
 8900 bellaire blvd houston tx 77036,29.705025,-95.540500,census
 8960 fm 13 price tx 75687,32.135147,-94.940519,osm
+8th st at ferrel ave plains tx 79355,32.132112,-99.164826,osm
 900 ave q sunray tx 79086,36.014715,-101.819761,census
 900 n lacy dr waco tx 76705,31.613627,-97.108996,census
 900 n resler el paso tx 79912,31.859570,-106.557707,census
@@ -547,6 +583,7 @@ address,lat,lon,source
 9191 s polk dallas tx 75232,32.637269,-96.840258,census
 9200 mid cities blvd n richland hills tx 76054,32.862003,-97.187921,osm
 9200 world cup way frisco tx 75034,33.159281,-96.837673,census
+9238 state hwy navasota tx 77868,30.400658,-96.068714,osm
 939 tiger lane sealy tx 77474,29.772981,-96.159962,census
 9401 n hwy 171 godley tx 76044,32.454092,-97.541356,census
 9449 church rd dallas tx 75238,32.886293,-96.726538,census
@@ -555,21 +592,32 @@ address,lat,lon,source
 950 bordeaux el paso tx 79907,31.693892,-106.297072,census
 9500 mcneil dr austin tx 78750,30.378100,-97.724054,census
 9600 eagle dr mont belvieu tx 77580,29.831586,-94.847437,census
+9788 sh 154 w gilmer tx 75644,32.728803,-94.944557,city
 980 school ave waskom tx 75692,32.475950,-94.071195,osm
+999 fm 2381 bushland tx 79012,35.203734,-102.060728,osm
+airline rd at hawkins pkwy longview tx 75605,32.546174,-94.743119,osm
 alamo dr at turner tuscola tx 79562,32.216160,-99.801079,census
 alamo st at mier st zapata tx 78076,26.912855,-99.265578,census
 ave j at s 4th st van vleck tx 77482,29.017955,-95.890040,osm
+ave l at barron st sudan tx 79371,34.067124,-102.524443,city
 ave p at n 4th tahoka tx 79373,33.170325,-101.806443,census
 avenue d at 9th haskell tx 79521,33.148600,-99.732843,census
 avenue d at 9th st bovina tx 79009,34.513092,-102.892733,census
 avenue p at 66th st lubbock tx 79412,33.534245,-101.853093,census
 baker at pecan st clarksville tx 75426,33.602315,-95.050494,census
+bear ln at flato rd corpus christi tx 78405,27.828928,-97.579141,osm
+berry at baylor hardin tx 77561,30.157973,-94.734576,osm
+buccaneer dr at t jones winnie tx 77665,29.804655,-94.379640,osm
+buffalo stadium rd at hwy 87 canyon tx 79015,34.966480,-101.916249,osm
 bulldog blvd borger tx 79007,35.664489,-101.404382,osm
 byrd ave shepherd tx 77371,30.507134,-94.991743,osm
 canal st hwy 83 la feria tx 78559,26.157726,-97.828076,census
 capps st at s hughes rio vista tx 76093,32.230490,-97.376189,census
 cedar st burton tx 77835,30.184599,-96.596685,osm
+center st pineland tx 75968,31.250923,-93.983920,osm
 charles barker ave at truman st cleveland tx 77327,30.335345,-95.070709,census
+cherry st at brown st alpine tx 79830,30.371511,-103.665999,osm
+cherry st w 10th colorado city tx 79512,32.398317,-100.869877,osm
 church st windthorst tx 76389,33.572903,-98.438881,osm
 clow st w 5th st coleman tx 76834,31.821075,-99.429517,census
 coke st at 1st vega tx 79092,35.246032,-102.416892,census
@@ -577,24 +625,41 @@ colle st troup tx 75789,32.149226,-95.118148,osm
 college ave at siesta st holliday tx 76366,33.811529,-98.689679,census
 colonial pkwy at warhorse devine tx 78016,29.154264,-98.912516,census
 colorado ave rio hondo tx 78583,26.234377,-97.575202,osm
+commerce st and berry st groesbeck tx 76642,31.538797,-96.524274,osm
 commerce st at n st pettus tx 78146,28.622296,-97.802389,census
+cullens ave at pickford st sabinal tx 78881,29.326394,-99.471903,osm
+dan st at pietzsch st e bernard tx 77435,29.526594,-96.065767,osm
+donoho st at 5th st hempstead tx 77445,30.082585,-96.073198,osm
 e 12th at n florida ave big lake tx 76932,31.201109,-101.451093,census
 e 2nd at ne ave g fabens tx 79836,31.508563,-106.155174,census
 e 4th st crawford tx 76638,31.534331,-97.443070,osm
 e hackberry st at poplar st leonard tx 75452,33.388611,-96.242939,census
+e harris st arrington rd diboll tx 75941,31.180188,-94.773263,osm
+e lanark at becky st queen city tx 75572,33.150413,-94.137433,osm
 e locust st at 6th st lockney tx 79241,34.124594,-101.435023,census
+e main st at n weaver eastland tx 76448,32.400913,-98.808171,osm
 e s at beech st archer city tx 76351,33.586864,-98.620430,census
 e san patricio at lamar st mathis tx 78368,28.085549,-97.816561,census
+e sweeny st celeste tx 75423,33.293168,-96.201088,osm
 e us hwy 83 at s aguirre st rio grande city tx 78582,26.374323,-98.802155,census
+eagle trail mission tx 78572,26.220996,-98.330124,osm
 east 16th st dumas tx 79029,35.848086,-101.968605,osm
+east on fm11 como tx 75431,33.060673,-95.472173,city
 elm st at 6th st idalou tx 79329,33.661156,-101.686467,census
 estes ave at ramos st la pryor tx 78801,28.947338,-99.843535,census
 exchange pkwy n greenville ave allen tx 75002,33.115310,-96.652627,census
 f m 455 and tx 289 celina tx 75009,33.323726,-96.775872,census
+fm 105 at granger ln orangefield tx 77630,30.075243,-93.856065,city
+fm 1138 n cr 913 nevada tx 75173,33.040067,-96.373065,city
+fm 125 county rd 1759 linden tx 75563,32.977061,-94.311942,osm
+fm 1294 at ave l shallowater tx 79363,33.695207,-101.990166,osm
+fm 1301 at stadium rd wharton tx 77488,29.329686,-96.084039,osm
 fm 195 and fm 970 florence tx 76527,30.841267,-97.793635,osm
 fm 2155 snook tx 77878,30.493221,-96.469399,osm
+fm 2642 ih 30 e royse city tx 75189,32.976812,-96.289966,osm
 fm 2958 marlin tx 76661,31.298780,-96.896228,osm
 fm 4 wildcat alley santo tx 75472,32.604063,-98.215596,census
+fm 544 at country club rd wylie tx 75098,33.006033,-96.572073,osm
 fm 770 tx 105 saratoga tx 77585,30.284552,-94.523388,osm
 fm 775 d l vest la vernia tx 78121,29.353372,-98.119202,census
 fm 922 hornet dr era tx 76238,33.495466,-97.291130,census
@@ -604,36 +669,55 @@ garrett ave at 6th st gruver tx 79040,36.261570,-101.401302,census
 gibson st huntington tx 75949,31.269450,-94.573684,osm
 harris st at simmons st kilgore tx 75662,32.373423,-94.873009,census
 harrison at fm 410 detroit tx 75436,33.671613,-95.268377,census
+harrod st at bulldog cr orange grove tx 78372,27.950174,-97.939578,osm
 henderson st at fm 316 s eustace tx 75124,32.304036,-96.007095,census
 high school cir lyford tx 78569,26.409633,-97.795737,osm
 high school dr n main st coahoma tx 79511,32.300908,-101.305609,census
+high school rd rusk tx 75785,32.321993,-94.515226,osm
 highway 94 trinity tx 75862,31.096501,-95.170773,osm
+hwy 105 south evadale tx 77612,30.346809,-94.077749,osm
 hwy 123 at cedar seguin tx 78155,29.578697,-97.964768,census
 hwy 190 east newton tx 75966,30.850231,-93.758049,census
 hwy 277 s eagle pass tx 78852,28.700907,-100.493091,osm
 hwy 34 fm 2101 quinlan tx 75474,32.947522,-96.107344,census
 hwy 62 fm 253 buna tx 77612,30.436898,-93.964566,osm
+hwy 770 and cyprus daisetta tx 77533,30.113269,-94.642975,city
 hwy 87 at woodrow rd lubbock tx 79423,33.447265,-101.841543,census
 i 45 at cypresswood dr spring tx 77373,30.052067,-95.430898,census
+intersection of stoneleigh rd 1462nd north center point tx 78010,29.953723,-99.034735,osm
 jacket rd alto tx 75925,31.659576,-95.073053,osm
 jeter st at 6th st woodsboro tx 78393,28.232322,-97.325338,census
+jill ave at scott st la villa tx 78562,26.296316,-97.931032,osm
+koonce st at buffalo trail stanton tx 79782,32.130423,-101.806097,osm
 leopard lane lorena tx 76655,31.388785,-97.223714,osm
 lion country dr lockhart tx 78644,29.872209,-97.675475,osm
 locard st at hwy 7 chilton tx 76632,31.283041,-97.059616,census
+long ave at spade st ropesville tx 79358,33.413423,-102.154340,city
 longstreet rd at bybee willis tx 77378,30.434273,-95.487762,census
+loop 1604 at hausman rd san antonio tx 78249,29.564891,-98.653210,osm
 loop 255 teague tx 75860,31.626819,-96.279512,osm
 magnolia dr howell ave la marque tx 77568,29.364769,-94.965804,census
 margo at pecan st pearsall tx 78061,28.899288,-99.089980,census
+meek st at e 8th st quanah tx 79252,34.294185,-99.745968,osm
+mesa and little york rd houston tx 77016,29.869286,-95.265638,osm
+mile 4 yellow jacket dr mile 17 elsa tx 78543,26.299730,-97.980607,osm
 miller st at 9th st natalia tx 78059,29.188005,-98.853450,census
 morris ave quitman tx 75783,32.800007,-95.444595,osm
 murray ave at miller st rockdale tx 76567,30.655692,-97.012850,census
 mustang dr us 83 wheeler tx 79096,35.447275,-100.273482,osm
+n 10th ave at w d st munday tx 76371,33.449263,-99.622864,city
+n 4th st at e milam st milano tx 76556,30.710641,-96.864745,city
+n 8th 289 at kerfoot dr gunter tx 75058,33.458361,-96.736173,osm
 n bounds st at taylor st thrall tx 76578,30.590711,-97.296661,census
 n bradford st at buffalo st gilmer tx 75644,32.730162,-94.954512,census
 n church st at ward st goliad tx 77963,28.679667,-97.395019,census
+n coyote dr off expressway 83 la joya tx 78572,26.247017,-98.481409,city
 n fannin ave at e 15th cameron tx 76520,30.860341,-96.971778,census
 n heights at fm 1770 winters tx 79567,31.968736,-99.961255,census
+n houston ave at 14th st lamesa tx 79331,32.746403,-101.959463,osm
 n hwy 16 comanche tx 76442,31.940864,-98.572912,osm
+n lhs dr forest rd lumberton tx,30.255145,-94.220504,osm
+n olive st at fm 1272 grapeland tx 75844,31.493155,-95.482311,osm
 n pine ave n marsh dr livingston tx 77351,30.708670,-94.939597,census
 n pirate blvd sinton tx 78387,28.039509,-97.497704,osm
 n prairie st at laredo st lytle tx 78052,29.236261,-98.801544,census
@@ -644,6 +728,7 @@ north grandview yukon odessa tx 79765,31.917964,-102.360459,census
 northwest 13th st and northwest ave i andrews tx 79714,32.316700,-102.562452,census
 nw ave f at nw 8th seminole tx 79360,32.725702,-102.653757,census
 old hwy 90 e d hanis tx 78850,29.331890,-99.286746,osm
+old military hwy 281 santa maria tx 78592,26.076506,-97.844475,osm
 ole ambrose rd bells tx 75414,33.634281,-96.406066,osm
 one eagle way valley mills tx 76689,31.647294,-97.453155,osm
 paradise st stadium st vernon tx 76384,34.148937,-99.318215,census
@@ -652,33 +737,54 @@ pecan st at s 5th grandview tx 76050,32.262684,-97.177424,census
 pecos st at guadalupe cotulla tx 78014,28.438790,-99.226149,census
 phillips st maypearl tx 76064,32.315220,-97.017904,osm
 ram ave sadler tx 76264,33.680028,-96.848313,osm
+randolph afb san antonio tx 78148,29.424600,-98.495141,city
 rosemary at w norris st el campo tx 77437,29.201309,-96.285137,census
 ross ave hunt st abilene tx 79605,32.428466,-99.752573,census
 roughneck dr w columbia tx 77486,29.159220,-95.661702,osm
+rs briggs memorial cir sour lake tx 77659,30.103628,-94.402991,osm
 s 13th at jackson harlingen tx 78550,26.192786,-97.682424,census
+s 1st st and railroad st albany tx 76430,32.725397,-99.295719,osm
+s 20th at redbud st junction tx 76849,30.486948,-99.780105,osm
+s 7th at cedar st canadian tx 79014,35.901532,-100.382620,osm
+s center at travis tenaha tx 75974,31.943780,-94.244086,city
+s college ave at e carpenter st decatur tx 76234,33.230771,-97.581650,osm
+s elizabeth at e stadium dr kirbyville tx 75956,30.650150,-93.894897,osm
 s front frost tx 76641,32.078815,-96.804789,osm
+s main at oiler dr pearland tx 77581,29.539615,-95.269868,osm
 s minden st at morris st madisonville tx 77864,30.949711,-95.906422,census
 s poplar at jeffee dr kermit tx 79745,31.852264,-103.090905,census
+s range st at w 4th yorktown tx 78164,28.979579,-97.508931,osm
+s stewart ave at 11th stinnett tx 79083,35.820893,-101.449986,osm
 s vista ridge blvd at e park st cedar park tx 78613,30.517675,-97.789769,census
+san benito ave santa rosa tx 78593,26.253605,-97.824633,osm
 saratoga blvd at ranger ave corpus christi tx 78416,27.708857,-97.431670,census
 saylors st brownsboro tx 75756,32.298984,-95.621052,osm
+school rd at le roy st three rivers tx 78071,28.464761,-98.180976,city
+school st at burnett st new london tx 75682,32.240288,-94.940026,osm
 se loop 820 at wichita st fort worth tx 76119,32.661839,-97.281524,census
 sheridan st elkhart tx 75839,31.626469,-95.580198,osm
 skinner st at us 84 joaquin tx 75954,31.964357,-94.046324,census
+south of town on hwy 8 maud tx 75567,33.332901,-94.342696,city
 spirit trail dalhart tx 79022,36.047484,-102.496841,osm
+st mary s at 10th st skidmore tx 78389,28.255373,-97.687854,osm
 stadium at college dr alvin tx 77511,29.414506,-95.257425,census
 stadium ave at e 14th littlefield tx 79339,33.913650,-102.318539,census
 stadium college dr alvin tx 77511,29.414506,-95.257425,census
+stadium dr at hickory st paradise tx 76073,33.144597,-97.690832,osm
 stadium dr at holdsworth dr kerrville tx 78028,30.056942,-99.133923,census
+stadium dr los fresnos tx 78566,26.082550,-97.472189,osm
 stadium dr sonora tx 76950,30.556281,-100.642674,osm
 stuebner airline at louetta klein tx 77379,30.021018,-95.523769,census
 summerhill rd w 12th st texarkana tx 75501,33.428261,-94.061451,census
+sunset st college st new boston tx 75570,33.453907,-94.420057,osm
 sw 5th st hamlin tx 79520,32.879034,-100.128635,osm
 sw maple at sw fannin st de kalb tx 75559,33.507990,-94.621701,census
 tiger lane mercedes tx 78570,26.138432,-97.905324,osm
+tiger ln at bell spring rd dripping springs tx 78620,30.199183,-98.099885,osm
 tiger st fm 179 wolfforth tx 79382,33.515020,-102.009025,census
 tilly st at nueces st port lavaca tx 77979,28.617706,-96.633326,census
 tradewinds blvd midland tx 79706,31.960784,-102.148479,osm
+trent st at queen st goldthwaite tx 76844,31.452911,-98.577710,osm
 turner line kemp tx 75143,32.422652,-96.221990,osm
 tx 12 tx 87 deweyville tx 77632,30.296529,-93.745370,osm
 u s hwy 290 harper tx 78631,30.300726,-99.250841,osm
@@ -693,12 +799,17 @@ w 6th st s mary st crane tx 79731,31.396288,-102.354783,census
 w 7th at etta friona tx 79035,34.636957,-102.731188,census
 w adams at center st falfurrias tx 78355,27.222394,-98.149945,census
 w ave h at n 1st robstown tx 78380,27.797146,-97.667885,census
+w grady st at s ramsey st blooming grove tx 76626,32.087612,-96.713833,osm
 w hanna st at manson sts wolfe city tx 75496,33.366546,-96.071301,census
 w houston st at 146 dayton tx 77535,30.040879,-94.893284,census
 w jefferson at 1st st brownsville tx 78520,25.911787,-97.505494,census
+w medina st at s marlin bremond tx 76629,31.166193,-96.676015,city
 w pike blvd at n westgate weslaco tx 78596,26.169675,-98.006927,census
 w sloan st at n harbin dr stephenville tx 76401,32.213183,-98.224147,census
+w st hwy 243 at cherry creek rd canton tx 75103,32.546048,-95.887844,osm
 waco rd troy tx 76579,31.212568,-97.306623,osm
+washington at hackberry pecos tx 79772,31.413676,-103.504862,osm
+west at w warner ave eldorado tx 76936,30.861008,-100.595930,osm
 westmeyer rd at wright poth tx 78147,29.076273,-98.073716,census
 wildcat dr wink tx 79789,31.757306,-103.151075,osm
 wood ave donna tx 78537,26.173058,-98.035766,osm

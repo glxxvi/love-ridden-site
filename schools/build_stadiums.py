@@ -139,12 +139,29 @@ def main():
                 cache[akey(a)] = {'address': akey(a), 'lat': '%.6f' % hits[i][0], 'lon': '%.6f' % hits[i][1], 'source': 'census'}
         miss = [a for a in need if akey(a) not in cache]
         if miss:
-            print(f'  OpenStreetMap: trying {len(miss)} the Census missed (about {len(miss) * 1.1 / 60:.0f} min)')
+            print(f'  OpenStreetMap: trying {len(miss)} the Census missed (a few minutes)')
+        ctx = {}
+        for s in schools:
+            c = ctx.setdefault(s['ADDRESS'].strip(), {'st': [], 'sc': []})
+            if s['STADIUM'].strip() and not JUNK.search(s['STADIUM']):
+                c['st'].append(s['STADIUM'].strip())
+            c['sc'].append(s['SCHOOL'].strip())
         for n, a in enumerate(miss, 1):
             st, city, _, z = split_addr(a)
-            hit = nominatim(a) or (nominatim(f'{st}, {city}, Texas') if city else None)
+            c = ctx.get(a, {'st': [], 'sc': []})
+            hit, src = None, 'osm'
+            # stadium by name, then the address, then the school itself
+            tries = [f'{x}, {city}, Texas' for x in dict.fromkeys(c['st'])][:2] + [a]
+            tries += [f'{x} High School, {city}, Texas' for x in dict.fromkeys(c['sc'])][:2]
+            for t in tries:
+                if city or t == a:
+                    hit = nominatim(t)
+                if hit:
+                    break
+            if not hit and city:  # last resort: middle of town, shown as approximate on the map
+                hit, src = nominatim(f'{city}, Texas'), 'city'
             if hit:
-                cache[akey(a)] = {'address': akey(a), 'lat': '%.6f' % hit[0], 'lon': '%.6f' % hit[1], 'source': 'osm'}
+                cache[akey(a)] = {'address': akey(a), 'lat': '%.6f' % hit[0], 'lon': '%.6f' % hit[1], 'source': src}
             if n % 25 == 0:
                 print(f'    {n}/{len(miss)}', flush=True)
         with open(CACHE, 'w', newline='', encoding='utf-8') as f:
@@ -158,17 +175,19 @@ def main():
         sid, addr = s['SCHOOL ID'].strip(), s['ADDRESS'].strip()
         o = ovr_by_match.get(sid) or ovr_by_match.get(addr) or ovr_by_match.get(akey(addr)) or {}
         lat = lon = None
+        approx = False
         if o.get('lat') and o.get('lon'):
             lat, lon = float(o['lat']), float(o['lon'])
         elif akey(addr) in cache:
             lat, lon = float(cache[akey(addr)]['lat']), float(cache[akey(addr)]['lon'])
+            approx = cache[akey(addr)].get('source') == 'city'
         if lat is None:
             missing.append(f"{sid}: {addr or '(no address)'}")
             continue
         name = (o.get('name') or '').strip() or ('' if JUNK.search(s['STADIUM'] or '') else s['STADIUM'].strip())
         v = next((v for v in venues if abs(v['lat'] - lat) < .0014 and abs(v['lon'] - lon) < .0014), None)
         if not v:
-            v = {'lat': lat, 'lon': lon, 'n': '', 'c': '', 'a': addr, 'cap': 0, 'sf': '', 's': [], 'k': (o.get('key') or '').strip()}
+            v = {'lat': lat, 'lon': lon, 'n': '', 'c': '', 'a': addr, 'cap': 0, 'sf': '', 's': [], 'k': (o.get('key') or '').strip(), 'q': approx}
             venues.append(v)
         if name and (not v['n'] or o.get('name')):
             v['n'] = name
@@ -185,7 +204,7 @@ def main():
         if not (o.get('match') or '').strip() and o.get('lat') and o.get('key'):
             venues.append({'lat': float(o['lat']), 'lon': float(o['lon']), 'n': o.get('name', '').strip(),
                            'c': o.get('city', '').strip(), 'a': '', 'cap': int(re.sub(r'[^\d]', '', o.get('capacity') or '') or 0),
-                           'sf': (o.get('surface') or '').strip(), 's': [], 'k': o['key'].strip()})
+                           'sf': (o.get('surface') or '').strip(), 's': [], 'k': o['key'].strip(), 'q': False})
 
     for v in venues:
         v['n'] = v['n'] or 'Stadium'
@@ -200,7 +219,7 @@ def main():
     info = {s['SCHOOL ID'].strip(): s for s in schools}
     out = {
         'v': [{'k': v['k'], 'n': v['n'], 'c': v['c'], 'y': round(v['lat'], 5), 'x': round(v['lon'], 5),
-               'cap': v['cap'] or None, 'sf': v['sf'] or None, 's': v['s']} for v in venues],
+               'cap': v['cap'] or None, 'sf': v['sf'] or None, 's': v['s'], **({'q': 1} if v['q'] else {})} for v in venues],
         's': {sid: [info[sid]['SCHOOL'].strip(), info[sid]['MASCOT'].strip(), hexcolor(info[sid]['PRIMARY ACCENT COLOR']),
                     hexcolor(info[sid]['SECONDARY COLOR']), (info[sid]['LOGO NAME'] or '').strip()]
               for v in venues for sid in v['s']},
@@ -210,6 +229,11 @@ def main():
         os.makedirs(os.path.dirname(p), exist_ok=True)
         open(p, 'w', encoding='utf-8').write(data)
     print(f'\nWrote {len(venues)} stadiums for {sum(len(v["s"]) for v in venues)} schools ({len(data) // 1024} KB).')
+    approx = [v['n'] + ' (' + v['c'] + ')' for v in venues if v['q']]
+    if approx:
+        print(f'\n{len(approx)} stadiums are placed in the middle of town for now (fix in stadium-overrides.csv):')
+        for m in approx:
+            print('  ', m)
     if missing:
         print(f'\n{len(missing)} schools have no location yet (add them to schools/stadium-overrides.csv):')
         for m in missing:
