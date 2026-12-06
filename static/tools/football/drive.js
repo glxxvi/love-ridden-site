@@ -87,9 +87,11 @@ document.addEventListener('pointermove', e => {
   document.body.classList.toggle('ov-outside', out);
   ovGlow.hidden = !out;
   if (!out) return;
-  // the nearest point on the card's edge
-  ovGlow.style.left = `${Math.max(r.left, Math.min(e.clientX, r.right))}px`;
-  ovGlow.style.top = `${Math.max(r.top, Math.min(e.clientY, r.bottom))}px`;
+  // a soft bar of light lying along the edge nearest the pointer
+  const x = Math.max(r.left, Math.min(e.clientX, r.right)), y = Math.max(r.top, Math.min(e.clientY, r.bottom));
+  const side = e.clientY < r.top || e.clientY > r.bottom ? 'h' : 'v';
+  ovGlow.className = `ov-glow ${side}`;
+  ovGlow.style.left = `${x}px`; ovGlow.style.top = `${y}px`;
 });
 const ovGlow = document.createElement('div');
 ovGlow.className = 'ov-glow'; ovGlow.hidden = true; document.body.append(ovGlow);
@@ -1263,6 +1265,15 @@ $('pad-cancel').addEventListener('click', () => {
   playTypeChips.forEach(c => c.classList.remove('active'));
   renderPad();
 });
+// tap outside the pad (on the field) to drop the play, like the cards; asks first once something was entered
+document.addEventListener('click', e => {
+  if (mode === 'idle' || !flow || topOverlay() || document.querySelector('dialog[open]')) return;
+  if (e.target.closest('.entry-ui, .chip, #meta, #tobar, .tb-btn, .to-menu, .fab-col, .fab-menu, .cap-menu, #last-play, .toast, dialog, .overlay')) return;   // the clock and timeouts still work mid-entry
+  e.preventDefault(); e.stopPropagation();
+  const entered = flow.idx > 0 || numBufferDirty || !!yardInput.value;
+  if (entered && !confirm('Drop this play? What you entered will be lost.')) return;
+  $('pad-cancel').click();
+}, true);
 // hardware keyboard (tablets / testing on a laptop): digits, Backspace, Enter, Escape
 document.addEventListener('keydown', e => {
   if (mode === 'idle' || document.querySelector('dialog[open]') || document.querySelector('.overlay:not(.hidden)')) return;
