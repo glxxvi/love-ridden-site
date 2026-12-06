@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Game map</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet-global.js"
+	integrity="sha256-dptkqQa8wLcbuIJF0NSi6hf3kp8/WMbPnEzgQAyzZqI=" crossorigin="anonymous"></script>
+<!--
+  Wolf Den game map. Embed in a post with:
+  <iframe src="https://loveridden.com/wolf-den/map/?lat=30.1356&lon=-95.2330&name=Randall%20Reed%20Stadium&sub=New%20Caney%2C%20TX&h=c8102e&a=4b2e83" style="width:100%;height:240px;border:0;border-radius:8px" loading="lazy" title="Map"></iframe>
+  lat, lon  stadium location        name, sub  label lines
+  h, a      home / away colors (hex, no #)    z  zoom (default 16)
+-->
+<style>
+  :root {
+    --ink: #353c41; --muted: rgba(53,60,65,.62); --paper: #fff; --card: #f5f6f7;
+    --line: rgba(127,127,127,.28); --h: #c8102e; --a: #4b2e83;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  html, body { margin: 0; height: 100%; background: var(--card); color: var(--ink); }
+  #map { position: absolute; inset: 0; background: var(--card); }
+  /* calmer basemap so the pin and label carry the color */
+  .leaflet-tile-pane { filter: saturate(.75) contrast(.96); }
+  .leaflet-container { font: inherit; }
+
+  /* pin: split in the two schools' colors */
+  .pin { position: relative; width: 0; height: 0; }
+  .pin .dot {
+    position: absolute; left: -15px; top: -38px; width: 30px; height: 30px;
+    border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+    background: linear-gradient(135deg, var(--h) 50%, var(--a) 50%);
+    border: 3px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.28);
+    animation: drop .45s cubic-bezier(.3,1.4,.5,1) both;
+  }
+  .pin .dot::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; }
+  .pin .shadow { position: absolute; left: -8px; top: -4px; width: 16px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.22); filter: blur(1.5px); }
+  .pin .lbl {
+    position: absolute; left: 0; top: 8px; transform: translateX(-50%);
+    white-space: nowrap; text-align: center; padding: 5px 11px 6px; border-radius: 10px;
+    background: var(--paper); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    animation: fade .3s .25s ease-out both;
+  }
+  .pin .lbl b { display: block; font-size: 12.5px; font-weight: 800; line-height: 1.2; }
+  .pin .lbl span { display: block; font-size: 10.5px; color: var(--muted); line-height: 1.25; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-14px) rotate(-45deg); } to { opacity: 1; transform: rotate(-45deg); } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  /* controls: same look as the post's buttons */
+  .ctl { position: absolute; top: 10px; right: 10px; z-index: 1000; display: flex; flex-direction: column; gap: 6px; }
+  .ctl button {
+    width: 34px; height: 34px; padding: 0; display: grid; place-items: center; cursor: pointer;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 1px 0 var(--line), 0 2px 6px rgba(0,0,0,.08);
+    color: var(--ink); -webkit-tap-highlight-color: transparent; transition: transform .12s ease;
+  }
+  .ctl button:active { transform: scale(.94); }
+  .ctl svg { width: 17px; height: 17px; }
+  .ctl .grp { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 1px 0 var(--line), 0 2px 6px rgba(0,0,0,.08); }
+  .ctl .grp button { border: 0; border-radius: 0; box-shadow: none; }
+  .ctl .grp button + button { border-top: 1px solid var(--line); }
+
+  /* phones: map stays still until tapped, so the post scrolls normally */
+  .hint {
+    position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 1000;
+    font-size: 11.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
+    background: rgba(53,60,65,.82); color: #fff; pointer-events: none; transition: opacity .25s ease; display: none;
+  }
+  .coarse .hint { display: block; }
+  .live .hint { opacity: 0; }
+
+  .leaflet-control-attribution { font-size: 9.5px !important; background: rgba(255,255,255,.7) !important; border-radius: 6px 0 0 0; }
+  .leaflet-control-attribution a { color: var(--muted) !important; }
+  .fail { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 13px; color: var(--muted); padding: 16px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="ctl">
+  <div class="grp">
+    <button id="zin" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button id="zout" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+  </div>
+  <button id="home" type="button" aria-label="Back to stadium"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
+</div>
+<div class="hint">Tap to move the map</div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var hex = function (v, d) { return /^[0-9a-f]{3,8}$/i.test(v || '') ? '#' + v : d; };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon'));
+  if (!isFinite(lat) || !isFinite(lon)) { lat = 30.1356; lon = -95.2330; }
+  var zoom = Math.min(19, Math.max(3, parseInt(q.get('z'), 10) || 16));
+  var name = q.get('name') || 'Stadium', sub = q.get('sub') || '';
+  var root = document.documentElement.style;
+  root.setProperty('--h', hex(q.get('h'), '#c8102e'));
+  root.setProperty('--a', hex(q.get('a'), '#4b2e83'));
+
+  if (!window.L || !L.Map) {
+    document.getElementById('map').innerHTML = '<div class="fail">Map didn’t load.<br>Use the Apple, Google or Waze buttons below.</div>';
+    return;
+  }
+  var coarse = matchMedia('(pointer: coarse)').matches;
+  if (coarse) document.body.classList.add('coarse');
+
+  var map = new L.Map('map', {
+    center: [lat, lon], zoom: zoom, zoomControl: false,
+    scrollWheelZoom: false, dragging: !coarse, touchZoom: !coarse, doubleClickZoom: true
+  });
+  map.attributionControl.setPrefix('');
+  new L.TileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd', maxZoom: 20,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank">CARTO</a>'
+  }).addTo(map);
+
+  var icon = new L.DivIcon({
+    className: '', iconSize: [0, 0], iconAnchor: [0, 0],
+    html: '<div class="pin"><div class="shadow"></div><div class="dot"></div><div class="lbl"><b>' + esc(name) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div></div>'
+  });
+  new L.Marker([lat, lon], { icon: icon, keyboard: false }).addTo(map);
+
+  // nudge the view down a little so the label under the pin isn't cut off
+  var centerView = function (fly) {
+    var p = map.project([lat, lon], zoom).add(new L.Point(0, 18));
+    var c = map.unproject(p, zoom);
+    fly ? map.flyTo(c, zoom, { duration: .6 }) : map.setView(c, zoom, { animate: false });
+  };
+  centerView(false);
+
+  document.getElementById('zin').onclick = function () { map.zoomIn(); };
+  document.getElementById('zout').onclick = function () { map.zoomOut(); };
+  document.getElementById('home').onclick = function () { centerView(true); };
+
+  if (coarse) {
+    var wake = function () {
+      if (document.body.classList.contains('live')) return;
+      document.body.classList.add('live');
+      map.dragging.enable();
+      var pz = map.pinchZoom || map.touchZoom; if (pz) pz.enable();
+    };
+    document.getElementById('map').addEventListener('pointerup', wake);
+  }
+})();
+</script>
+</body>
+</html>
