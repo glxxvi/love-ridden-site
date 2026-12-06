@@ -565,16 +565,12 @@ section[data-controller="core.front.core.poll"] .cPollButtons button[type="submi
 
 /* Series panel (past meetings or common opponents) */
 .wd .o-bs, .wd .c-bs { --ic: var(--i-history); }
-.wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs) { grid-column: span 2; }
+/* Series is the second tile: when it opens, Key Players (before it) takes the whole row above,
+   and the tiles after it share the row below */
+.wd #wd-bs:checked ~ .tiles > label.o-bk { grid-column: 1 / -1; }
 @media (min-width: 700px) {
-  .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs) { grid-column: span 4; }
+  .wd #wd-bs:checked ~ .tiles > label.o-bp, .wd #wd-bs:checked ~ .tiles > label.o-br { grid-column: span 6; }
   .wd #wd-bp:checked ~ .tiles > label.o-bs { grid-column: span 6; }
-}
-@media (max-width: 699px) {
-  .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs) { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 10px 6px; row-gap: 4px; }
-  .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs)::before { grid-row: auto; }
-  .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs) small, .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs)::after { display: none; }
-  .wd #wd-bs:checked ~ .tiles > label.tile:not(.c-bs) b { font-size: .8em; line-height: 1.2; }
 }
 .wd #wd-bs:checked ~ .tiles .ps { display: block; }
 .wd #wd-bs:checked ~ .tiles .o-bs { display: none !important; }
