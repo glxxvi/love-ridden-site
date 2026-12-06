@@ -4,15 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Game map</title>
+<title>Wolf Den map</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet.css" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.6/dist/leaflet-global.js"
 	integrity="sha256-dptkqQa8wLcbuIJF0NSi6hf3kp8/WMbPnEzgQAyzZqI=" crossorigin="anonymous"></script>
 <!--
-  Wolf Den game map. Embed in a post with:
-  <iframe src="https://loveridden.com/wolf-den/map/?lat=30.1356&lon=-95.2330&name=Randall%20Reed%20Stadium&sub=New%20Caney%2C%20TX&h=c8102e&a=4b2e83" style="width:100%;height:240px;border:0;border-radius:8px" loading="lazy" title="Map"></iframe>
-  lat, lon  stadium location        name, sub  label lines
-  h, a      home / away colors (hex, no #)    z  zoom (default 16)
+  Wolf Den game map: every Texas stadium as a small dot, the game's stadium as the big pin.
+
+  Embed in a post:
+  <iframe src="https://loveridden.com/wolf-den/map/?at=randall-reed&h=san-augustine-wolves&a=shiner-comanches" style="width:100%;height:240px;border:0;border-radius:8px" loading="lazy" title="Map"></iframe>
+
+  at     the game's stadium: a school id (pins that school's home stadium) or a stadium key
+         from stadiums.json, e.g. randall-reed, att-stadium
+  h, a   the two teams: school ids (uses their colors) or hex colors without #
+  style  voyager (default), voyager_labels_under, voyager_nolabels, light_all, light_nolabels,
+         dark_all, dark_nolabels
+  f      color tweak: saturation,brightness,contrast,hue  e.g. f=75,100,96,0
+  z      zoom (default 16)      dots=0  hide the other stadiums
+  lat, lon, name, sub   pin any spot by hand (overrides at=)
+  pick=1 opens a style picker that writes the link for you
 -->
 <style>
   :root {
@@ -22,11 +32,10 @@
   }
   html, body { margin: 0; height: 100%; background: var(--card); color: var(--ink); }
   #map { position: absolute; inset: 0; background: var(--card); }
-  /* calmer basemap so the pin and label carry the color */
-  .leaflet-tile-pane { filter: saturate(.75) contrast(.96); }
+  .leaflet-tile-pane { filter: var(--filter, saturate(.75) contrast(.96)); }
   .leaflet-container { font: inherit; }
 
-  /* pin: split in the two schools' colors */
+  /* the game's stadium: pin split in the two teams' colors */
   .pin { position: relative; width: 0; height: 0; }
   .pin .dot {
     position: absolute; left: -15px; top: -38px; width: 30px; height: 30px;
@@ -47,6 +56,22 @@
   .pin .lbl span { display: block; font-size: 10.5px; color: var(--muted); line-height: 1.25; }
   @keyframes drop { from { opacity: 0; transform: translateY(-14px) rotate(-45deg); } to { opacity: 1; transform: rotate(-45deg); } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  /* stadium card (tap a small dot) */
+  .wd-pop .leaflet-popup-content-wrapper { border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.16); padding: 0; }
+  .wd-pop .leaflet-popup-content { margin: 10px 12px; min-width: 170px; font-size: 12px; line-height: 1.35; color: var(--ink); }
+  .wd-pop .leaflet-popup-tip { box-shadow: none; border: 1px solid var(--line); }
+  .wd-pop a.leaflet-popup-close-button { top: 4px; right: 4px; color: var(--muted); }
+  .sc .logos { display: flex; gap: 4px; margin-bottom: 6px; }
+  .sc .logos img { width: 30px; height: 30px; object-fit: contain; }
+  .sc b { display: block; font-size: 13.5px; font-weight: 800; padding-right: 14px; }
+  .sc .city { color: var(--muted); font-size: 11px; }
+  .sc .home { margin-top: 6px; }
+  .sc .home span { display: block; font-weight: 600; }
+  .sc .home i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .sc .facts { display: flex; gap: 10px; margin-top: 6px; color: var(--muted); font-size: 11px; }
+  .sc .facts b { display: inline; font-size: 11px; font-weight: 700; color: var(--ink); padding: 0; }
+  .sc a.go { display: block; margin-top: 8px; text-align: center; font-weight: 700; font-size: 11.5px; padding: 5px 0; border-radius: 8px; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 
   /* controls: same look as the post's buttons */
   .ctl { position: absolute; top: 10px; right: 10px; z-index: 1000; display: flex; flex-direction: column; gap: 6px; }
@@ -70,6 +95,17 @@
   .coarse .hint { display: block; }
   .live .hint { opacity: 0; }
 
+  /* style picker (?pick=1) */
+  .pick { position: absolute; left: 10px; top: 10px; z-index: 1001; width: 230px; padding: 10px 12px; border-radius: 12px;
+    background: var(--paper); border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.16); font-size: 12px; }
+  .pick b { display: block; margin-bottom: 6px; }
+  .pick label { display: grid; grid-template-columns: 64px minmax(0,1fr) 30px; align-items: center; gap: 6px; margin: 4px 0; color: var(--muted); }
+  .pick input[type=range] { width: 100%; min-width: 0; margin: 0; accent-color: var(--ink); }
+  .pick { box-sizing: border-box; }
+  .pick select, .pick input[type=text] { width: 100%; box-sizing: border-box; font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .pick input[type=text] { margin-top: 6px; font-size: 10.5px; }
+  .pick output { text-align: right; color: var(--ink); }
+
   .leaflet-control-attribution { font-size: 9.5px !important; background: rgba(255,255,255,.7) !important; border-radius: 6px 0 0 0; }
   .leaflet-control-attribution a { color: var(--muted) !important; }
   .fail { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 13px; color: var(--muted); padding: 16px; }
@@ -83,65 +119,142 @@
     <button id="zin" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
     <button id="zout" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
   </div>
-  <button id="home" type="button" aria-label="Back to stadium"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button id="home" type="button" aria-label="Back to the game's stadium"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
 </div>
 <div class="hint">Tap to move the map</div>
 <script>
 (function () {
+  var KEY = 'cb1_5lpo_1_45379d51486da1b46fba431e';
+  var STYLES = ['voyager', 'voyager_labels_under', 'voyager_nolabels', 'light_all', 'light_nolabels', 'dark_all', 'dark_nolabels'];
+  var TEXAS = [[25.3, -107.2], [37.0, -93.0]];
   var q = new URLSearchParams(location.search);
-  var hex = function (v, d) { return /^[0-9a-f]{3,8}$/i.test(v || '') ? '#' + v : d; };
-  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
-  var lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon'));
-  if (!isFinite(lat) || !isFinite(lon)) { lat = 30.1356; lon = -95.2330; }
-  var zoom = Math.min(19, Math.max(3, parseInt(q.get('z'), 10) || 16));
-  var name = q.get('name') || 'Stadium', sub = q.get('sub') || '';
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var isHex = function (v) { return /^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v || ''); };
   var root = document.documentElement.style;
-  root.setProperty('--h', hex(q.get('h'), '#c8102e'));
-  root.setProperty('--a', hex(q.get('a'), '#4b2e83'));
 
   if (!window.L || !L.Map) {
     document.getElementById('map').innerHTML = '<div class="fail">Map didn’t load.<br>Use the Apple, Google or Waze buttons below.</div>';
     return;
   }
+
+  // ---- map ----
+  var style = STYLES.indexOf(q.get('style')) >= 0 ? q.get('style') : 'voyager';
+  var f = (q.get('f') || '75,100,96,0').split(',').map(Number);
+  var setFilter = function (v) { f = v; root.setProperty('--filter', 'saturate(' + v[0] / 100 + ') brightness(' + v[1] / 100 + ') contrast(' + v[2] / 100 + ') hue-rotate(' + v[3] + 'deg)'); };
+  if (f.length === 4 && f.every(isFinite)) setFilter(f); else f = [75, 100, 96, 0];
+
   var coarse = matchMedia('(pointer: coarse)').matches;
   if (coarse) document.body.classList.add('coarse');
-
+  var zoom = Math.min(19, Math.max(5, parseInt(q.get('z'), 10) || 16));
   var map = new L.Map('map', {
-    center: [lat, lon], zoom: zoom, zoomControl: false,
+    center: [31.2, -99.3], zoom: 6, minZoom: 5, maxZoom: 19, zoomControl: false,
+    maxBounds: TEXAS, maxBoundsViscosity: 1, preferCanvas: true,
     scrollWheelZoom: false, dragging: !coarse, touchZoom: !coarse, doubleClickZoom: true
   });
   map.attributionControl.setPrefix('');
-  new L.TileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=cb1_5lpo_1_45379d51486da1b46fba431e', {
-    maxZoom: 20,
+  var tileUrl = function (s) { return 'https://basemaps.cartocdn.com/rastertiles/' + s + '/{z}/{x}/{y}{r}.png?key=' + KEY; };
+  var tiles = new L.TileLayer(tileUrl(style), {
+    maxZoom: 20, bounds: TEXAS,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank">CARTO</a>'
   }).addTo(map);
 
-  var icon = new L.DivIcon({
-    className: '', iconSize: [0, 0], iconAnchor: [0, 0],
-    html: '<div class="pin"><div class="shadow"></div><div class="dot"></div><div class="lbl"><b>' + esc(name) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div></div>'
-  });
-  new L.Marker([lat, lon], { icon: icon, keyboard: false }).addTo(map);
-
+  // ---- the game's stadium ----
+  var target = null;
+  var placePin = function (lat, lon, name, sub) {
+    target = [lat, lon];
+    var icon = new L.DivIcon({
+      className: '', iconSize: [0, 0], iconAnchor: [0, 0],
+      html: '<div class="pin"><div class="shadow"></div><div class="dot"></div><div class="lbl"><b>' + esc(name) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div></div>'
+    });
+    new L.Marker(target, { icon: icon, keyboard: false, zIndexOffset: 1000 }).addTo(map);
+    centerView(false);
+  };
   // nudge the view down a little so the label under the pin isn't cut off
   var centerView = function (fly) {
-    var p = map.project([lat, lon], zoom).add(new L.Point(0, 18));
-    var c = map.unproject(p, zoom);
+    if (!target) return map.fitBounds(TEXAS);
+    var c = map.unproject(map.project(target, zoom).add(new L.Point(0, 18)), zoom);
     fly ? map.flyTo(c, zoom, { duration: .6 }) : map.setView(c, zoom, { animate: false });
   };
-  centerView(false);
 
+  var lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon'));
+  var handPlaced = isFinite(lat) && isFinite(lon);
+  if (handPlaced) placePin(lat, lon, q.get('name') || 'Stadium', q.get('sub') || '');
+  if (isHex(q.get('h'))) root.setProperty('--h', '#' + q.get('h'));
+  if (isHex(q.get('a'))) root.setProperty('--a', '#' + q.get('a'));
+
+  // ---- every stadium in Texas ----
+  fetch('stadiums.json').then(function (r) { return r.json(); }).then(function (d) {
+    var S = d.s, at = q.get('at') || '', venue = null;
+    // team colors from school ids
+    ['h', 'a'].forEach(function (p) { var s = S[q.get(p)]; if (s && s[2]) root.setProperty('--' + p, s[2]); });
+    venue = d.v.find(function (v) { return v.k === at; }) || d.v.find(function (v) { return v.s.indexOf(at) >= 0; });
+    if (!handPlaced && venue) placePin(venue.y, venue.x, q.get('name') || venue.n, q.get('sub') || venue.c);
+    if (!target) centerView(false);
+    if (q.get('dots') === '0') return;
+
+    var dots = [];
+    var size = function () { var z = map.getZoom(); return z < 8 ? 2.6 : z < 11 ? 3.6 : z < 14 ? 4.6 : 5.6; };
+    d.v.forEach(function (v) {
+      if (v === venue && !handPlaced) return;
+      var s0 = S[v.s[0]] || [];
+      var m = new L.CircleMarker([v.y, v.x], {
+        radius: size(), weight: 1.2, color: '#fff', fillColor: s0[2] || '#7b8187', fillOpacity: .95, bubblingPointerEvents: false
+      });
+      m.bindPopup(function () { return card(v, S); }, { className: 'wd-pop', closeButton: true, autoPanPadding: [12, 12], maxWidth: 240 });
+      m.addTo(map);
+      dots.push(m);
+    });
+    map.on('zoomend', function () { var r = size(); dots.forEach(function (m) { m.setRadius(r); }); });
+  }).catch(function () { if (!target) centerView(false); });
+
+  function card(v, S) {
+    var logos = '', homes = '';
+    v.s.forEach(function (id) {
+      var s = S[id]; if (!s) return;
+      if (s[4] && v.s.length <= 4) logos += '<img src="/logos/schools/' + esc(s[4]) + '" alt="">';
+      homes += '<span><i style="background:' + esc(s[2] || '#7b8187') + '"></i>' + esc(s[0] + ' ' + s[1]) + '</span>';
+    });
+    var facts = (v.cap ? '<span><b>' + Number(v.cap).toLocaleString() + '</b> seats</span>' : '') + (v.sf ? '<span><b>' + esc(v.sf) + '</b></span>' : '');
+    return '<div class="sc">' + (logos ? '<div class="logos">' + logos + '</div>' : '') +
+      '<b>' + esc(v.n) + '</b><div class="city">' + esc(v.c) + '</div>' +
+      (homes ? '<div class="home">' + homes + '</div>' : '') +
+      (facts ? '<div class="facts">' + facts + '</div>' : '') +
+      '<a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + v.y + ',' + v.x + '">Directions</a></div>';
+  }
+
+  // ---- controls ----
   document.getElementById('zin').onclick = function () { map.zoomIn(); };
   document.getElementById('zout').onclick = function () { map.zoomOut(); };
-  document.getElementById('home').onclick = function () { centerView(true); };
-
+  document.getElementById('home').onclick = function () { map.closePopup(); centerView(true); };
   if (coarse) {
-    var wake = function () {
+    document.getElementById('map').addEventListener('pointerup', function () {
       if (document.body.classList.contains('live')) return;
       document.body.classList.add('live');
       map.dragging.enable();
       var pz = map.pinchZoom || map.touchZoom; if (pz) pz.enable();
+    });
+  }
+
+  // ---- style picker (?pick=1) ----
+  if (q.get('pick') === '1') {
+    var box = document.createElement('div');
+    box.className = 'pick';
+    var slider = function (i, label, min, max) {
+      return '<label>' + label + '<input type="range" data-i="' + i + '" min="' + min + '" max="' + max + '" value="' + f[i] + '"><output>' + f[i] + '</output></label>';
     };
-    document.getElementById('map').addEventListener('pointerup', wake);
+    box.innerHTML = '<b>Map style</b><select>' + STYLES.map(function (s) { return '<option' + (s === style ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+      slider(0, 'Color', 0, 200) + slider(1, 'Brightness', 50, 150) + slider(2, 'Contrast', 50, 150) + slider(3, 'Hue', -180, 180) +
+      '<input type="text" readonly title="Add this to the end of the map link">';
+    document.body.appendChild(box);
+    if (L.DomEvent) { L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box); }
+    var out = box.querySelector('input[type=text]');
+    var show = function () { out.value = '&style=' + style + '&f=' + f.join(','); };
+    box.querySelector('select').onchange = function (e) { style = e.target.value; tiles.setUrl(tileUrl(style)); show(); };
+    box.querySelectorAll('input[type=range]').forEach(function (r) {
+      r.oninput = function () { var v = f.slice(); v[+r.dataset.i] = +r.value; r.nextElementSibling.textContent = r.value; setFilter(v); show(); };
+    });
+    out.onclick = function () { out.select(); };
+    show();
   }
 })();
 </script>
