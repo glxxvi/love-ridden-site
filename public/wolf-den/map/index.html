@@ -2,24 +2,26 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Wolf Den map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stadium Map · The Wolf Den</title>
+<meta name="description" content="Every Texas high school football stadium on one map.">
+<link rel="icon" href="/tools/football/logos/san-augustine-wolves.png" type="image/png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css" crossorigin="anonymous">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js" crossorigin="anonymous"></script>
 <!--
-  Wolf Den game map (vector, MapLibre + CARTO): every Texas stadium as a small dot,
-  the game's stadium as the big pin.
+  Wolf Den stadium map (MapLibre). Satellite + labels from style.json (built in Maputnik
+  from the AWS hybrid style), falling back to CARTO's Voyager map.
 
-  Embed in a post:
+  On its own (/wolf-den/map/): full-screen map with search, opened from the Wolf Den hub.
+  In a post:
   <iframe src="https://loveridden.com/wolf-den/map/?at=randall-reed&h=san-augustine-wolves&a=shiner-comanches" style="width:100%;height:240px;border:0;border-radius:8px" loading="lazy" title="Map"></iframe>
 
-  at     the game's stadium: a school id (pins that school's home stadium) or a stadium key
+  at     the game's stadium: a school id (that school's home stadium) or a stadium key
          from stadiums.json, e.g. randall-reed, att-stadium
   h, a   the two teams: school ids (uses their colors) or hex colors without #
-  style  leave it off to use your own style.json (from Maputnik) in this folder,
-         or pick a CARTO one: voyager, positron, dark-matter
-  z      zoom (default 15)      dots=0  hide the other stadiums
+  z      zoom (default 17.3)   tilt  camera tilt in degrees (default 50, 0 = flat)
+  style  voyager, positron or dark-matter to skip the satellite map
+  dots=0 hide the other stadiums
   lat, lon, name, sub   pin any spot by hand (overrides at=)
 -->
 <style>
@@ -28,8 +30,8 @@
     --line: rgba(127,127,127,.28); --h: #c8102e; --a: #4b2e83;
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
-  html, body { margin: 0; height: 100%; background: var(--card); color: var(--ink); }
-  #map { position: absolute; inset: 0; background: var(--card); }
+  html, body { margin: 0; height: 100%; background: #1d2326; color: var(--ink); overflow: hidden; }
+  #map { position: absolute; inset: 0; }
   .maplibregl-map { font: inherit; }
 
   /* the game's stadium: pin split in the two teams' colors */
@@ -38,15 +40,15 @@
     position: absolute; left: -15px; top: -38px; width: 30px; height: 30px;
     border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
     background: linear-gradient(135deg, var(--h) 50%, var(--a) 50%);
-    border: 3px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.28);
+    border: 3px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.35);
     animation: drop .45s cubic-bezier(.3,1.4,.5,1) both;
   }
   .pin .dot::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; }
-  .pin .shadow { position: absolute; left: -8px; top: -4px; width: 16px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.22); filter: blur(1.5px); }
+  .pin .shadow { position: absolute; left: -8px; top: -4px; width: 16px; height: 6px; border-radius: 50%; background: rgba(0,0,0,.35); filter: blur(1.5px); }
   .pin .lbl {
     position: absolute; left: 0; top: 8px; transform: translateX(-50%);
     white-space: nowrap; text-align: center; padding: 5px 11px 6px; border-radius: 10px;
-    background: var(--paper); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    background: var(--paper); border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0,0,0,.25);
     animation: fade .3s .25s ease-out both;
   }
   .pin .lbl b { display: block; font-size: 12.5px; font-weight: 800; line-height: 1.2; }
@@ -54,8 +56,8 @@
   @keyframes drop { from { opacity: 0; transform: translateY(-14px) rotate(-45deg); } to { opacity: 1; transform: rotate(-45deg); } }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
-  /* stadium card (tap a small dot) */
-  .wd-pop .maplibregl-popup-content { border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.16); padding: 10px 12px; min-width: 170px; font-size: 12px; line-height: 1.35; color: var(--ink); }
+  /* stadium card */
+  .wd-pop .maplibregl-popup-content { border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 4px 18px rgba(0,0,0,.25); padding: 10px 12px; min-width: 180px; font-size: 12px; line-height: 1.35; color: var(--ink); }
   .wd-pop .maplibregl-popup-close-button { font-size: 16px; color: var(--muted); right: 4px; top: 2px; }
   .sc .logos { display: flex; gap: 4px; margin-bottom: 6px; }
   .sc .logos img { width: 30px; height: 30px; object-fit: contain; }
@@ -69,55 +71,101 @@
   .sc .approx { margin-top: 6px; font-size: 10.5px; color: var(--muted); font-style: italic; }
   .sc a.go { display: block; margin-top: 8px; text-align: center; font-weight: 700; font-size: 11.5px; padding: 5px 0; border-radius: 8px; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 
-  /* controls: same look as the post's buttons */
-  .ctl { position: absolute; top: 10px; right: 10px; z-index: 5; display: flex; flex-direction: column; gap: 6px; }
-  .ctl button {
+  /* buttons: same look as the post's buttons */
+  .btn {
     width: 34px; height: 34px; padding: 0; display: grid; place-items: center; cursor: pointer;
-    background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 1px 0 var(--line), 0 2px 6px rgba(0,0,0,.08);
-    color: var(--ink); -webkit-tap-highlight-color: transparent; transition: transform .12s ease;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    color: var(--ink); -webkit-tap-highlight-color: transparent; transition: transform .12s ease; text-decoration: none;
   }
-  .ctl button:active { transform: scale(.94); }
-  .ctl svg { width: 17px; height: 17px; }
-  .ctl .grp { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 1px 0 var(--line), 0 2px 6px rgba(0,0,0,.08); }
-  .ctl .grp button { border: 0; border-radius: 0; box-shadow: none; }
-  .ctl .grp button + button { border-top: 1px solid var(--line); }
+  .btn:active { transform: scale(.94); }
+  .btn svg { width: 17px; height: 17px; }
+  .ctl { position: absolute; top: 10px; right: 10px; z-index: 5; display: flex; flex-direction: column; gap: 6px; }
+  .ctl .grp { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.18); border: 1px solid var(--line); }
+  .ctl .grp .btn { border: 0; border-radius: 0; box-shadow: none; }
+  .ctl .grp .btn + .btn { border-top: 1px solid var(--line); }
 
-  /* "use two fingers" / "ctrl + scroll" note, restyled to match */
-  .maplibregl-cooperative-gesture-screen { background: rgba(53,60,65,.55) !important; font: 700 13px/1.3 inherit !important; }
+  /* search (top left) */
+  .bar { position: absolute; top: 10px; left: 10px; right: 56px; z-index: 6; display: flex; gap: 6px; align-items: flex-start; pointer-events: none; }
+  .bar > * { pointer-events: auto; }
+  .back { width: auto; padding: 0 12px; gap: 6px; display: inline-flex; align-items: center; font: 700 12.5px inherit; height: 38px; white-space: nowrap; }
+  .srch { position: relative; flex: 1; max-width: 380px; }
+  .srch .box { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  .srch .box svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+  .srch input { flex: 1; min-width: 0; border: 0; outline: 0; font: 500 14px inherit; color: var(--ink); background: none; }
+  .srch input::placeholder { color: var(--muted); }
+  .srch input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+  .srch .x { border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 4px; display: none; }
+  .srch.has .x { display: block; }
+  .res { list-style: none; margin: 6px 0 0; padding: 4px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.22); max-height: min(60vh, 360px); overflow: auto; display: none; }
+  .srch.show .res { display: block; }
+  .res li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+  .res li.on, .res li:hover { background: var(--card); }
+  .res img, .res .ph { width: 28px; height: 28px; object-fit: contain; flex: none; }
+  .res .ph { border-radius: 50%; }
+  .res b { display: block; font-size: 13px; font-weight: 700; line-height: 1.2; }
+  .res span { display: block; font-size: 11px; color: var(--muted); line-height: 1.3; }
+  .res .none { color: var(--muted); font-size: 12.5px; cursor: default; }
+  /* in a post the search starts as a single button */
+  .embed .back { display: none; }
+  .embed .srch { flex: none; }
+  .embed .srch:not(.open) .box { width: 34px; height: 34px; padding: 0; justify-content: center; cursor: pointer; }
+  .embed .srch:not(.open) input, .embed .srch:not(.open) .x { display: none; }
+  .embed .srch.open { flex: 1; }
+
+  .maplibregl-cooperative-gesture-screen { background: rgba(20,24,26,.55) !important; font: 700 13px/1.3 inherit !important; }
   .maplibregl-ctrl-attrib { font-size: 9.5px; }
-  .fail { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 13px; color: var(--muted); padding: 16px; }
+  .fail { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 13px; color: #cfd4d7; padding: 16px; }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <div id="map"></div>
+<div class="bar">
+  <a class="btn back" href="/wolf-den/"><span aria-hidden="true">&larr;</span>Wolf Den</a>
+  <div class="srch" id="srch">
+    <div class="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="School, town or stadium" aria-label="Search stadiums" autocomplete="off" enterkeyhint="go">
+      <button class="x" id="qx" type="button" aria-label="Clear">&times;</button></div>
+    <ul class="res" id="res" role="listbox"></ul>
+  </div>
+</div>
 <div class="ctl">
   <div class="grp">
-    <button id="zin" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
-    <button id="zout" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+    <button class="btn" id="zin" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button class="btn" id="zout" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
   </div>
-  <button id="home" type="button" aria-label="Back to the game's stadium"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button class="btn" id="home" type="button" aria-label="Back to the stadium"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button>
 </div>
 <script>
 (function () {
-  var KEY = 'cb1_5lpo_1_45379d51486da1b46fba431e';
+  // ---- settings ----
+  var AWS_KEY = '';              // your Amazon Location API key (restrict it to loveridden.com)
+  var AWS_REGION = 'us-east-1';  // the region you made the key in
+  var CARTO_KEY = 'cb1_5lpo_1_45379d51486da1b46fba431e';
+
   var CARTO = ['voyager', 'positron', 'dark-matter'];
   var TEXAS = [[-107.4, 25.3], [-92.8, 37.0]];
   var q = new URLSearchParams(location.search);
+  var embed = window.self !== window.top;
+  if (embed) document.body.classList.add('embed');
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var isHex = function (v) { return /^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v || ''); };
+  var norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim(); };
   var root = document.documentElement.style;
   var fail = function () { document.getElementById('map').innerHTML = '<div class="fail">Map didn’t load.<br>Use the Apple, Google or Waze buttons below.</div>'; };
   if (!window.maplibregl) return fail();
 
   if (isHex(q.get('h'))) root.setProperty('--h', '#' + q.get('h'));
   if (isHex(q.get('a'))) root.setProperty('--a', '#' + q.get('a'));
-  var zoom = Math.min(19, Math.max(5, parseFloat(q.get('z')) || 15));
-  var cartoStyle = function (s) { return 'https://basemaps.cartocdn.com/gl/' + s + '-gl-style/style.json?key=' + KEY; };
+  var ZOOM = Math.min(19, Math.max(5, parseFloat(q.get('z')) || 17.3));
+  var TILT = Math.min(70, Math.max(0, q.get('tilt') !== null ? +q.get('tilt') : 50));
+  var cartoStyle = function (s) { return 'https://basemaps.cartocdn.com/gl/' + s + '-gl-style/style.json?key=' + CARTO_KEY; };
 
-  // your Maputnik style.json in this folder wins, unless ?style= names a CARTO style
-  var styleP = CARTO.indexOf(q.get('style')) >= 0 ? Promise.resolve(cartoStyle(q.get('style')))
-    : fetch('style.json').then(function (r) { return r.ok ? r.json() : cartoStyle('voyager'); }).catch(function () { return cartoStyle('voyager'); });
+  // satellite style from Maputnik when a key is set, otherwise CARTO
+  var styleP = CARTO.indexOf(q.get('style')) >= 0 || !AWS_KEY ? Promise.resolve(cartoStyle(CARTO.indexOf(q.get('style')) >= 0 ? q.get('style') : 'voyager'))
+    : fetch('style.json').then(function (r) { return r.ok ? r.text() : null; }).then(function (t) {
+        return t ? JSON.parse(t.split('__AWS_KEY__').join(AWS_KEY).split('__AWS_REGION__').join(AWS_REGION)) : cartoStyle('voyager');
+      }).catch(function () { return cartoStyle('voyager'); });
   var dataP = fetch('stadiums.json').then(function (r) { return r.json(); }).catch(function () { return null; });
 
   Promise.all([styleP, dataP]).then(function (res) {
@@ -125,11 +173,11 @@
     var S = d ? d.s : {}, V = d ? d.v : [];
     ['h', 'a'].forEach(function (p) { var s = S[q.get(p)]; if (s && s[2]) root.setProperty('--' + p, s[2]); });
 
-    // the game's stadium
-    var lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon')), at = q.get('at') || '', venue = null, target = null, name, sub;
+    var find = function (k) { return V.find(function (v) { return v.k === k; }) || V.find(function (v) { return v.s.indexOf(k) >= 0; }); };
+    var lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon')), venue = null, target = null, name, sub;
     if (isFinite(lat) && isFinite(lon)) { target = [lon, lat]; name = q.get('name') || 'Stadium'; sub = q.get('sub') || ''; }
-    else {
-      venue = V.find(function (v) { return v.k === at; }) || V.find(function (v) { return v.s.indexOf(at) >= 0; });
+    else if (q.get('at')) {
+      venue = find(q.get('at'));
       if (venue) { target = [venue.x, venue.y]; name = q.get('name') || venue.n; sub = q.get('sub') || venue.c; }
     }
 
@@ -137,55 +185,23 @@
     try {
       map = new maplibregl.Map({
         container: 'map', style: style,
-        center: target || [-99.3, 31.2], zoom: target ? zoom : 5,
-        minZoom: 4.5, maxZoom: 19, maxBounds: TEXAS,
-        cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, touchPitch: false,
-        attributionControl: { compact: true }
+        center: target || [-99.3, 31.2], zoom: target ? ZOOM : 5, pitch: target ? TILT : 0,
+        minZoom: 4.5, maxZoom: 19.5, maxPitch: 70, maxBounds: [[-110, 23], [-90, 39]],
+        cooperativeGestures: embed, attributionControl: { compact: true }
       });
     } catch (e) { return fail(); }
-    map.touchZoomRotate.disableRotation();
-    map.keyboard.disableRotation && map.keyboard.disableRotation();
+    if (!target) map.fitBounds(TEXAS, { padding: 20, duration: 0 });
 
-    var centerView = function (fly) {
-      if (!target) return map.fitBounds(TEXAS, { padding: 10, duration: fly ? 600 : 0 });
-      map[fly ? 'flyTo' : 'easeTo']({ center: target, zoom: zoom, offset: [0, -18], duration: fly ? 700 : 0 });
+    // fly to a stadium: close enough to see the field, tilted for a 3D look
+    var flyTo = function (c, fly) {
+      map[fly ? 'flyTo' : 'jumpTo']({ center: c, zoom: ZOOM, pitch: TILT, bearing: 0, offset: [0, -18], duration: 1600, essential: true });
     };
-
     if (target) {
       var el = document.createElement('div');
       el.innerHTML = '<div class="pin"><div class="shadow"></div><div class="dot"></div><div class="lbl"><b>' + esc(name) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div></div>';
-      new maplibregl.Marker({ element: el.firstChild, anchor: 'center' }).setLngLat(target).addTo(map);
+      new maplibregl.Marker({ element: el.firstChild, anchor: 'center', pitchAlignment: 'viewport' }).setLngLat(target).addTo(map);
+      flyTo(target, false);
     }
-    centerView(false);
-
-    map.on('load', function () {
-      if (!d || q.get('dots') === '0') return;
-      var feats = [];
-      V.forEach(function (v, i) {
-        if (v === venue) return;
-        var s0 = S[v.s[0]] || [];
-        feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [v.x, v.y] }, properties: { i: i, c: s0[2] || '#7b8187', q: v.q ? 1 : 0 } });
-      });
-      map.addSource('stadiums', { type: 'geojson', data: { type: 'FeatureCollection', features: feats } });
-      map.addLayer({
-        id: 'stadiums', type: 'circle', source: 'stadiums',
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 2.4, 9, 3.4, 13, 5, 16, 7],
-          'circle-color': ['get', 'c'],
-          'circle-opacity': ['case', ['==', ['get', 'q'], 1], .35, .95],
-          'circle-stroke-color': ['case', ['==', ['get', 'q'], 1], ['get', 'c'], '#ffffff'],
-          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, .8, 13, 1.5]
-        }
-      });
-      map.on('mouseenter', 'stadiums', function () { map.getCanvas().style.cursor = 'pointer'; });
-      map.on('mouseleave', 'stadiums', function () { map.getCanvas().style.cursor = ''; });
-      map.on('click', 'stadiums', function (e) {
-        var v = V[e.features[0].properties.i];
-        if (pop) pop.remove();
-        pop = new maplibregl.Popup({ className: 'wd-pop', maxWidth: '240px', offset: 8 })
-          .setLngLat([v.x, v.y]).setHTML(card(v)).addTo(map);
-      });
-    });
 
     function card(v) {
       var logos = '', homes = '';
@@ -202,10 +218,98 @@
         (v.q ? '<div class="approx">Approximate spot (middle of town)</div>' : '') +
         '<a class="go" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + v.y + ',' + v.x + '">Directions</a></div>';
     }
+    var openCard = function (v) {
+      if (pop) pop.remove();
+      pop = new maplibregl.Popup({ className: 'wd-pop', maxWidth: '240px', offset: 10 }).setLngLat([v.x, v.y]).setHTML(card(v)).addTo(map);
+    };
+    var goTo = function (v) {
+      if (pop) pop.remove();
+      flyTo([v.x, v.y], true);
+      map.once('moveend', function () { if (v !== venue) openCard(v); });
+      if (!embed) try { history.replaceState(null, '', '?at=' + encodeURIComponent(v.k)); } catch (e) {}
+    };
 
+    map.on('load', function () {
+      if (!d || q.get('dots') === '0') return;
+      var feats = [];
+      V.forEach(function (v, i) {
+        if (v === venue) return;
+        var s0 = S[v.s[0]] || [];
+        feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [v.x, v.y] }, properties: { i: i, c: s0[2] || '#7b8187', q: v.q ? 1 : 0 } });
+      });
+      map.addSource('stadiums', { type: 'geojson', data: { type: 'FeatureCollection', features: feats } });
+      map.addLayer({
+        id: 'stadiums', type: 'circle', source: 'stadiums',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 2.4, 9, 3.4, 13, 5, 17, 8],
+          'circle-color': ['get', 'c'],
+          'circle-opacity': ['case', ['==', ['get', 'q'], 1], .4, .95],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, .8, 13, 1.5, 17, 2]
+        }
+      });
+      map.on('mouseenter', 'stadiums', function () { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', 'stadiums', function () { map.getCanvas().style.cursor = ''; });
+      map.on('click', 'stadiums', function (e) { openCard(V[e.features[0].properties.i]); });
+    });
+
+    // ---- search ----
+    var IDX = V.map(function (v) {
+      var names = v.s.map(function (id) { var s = S[id] || []; return (s[0] || '') + ' ' + (s[1] || ''); });
+      return { v: v, t: norm([v.n, v.c].concat(names).join(' ')), names: names };
+    });
+    var box = document.getElementById('srch'), inp = document.getElementById('q'), list = document.getElementById('res'), hits = [], sel = 0;
+    var score = function (t, words) {
+      var s = 0;
+      for (var i = 0; i < words.length; i++) {
+        var w = words[i], at = t.indexOf(w);
+        if (at < 0) return -1;
+        s += at === 0 ? 3 : t.indexOf(' ' + w) >= 0 ? 2 : 1;
+      }
+      return s;
+    };
+    var draw = function () {
+      var words = norm(inp.value).split(' ').filter(Boolean);
+      box.classList.toggle('has', !!inp.value);
+      if (!words.length) { box.classList.remove('show'); return; }
+      hits = IDX.map(function (x) { return { x: x, s: score(x.t, words) }; }).filter(function (h) { return h.s >= 0; })
+        .sort(function (a, b) { return b.s - a.s || a.x.v.n.localeCompare(b.x.v.n); }).slice(0, 8);
+      sel = 0;
+      list.innerHTML = hits.length ? hits.map(function (h, i) {
+        var v = h.x.v, s0 = S[v.s[0]] || [];
+        var pic = s0[4] ? '<img src="/logos/schools/' + esc(s0[4]) + '" alt="">' : '<i class="ph" style="background:' + esc(s0[2] || '#7b8187') + '"></i>';
+        var who = h.x.names.slice(0, 2).join(', ') + (h.x.names.length > 2 ? ' +' + (h.x.names.length - 2) : '');
+        return '<li role="option" data-i="' + i + '"' + (i === 0 ? ' class="on"' : '') + '>' + pic + '<div><b>' + esc(v.n) + '</b><span>' + esc((who ? who + ' · ' : '') + v.c) + '</span></div></li>';
+      }).join('') : '<li class="none">No stadiums match that.</li>';
+      box.classList.add('show');
+    };
+    var pick = function (i) {
+      var h = hits[i]; if (!h) return;
+      inp.value = h.x.v.n; box.classList.remove('show'); inp.blur();
+      goTo(h.x.v);
+    };
+    inp.addEventListener('input', draw);
+    inp.addEventListener('focus', function () { if (inp.value) draw(); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); if (!hits.length) return;
+        sel = (sel + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length;
+        [].forEach.call(list.children, function (li, i) { li.classList.toggle('on', i === sel); });
+      } else if (e.key === 'Enter') { e.preventDefault(); pick(sel); }
+      else if (e.key === 'Escape') { box.classList.remove('show'); inp.blur(); }
+    });
+    list.addEventListener('pointerdown', function (e) { var li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
+    document.getElementById('qx').onclick = function () { inp.value = ''; draw(); inp.focus(); };
+    document.addEventListener('pointerdown', function (e) { if (!box.contains(e.target)) { box.classList.remove('show'); if (embed && !inp.value) box.classList.remove('open'); } });
+    if (embed) box.querySelector('.box').addEventListener('click', function () { if (!box.classList.contains('open')) { box.classList.add('open'); inp.focus(); } });
+
+    // ---- buttons ----
     document.getElementById('zin').onclick = function () { map.zoomIn(); };
     document.getElementById('zout').onclick = function () { map.zoomOut(); };
-    document.getElementById('home').onclick = function () { if (pop) pop.remove(); centerView(true); };
+    document.getElementById('home').onclick = function () {
+      if (pop) pop.remove();
+      if (target) flyTo(target, true); else map.fitBounds(TEXAS, { padding: 20, pitch: 0, bearing: 0 });
+    };
   });
 })();
 </script>
