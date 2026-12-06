@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Game Writeup · The Wolf Den</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/tools/football/logos/san-augustine-wolves.png" type="image/png">
+<link rel="stylesheet" href="/wolf-den/wolfden.css">
+<style>
+  .wu { max-width: 1500px; margin: 0 auto; padding: 1rem 1rem 4rem; }
+  .crumbs { font-size: .85rem; color: var(--muted); margin-bottom: .75rem; }
+  .crumbs a { text-decoration: none; font-weight: 600; color: var(--text); }
+  .bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding: .6rem 0; background: var(--bg, var(--surface)); border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
+  .bar select, .bar input[type=text] { font: inherit; font-size: .85rem; padding: .35rem .5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+  .bar .sp { flex: 1; }
+  .b { font: inherit; font-size: .82rem; font-weight: 600; padding: .4rem .7rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; white-space: nowrap; }
+  .b:hover { border-color: var(--text); }
+  .b.go { background: var(--text); color: var(--surface); border-color: var(--text); }
+  .b.unv { border-color: rgba(217,30,24,.75); background: rgba(217,30,24,.12); border-style: dashed; }
+  .b.sm { font-size: .72rem; padding: .2rem .5rem; }
+  .b.x { border: 0; background: none; color: var(--muted); font-size: 1rem; padding: 0 .3rem; }
+  .tabs-m { display: none; gap: .4rem; margin-bottom: .75rem; }
+  .tabs-m .b[aria-pressed=true] { background: var(--text); color: var(--surface); }
+
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  .pv { position: sticky; top: 64px; }
+  .pv-head { display: flex; gap: .4rem; align-items: center; margin-bottom: .5rem; font-size: .8rem; color: var(--muted); }
+  .pv-frame { border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; height: calc(100vh - 140px); display: flex; justify-content: center; }
+  .pv-frame.dark { background: #1d1f22; }
+  .pv-frame iframe { border: 0; width: 100%; height: 100%; transition: width .2s ease; }
+  .pv-frame.phone iframe { width: 390px; max-width: 100%; border-left: 1px solid #ddd; border-right: 1px solid #ddd; }
+  @media (max-width: 1099px) {
+    .cols { grid-template-columns: 1fr; }
+    .tabs-m { display: flex; }
+    .cols[data-view=edit] .pv, .cols[data-view=preview] .ed { display: none; }
+    .pv { position: static; }
+    .bar { position: static; }
+    .pv-frame { height: calc(100vh - 170px); }
+  }
+
+  /* form */
+  .ed details { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin-bottom: .6rem; }
+  .ed summary { cursor: pointer; list-style: none; padding: .75rem 1rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .ed summary::-webkit-details-marker { display: none; }
+  .ed summary::after { content: '+'; color: var(--muted); }
+  .ed details[open] > summary::after { content: '–'; }
+  .ed summary small { font-weight: 400; color: var(--muted); margin-left: .5rem; }
+  .sec { padding: 0 1rem 1rem; display: grid; gap: .6rem; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .6rem; }
+  @media (max-width: 560px) { .row2, .row3 { grid-template-columns: 1fr; } }
+  label.f { display: grid; gap: .2rem; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  label.f.inline { display: flex; align-items: center; gap: .4rem; text-transform: none; letter-spacing: 0; font-size: .85rem; }
+  .ed input[type=text], .ed input[type=url], .ed input[type=search], .ed input[type=date], .ed input[type=time], .ed input:not([type]), .ed textarea, .ed select {
+    font: inherit; font-size: .92rem; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--text);
+    padding: .45rem .55rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg, transparent); width: 100%; box-sizing: border-box; }
+  .ed textarea { min-height: 6.5rem; resize: vertical; line-height: 1.45; }
+  .ed input.unv-has, .ed textarea.unv-has { box-shadow: inset 3px 0 0 rgba(217,30,24,.8); }
+  .ed input[type=color] { width: 2.4rem; height: 2rem; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; }
+  .sec > .b, .card > div > .b { justify-self: start; }
+  .hint { font-size: .78rem; color: var(--muted); }
+  .hint code { font-size: .78rem; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: .7rem; display: grid; gap: .5rem; position: relative; }
+  .card .del { position: absolute; top: .3rem; right: .3rem; }
+  .list { display: grid; gap: .5rem; }
+  .grid-cmp { display: grid; grid-template-columns: 1fr 1.2fr 1fr auto; gap: .35rem; align-items: center; }
+  .grid-cmp .h { font-size: .7rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .grid-cmp input { text-align: center; }
+  .grid-cmp input.lab { font-weight: 700; }
+  .team { border-left: 4px solid var(--tc, var(--border)); padding-left: .7rem; display: grid; gap: .5rem; }
+  .team .who { display: flex; gap: .6rem; align-items: center; font-weight: 700; }
+  .team .who img { width: 36px; height: 36px; object-fit: contain; }
+  .pick { position: relative; }
+  .pick [role=listbox] { position: absolute; z-index: 30; left: 0; right: 0; top: 100%; margin-top: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); max-height: 300px; overflow: auto; }
+  .pick [role=option] { display: flex; gap: .5rem; align-items: center; padding: .45rem .6rem; cursor: pointer; font-size: .88rem; }
+  .pick [role=option]:hover, .pick [role=option][aria-selected=true] { background: var(--border); }
+  .pick [role=option] img, .pick [role=option] .ini { width: 24px; height: 24px; object-fit: contain; flex: none; }
+  .pick [role=option] small { color: var(--muted); margin-left: auto; font-size: .75rem; }
+  .toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); background: var(--text); color: var(--surface); padding: .55rem 1rem; border-radius: 999px; font-size: .85rem; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50; }
+  .toast.on { opacity: 1; }
+  .fab { display: none; }
+  @media (max-width: 1099px) {
+    .cols[data-view=edit] ~ .fab { display: block; position: fixed; right: 1rem; bottom: 1rem; z-index: 40; box-shadow: var(--shadow); }
+  }
+</style>
+<script>
+  (function () {
+    var s = null; try { s = localStorage.getItem('theme'); } catch (e) {}
+    if (!s) s = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = s;
+  })();
+</script>
+</head>
+<body>
+<script>var t=document.documentElement.dataset.theme; if (t==='dark'||t==='amoled') document.body.classList.add(t);</script>
+  <header class="top">
+    <a class="pill home" href="/wolf-den/" aria-label="Back to The Wolf Den"><span aria-hidden="true">←</span><span class="txt">Wolf Den</span></a>
+    <a href="/" aria-label="Love Ridden home">
+      <img class="mark light-only" src="/wordmark-black.PNG" alt="Love Ridden">
+      <img class="mark dark-only" src="/wordmark-white.PNG" alt="Love Ridden">
+    </a>
+    <button class="pill theme" id="theme" type="button" title="Switch theme"><span id="themeIcon">🌙</span></button>
+  </header>
+  <main class="wu">
+    <nav class="crumbs"><a href="/wolf-den/">The Wolf Den</a> / <span>Game Writeup</span></nav>
+    <div class="bar">
+      <select id="drafts" aria-label="Saved writeups"></select>
+      <button class="b" id="newWeek" type="button" title="Copy this writeup into a new one for next week">New week</button>
+      <button class="b" id="blank" type="button">Blank</button>
+      <button class="b unv" id="markUnv" type="button" title="Put a red 'not confirmed' box over the selected text">Not confirmed</button>
+      <span class="sp"></span>
+      <button class="b" id="export" type="button">Export</button>
+      <label class="b" for="importFile">Import</label><input id="importFile" type="file" accept=".json,application/json" hidden>
+      <button class="b go" id="copy" type="button">Copy HTML</button>
+    </div>
+    <div class="tabs-m" role="tablist">
+      <button class="b" id="tabEdit" type="button" aria-pressed="true">Edit</button>
+      <button class="b" id="tabPrev" type="button" aria-pressed="false">Preview</button>
+    </div>
+    <div class="cols" id="cols" data-view="edit">
+      <form class="ed" id="ed" autocomplete="off" onsubmit="return false"></form>
+      <section class="pv" aria-label="Preview">
+        <div class="pv-head">
+          <span>Preview</span><span class="sp" style="flex:1"></span>
+          <button class="b sm" id="pvWidth" type="button">Phone width</button>
+          <button class="b sm" id="pvTheme" type="button">Dark forum</button>
+        </div>
+        <div class="pv-frame" id="pvFrame"><iframe id="pv" title="Post preview"></iframe></div>
+      </section>
+    </div>
+    <button class="b go fab" id="fab" type="button">Preview</button>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+<script>
+  (function () {
+    var cycle = ['light', 'dark', 'amoled'], icons = { light: '☀️', dark: '🌙', amoled: '⬛' };
+    var icon = document.getElementById('themeIcon');
+    function apply(t) {
+      document.body.classList.remove('dark', 'amoled');
+      if (t !== 'light') document.body.classList.add(t);
+      icon.textContent = icons[t] || '🌙';
+      try { localStorage.setItem('theme', t); } catch (e) {}
+    }
+    apply(cycle.indexOf(document.documentElement.dataset.theme) >= 0 ? document.documentElement.dataset.theme : 'light');
+    document.getElementById('theme').addEventListener('click', function () {
+      var cur = cycle.find(function (c) { return document.body.classList.contains(c); }) || 'light';
+      apply(cycle[(cycle.indexOf(cur) + 1) % 3]);
+    });
+  })();
+</script>
+<script type="module" src="/wolf-den/writeup/app.js"></script>
+</body>
+</html>
