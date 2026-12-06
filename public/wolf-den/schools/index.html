@@ -59,6 +59,18 @@
   .districts a:hover { text-decoration: underline; }
   .districts .sr-logo { width: 22px; height: 22px; }
   .districts .ini { font-size: .5rem; border-radius: 5px; }
+  /* A program that isn't in the active list: 11-man seasons only */
+  .team.former .team-band { background: linear-gradient(135deg, #5b6270 0%, #2f343d 100%); color: #fff; }
+  .chip { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: .2rem .55rem; border-radius: 999px; background: rgba(255,255,255,.16); margin-top: .5rem; }
+  .era-note { padding: 1rem 1.25rem; border-top: 1px solid var(--border); font-size: .92rem; }
+  .era-note b { font-weight: 600; }
+  .seasons { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  .seasons th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: .5rem 1.25rem; border-top: 1px solid var(--border); }
+  .seasons td { padding: .4rem 1.25rem; border-top: 1px solid var(--border); }
+  .seasons tr.gap td { color: var(--muted); font-style: italic; background: color-mix(in srgb, var(--border) 25%, transparent); }
+  .seasons tr.champ td:first-child::after { content: ' ★'; color: #c9a227; }
+  .notes { padding: 1rem 1.25rem 1.25rem; border-top: 1px solid var(--border); font-size: .9rem; }
+  .notes li { margin: .25rem 0 .25rem 1.1rem; }
   .missing { padding: 1.25rem; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); margin-bottom: 1.5rem; }
 </style>
 <script>
@@ -109,7 +121,7 @@
   })();
 </script>
 <script type="module">
-  import { attachSearch, schoolsReady, schoolUrl, logoHtml } from '/wolf-den/search.js';
+  import { attachSearch, schoolsReady, schoolUrl, logoHtml, loadFormer, formerLine } from '/wolf-den/search.js';
   import { districtUrl, groupDistricts } from '/wolf-den/districts.js';
   attachSearch(document.getElementById('search'));
 
@@ -145,6 +157,46 @@
       </article>`;
   }
 
+  function formerView(t) {
+    const o = t.former;
+    document.title = `${t.name} · The Wolf Den`;
+    const fact = (label, val) => val ? `<div class="fact"><span>${label}</span><b>${val}</b></div>` : '';
+    const w = o.seasons.reduce((a, s) => a + s[1], 0), l = o.seasons.reduce((a, s) => a + s[2], 0), tie = o.seasons.reduce((a, s) => a + s[3], 0);
+    const titles = o.seasons.filter((s) => s[6]).map((s) => s[0]);
+    const span = (g) => (g[0] === g[1] ? `${g[0]}` : `${g[0]}–${g[1]}`);
+    // what happened outside the 11-man years
+    const before = [], after = [];
+    if (o.status === 'six-man') after.push(`Plays six-man now${o.now ? ` (${esc(o.now)})` : ''}.`);
+    if (o.status === 'closed-consolidated' || o.status === 'closed') after.push(`Closed after the ${o.last} season.`);
+    if (o.status === 'gone-from-11-man') after.push(`Last 11-man season was ${o.last}.`);
+    if (o.status === 'active-not-listed') after.push('Still playing; not in the school database yet.');
+    if (o.successors.length) after.push(`Its students went to ${o.successors.map((x) => `<a href="${schoolUrl(x.id)}">${esc(x.name)}</a>`).join(' and ')}.`);
+    if (o.gaps.length) before.push(`No 11-man season in ${o.gaps.map(span).join(', ')} (six-man, or no team).`);
+    const rows = [];
+    o.seasons.forEach((s, i) => {
+      const prev = o.seasons[i - 1];
+      if (prev && s[0] - prev[0] > 1) rows.push(`<tr class="gap"><td colspan="4">${span([prev[0] + 1, s[0] - 1])} · no 11-man season</td></tr>`);
+      rows.push(`<tr${s[6] ? ' class="champ"' : ''}><td>${s[0]}</td><td>${s[1]}-${s[2]}${s[3] ? '-' + s[3] : ''}</td><td>${esc(s[4])}</td><td>${esc(s[5])}</td></tr>`);
+    });
+    view.innerHTML = `
+      <article class="team former">
+        <div class="team-band">
+          ${logoHtml(t, 'team-logo')}
+          <div><h1>${esc(o.name)}</h1><p>${esc(o.mascot)}</p><span class="chip">${esc(formerLine(o))}</span></div>
+        </div>
+        <div class="facts">
+          ${fact('Status', esc(o.statusText))}
+          ${fact('11-man seasons', `${o.seasons.length}`)}
+          ${fact('11-man record', `${w}-${l}${tie ? '-' + tie : ''}`)}
+          ${fact('State titles', titles.length ? titles.join(', ') : '')}
+          ${fact('Now', o.now && esc(o.now))}
+        </div>
+        <p class="era-note"><b>11-man seasons only.</b> ${[...after, ...before].join(' ')}</p>
+        ${o.notes.length ? `<ul class="notes">${o.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+        <table class="seasons"><thead><tr><th>Season</th><th>Record</th><th>District</th><th>Coach</th></tr></thead>
+          <tbody>${rows.reverse().join('')}</tbody></table>
+      </article>`;
+  }
   function directoryView(themes, missingId) {
     const byClass = new Map();
     for (const t of themes) {
@@ -176,6 +228,13 @@
       const mates = t.district ? (groupDistricts(themes).get(t.classification)?.get(t.district) || []).filter((m) => m.id !== t.id) : [];
       teamView(t, mates);
       document.getElementById('crumbs').insertAdjacentHTML('beforeend', ` / <span>${esc(t.city)}</span>`);
+    } else if (id) {
+      loadFormer().then((former) => {
+        const f = former.find((x) => x.id === id);
+        if (!f) return directoryView(themes, id);
+        formerView(f);
+        document.getElementById('crumbs').insertAdjacentHTML('beforeend', ` / <span>${esc(f.city)}</span>`);
+      });
     } else directoryView(themes, id);
   }).catch(() => { view.innerHTML = '<p class="missing">The school list couldn’t load. Check your connection and refresh.</p>'; });
 </script>

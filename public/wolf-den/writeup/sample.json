@@ -1,0 +1,473 @@
+{
+  "v": 1,
+  "title": "2026 State Semifinal vs Shiner",
+  "L": {
+    "id": "san-augustine-wolves",
+    "city": "San Augustine",
+    "mascot": "Wolves",
+    "logo": "https://i.ibb.co/8DYZJhZ2/San-Augustine-Wolves-Logo.png",
+    "wordmark": "https://i.ibb.co/NRDRvyF/San-Augustine-Word-Mark.png",
+    "c1": "#c8102e",
+    "c2": "#111111"
+  },
+  "R": {
+    "id": "shiner-comanches",
+    "city": "Shiner",
+    "mascot": "Comanches",
+    "logo": "https://raw.githubusercontent.com/glxxvi/love-ridden-site/refs/heads/master/static/logos/schools/shiner-comanches.png",
+    "wordmark": "https://i.ibb.co/4wgF4pWd/IMG-8774-3-1-1-1.png",
+    "c1": "#4b2e83",
+    "c2": "#f1b82d"
+  },
+  "kicker": "Wolf Den Preview · State Semifinal",
+  "headline": "One Win Away: Wolves Meet #1 Shiner",
+  "poll": {
+    "show": true,
+    "title": "Wolves vs Comanches",
+    "question": "Who do you have taking it?",
+    "opts": [
+      {
+        "team": "L",
+        "text": "San Augustine"
+      },
+      {
+        "team": "R",
+        "text": "Shiner"
+      }
+    ]
+  },
+  "date": "2026-12-10",
+  "time": "19:00",
+  "venue": {
+    "name": "Randall Reed Stadium",
+    "city": "New Caney",
+    "lat": 30.13557,
+    "lng": -95.23296,
+    "address": "21360 Valley Ranch Pkwy, New Caney, TX 77357",
+    "tip": "Some GPS apps misplace this address; enter off Valley Ranch Pkwy."
+  },
+  "chips": [
+    {
+      "text": "State Semifinal",
+      "hot": true
+    },
+    {
+      "text": "Round 5",
+      "hot": false
+    },
+    {
+      "text": "First Meeting",
+      "hot": false
+    }
+  ],
+  "watch": {
+    "text": "UIL playoff games stream on the NFHS Network (paid subscription). The direct link will go here once the game page is posted.",
+    "link": "https://www.nfhsnetwork.com/",
+    "linkText": "Open NFHS Network"
+  },
+  "tickets": {
+    "prices": [
+      [
+        "Adults",
+        "$10"
+      ],
+      [
+        "Students",
+        "$8"
+      ]
+    ],
+    "tip": "Pricing follows UIL playoff guidelines. Passes accepted: THSCA, District, Military, Senior Citizen.",
+    "link": "https://events.hometownticketing.com/boxoffice/newcaneyisd",
+    "linkText": "Buy online"
+  },
+  "season": [
+    {
+      "label": "Record",
+      "L": "12-2",
+      "R": "14-0"
+    },
+    {
+      "label": "PPG",
+      "L": "36.6",
+      "R": "44.1"
+    },
+    {
+      "label": "OPPG",
+      "L": "23.0",
+      "R": "9.9"
+    },
+    {
+      "label": "Rush YPG",
+      "L": "",
+      "R": ""
+    },
+    {
+      "label": "Pass YPG",
+      "L": "",
+      "R": ""
+    },
+    {
+      "label": "Last Week",
+      "L": "W 40-35",
+      "R": "W 28-21"
+    },
+    {
+      "label": "Current Streak",
+      "L": "12 Wins",
+      "R": "14 Wins"
+    }
+  ],
+  "district": [
+    {
+      "label": "District",
+      "L": "5-0 (1st)",
+      "R": "6-0 (1st)"
+    },
+    {
+      "label": "Dist. PPG",
+      "L": "33.6",
+      "R": "52.7",
+      "vs": "PPG",
+      "better": "high"
+    },
+    {
+      "label": "Dist. OPPG",
+      "L": "16.2",
+      "R": "7.5",
+      "vs": "OPPG",
+      "better": "low"
+    },
+    {
+      "label": "Dist. Rush YPG",
+      "L": "",
+      "R": "",
+      "vs": "Rush YPG",
+      "better": "high"
+    },
+    {
+      "label": "Dist. Pass YPG",
+      "L": "",
+      "R": "",
+      "vs": "Pass YPG",
+      "better": "high"
+    }
+  ],
+  "story": [
+    "**NEW CANEY** — The Wolves are one win away from playing for a state championship. Standing in their way is the top-ranked team in 2A-1 to end the regular season, with one of the toughest ground games in Texas. Region III champion San Augustine (12-2) faces unbeaten Region IV champion Shiner (14-0) at 7 p.m. Thursday at Randall Reed Stadium in New Caney in the Class 2A Division I state semifinals. The two programs have never met. It is San Augustine's fourth trip to the semifinals in 10 seasons and its first since 2019. The 2017, 2018 and 2019 Wolves all lost at this stage.",
+    "Shiner is as close to a 2A blue blood as there is. The Comanches have four state titles, the most recent in 2021. They played in the 2A Division II final each of the last two years and lost both to Muenster. Realignment moved them up to Division I this fall. They have won 14 straight under coach Daniel Boedeker and are in the state semifinals for the third straight year.",
+    "Shiner runs a split-back veer built to wear down defenses and run the clock. In a 28-21 regional final win over previously unbeaten Thorndale, the Comanches ran for 314 yards on 59 carries. They took the lead for good on a 20-play, 85-yard drive, all on the ground, that took more than 10 minutes. It ended with sophomore quarterback Levi Werner's 2-yard keeper with 6:42 left. Senior running back Quincy Jones has played varsity since his freshman year and ran for 1,501 yards and 24 touchdowns last season. He scored Shiner's first touchdown against Thorndale. Clayton Fric, Tyler Harvey and Caleb Cowan share the carries with him, and those four won the 2A state title in the 4x100-meter relay in May. Shiner allows 9.9 points per game and closed out Thorndale with two fourth-quarter interceptions, one by Harvey and the last by Jones.",
+    "San Augustine beat Carlisle 40-35 despite losing Jamarios Canton on the first defensive snap. Like most of the season, the Wolves didn't need many snaps to put up numbers. Carlisle ran 77 plays to San Augustine's 44 and outgained the Wolves 437-378, but San Augustine averaged 8.6 yards per play to Carlisle's 5.7. D'Adrian Renfro scored four touchdowns three ways: catches of 71 and 25 yards, a 58-yard run and a 29-yard interception return. It was his second four-touchdown playoff game in three weeks, after he caught four touchdown passes against Tom Bean. Max Renfro completed 7 of 24 passes for 244 yards and three touchdowns and ran for 90 yards, including the 17-yard go-ahead score with 1:01 left. JaDavian Garner had a team-high 10 tackles, a sack, a forced fumble and a fumble recovery. Kellyn Husband played hurt and sacked Antonio Ibarra on Carlisle's final drive. The Wolves forced three turnovers and stopped Carlisle on downs three times, the last two on Carlisle's final two possessions. D'Adrian sealed it by breaking up a fourth-and-10 pass.",
+    "Shiner wants to control the ball and the clock, and San Augustine wants big plays. The veer will test the middle of the Wolves' defense, which puts linebackers Ahkee Watts, Jaylan Jackson and Patrick \"Deuce\" Jackson on the spot yet again. If Max and D'Adrian Renfro can hit a couple of big plays early and make Shiner play from behind, the Wolves have a real chance to reach the state final at AT&T Stadium. It would be their first state final since the 2003 title team. Safe travels to all who make the trip to New Caney!"
+  ],
+  "players": [
+    {
+      "side": "L",
+      "name": "Max Renfro",
+      "num": "7",
+      "cls": "SR",
+      "pos": "QB",
+      "photo": "https://i.ibb.co/fzdjbvYP/IMG-1493.jpg",
+      "stats": [
+        [
+          "7-24",
+          "Comp-Att"
+        ],
+        [
+          "244",
+          "Pass yds"
+        ],
+        [
+          "3",
+          "Pass TD"
+        ],
+        [
+          "90",
+          "Rush yds"
+        ]
+      ],
+      "spot": "Ran in the 17-yard go-ahead touchdown with 1:01 left against Carlisle."
+    },
+    {
+      "side": "R",
+      "name": "Quincy Jones",
+      "num": "4",
+      "cls": "SR",
+      "pos": "RB/DB",
+      "photo": "https://i.ibb.co/9j0Yn7B/IMG-1498.jpg",
+      "stats": [
+        [
+          "1,501",
+          "Rush yds '25"
+        ],
+        [
+          "24",
+          "Rush TD '25"
+        ],
+        [
+          "4 yrs",
+          "Varsity"
+        ],
+        [
+          "Gold",
+          "4x100 state"
+        ]
+      ],
+      "spot": "Scored Shiner's first touchdown and made the game-sealing interception against Thorndale."
+    },
+    {
+      "side": "L",
+      "name": "D'Adrian Renfro",
+      "num": "",
+      "cls": "SR",
+      "pos": "ATH",
+      "photo": "https://i.ibb.co/cKcfb5kt/IMG-1494.jpg",
+      "stats": [
+        [
+          "4",
+          "TDs vs CAR"
+        ],
+        [
+          "108",
+          "Rec yds"
+        ],
+        [
+          "59",
+          "Rush yds"
+        ],
+        [
+          "1",
+          "INT (TD)"
+        ]
+      ],
+      "spot": "Scored three different ways against Carlisle and broke up the final pass."
+    },
+    {
+      "side": "R",
+      "name": "Levi Werner",
+      "num": "9",
+      "cls": "SO",
+      "pos": "QB",
+      "photo": "https://i.ibb.co/9HS3s0nL/IMG-1499.jpg",
+      "stats": [
+        [
+          "SO",
+          "Class"
+        ],
+        [
+          "Veer",
+          "Offense"
+        ],
+        [
+          "2-yd",
+          "Winning TD"
+        ],
+        [
+          "20",
+          "Play drive"
+        ]
+      ],
+      "spot": "Capped the 20-play, 85-yard drive that beat Thorndale."
+    }
+  ],
+  "series": {
+    "auto": true,
+    "sub": "First meeting",
+    "rows": []
+  },
+  "programs": {
+    "sub": "1 title vs 4",
+    "L": {
+      "name": "Tory Barnes",
+      "photo": "https://i.ibb.co/yB6x6tr0/IMG-1503.jpg",
+      "years": "6th season",
+      "since": "2021–Now",
+      "facts": [
+        [
+          "At SA",
+          "31-37"
+        ],
+        [
+          "2026",
+          "12-2"
+        ],
+        [
+          "Playoffs",
+          "2025, 2026"
+        ],
+        [
+          "District titles",
+          "2025, 2026"
+        ],
+        [
+          "Best finish",
+          "Semifinal (2026)"
+        ]
+      ]
+    },
+    "R": {
+      "name": "Daniel Boedeker",
+      "photo": "https://i.ibb.co/hJ4jsx1h/IMG-1501.jpg",
+      "years": "8th season",
+      "since": "2019–Now",
+      "facts": [
+        [
+          "State titles",
+          "2020, 2021"
+        ],
+        [
+          "State finals",
+          "2024, 2025"
+        ],
+        [
+          "2026",
+          "14-0"
+        ],
+        [
+          "Semifinals",
+          "3 straight"
+        ]
+      ]
+    },
+    "rows": [
+      [
+        "1 (2003)",
+        "State titles",
+        "4 (86, 04, 20, 21)"
+      ],
+      [
+        "5 since 2016",
+        "District titles",
+        "7 since 2016"
+      ],
+      [
+        "1st since 2019",
+        "Semifinal trip",
+        "3rd straight"
+      ],
+      [
+        "2003",
+        "Last state final",
+        "2025"
+      ]
+    ]
+  },
+  "road": {
+    "show": true,
+    "sub": "Winner → AT&T",
+    "semis": [
+      {
+        "label": "Region III vs IV · Thu, Dec 10 · New Caney",
+        "now": true,
+        "teams": [
+          {
+            "name": "San Augustine",
+            "rec": "12-2",
+            "color": "rgb(243,8,8)",
+            "logo": "https://i.ibb.co/8DYZJhZ2/San-Augustine-Wolves-Logo.png"
+          },
+          {
+            "name": "Shiner",
+            "rec": "14-0",
+            "color": "rgb(56,0,89)",
+            "logo": "https://raw.githubusercontent.com/glxxvi/love-ridden-site/refs/heads/master/static/logos/schools/shiner-comanches.png"
+          }
+        ]
+      },
+      {
+        "label": "Region I vs II · Thu, Dec 10 · Childress",
+        "now": false,
+        "teams": [
+          {
+            "name": "Panhandle",
+            "rec": "10-4",
+            "color": "rgb(253,153,47)",
+            "logo": "https://raw.githubusercontent.com/glxxvi/love-ridden-site/refs/heads/master/static/logos/schools/panhandle-panthers.png"
+          },
+          {
+            "name": "Muenster",
+            "rec": "13-1",
+            "color": "rgb(181,16,33)",
+            "logo": "https://raw.githubusercontent.com/glxxvi/love-ridden-site/refs/heads/master/static/logos/schools/muenster-hornets.png"
+          }
+        ]
+      }
+    ],
+    "final": {
+      "title": "2A Division I State Final",
+      "sub": "Dec. 16–19\nAT&T Stadium, Arlington"
+    },
+    "paths": [
+      [
+        "Bi-District",
+        "W 33-7",
+        "Union Grove",
+        "W 70-7",
+        "Freer"
+      ],
+      [
+        "Area",
+        "W 74-47",
+        "Tom Bean",
+        "W 41-12",
+        "Lovelady"
+      ],
+      [
+        "Regional",
+        "W 42-20",
+        "Joaquin",
+        "W 48-14",
+        "Rosebud-Lott"
+      ],
+      [
+        "Region final",
+        "W 40-35",
+        "Carlisle",
+        "W 28-21",
+        "Thorndale"
+      ]
+    ],
+    "foot": "Panhandle reached the semifinal with a 56-7 win over Spearman; Muenster beat Mason 55-48."
+  },
+  "notes": "San Augustine individual stats are from the team's released stats; team totals from the Longview News-Journal.",
+  "sources": [
+    [
+      "Dave Campbell's Texas Football",
+      "texasfootball.com"
+    ],
+    [
+      "Longview News-Journal",
+      "news-journal.com"
+    ],
+    [
+      "The Victoria Advocate",
+      "victoriaadvocate.com"
+    ],
+    [
+      "TexasHSFootball",
+      "texashsfootball.com"
+    ],
+    [
+      "High School Football America",
+      "highschoolfootballamerica.com"
+    ],
+    [
+      "UIL",
+      "uiltexas.org"
+    ],
+    [
+      "Pigskin Prep",
+      "pigskinprep.com"
+    ],
+    [
+      "MaxPreps",
+      "maxpreps.com"
+    ],
+    [
+      "Hudl",
+      "hudl.com"
+    ]
+  ],
+  "photos": [
+    "Toader’s Photography"
+  ]
+}

@@ -246,7 +246,7 @@
 
   @keyframes menuPop { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
   .fab-menu-title { font-size: 10px; color: var(--text-dim); letter-spacing: 1.2px; text-transform: uppercase; padding: 4px 8px 8px; }
-  .fab-menu-list { display: flex; flex-direction: column; gap: 2px; max-height: calc(4 * 42px + 3 * 2px); overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y proximity; -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent); mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
+  .fab-menu-list { display: flex; flex-direction: column; gap: 2px; max-height: min(calc(6 * 48px + 5 * 2px), calc(var(--app-h, 100dvh) - 120px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; scroll-snap-type: y proximity; -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent); mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
   .fab-menu-list button {
     min-height: 42px; flex: none; scroll-snap-align: start; padding: 0 12px; border-radius: 10px; border: none; background: transparent; color: var(--text);
     font-size: 14px; font-weight: 600; text-align: left; cursor: pointer;
@@ -340,6 +340,13 @@
   }
   .fab:active { transform: scale(.92); }
   .fab svg { width: 19px; height: 19px; }
+  @media (pointer: coarse) {
+    .fab { width: 70px; height: 70px; font-size: 10.5px; gap: 3px; }
+    .fab svg { width: 24px; height: 24px; }
+    .fab-col { gap: 46px; }
+    .fab-menu { width: 236px; }
+    .fab-menu-list button { min-height: 48px; font-size: 15px; }
+  }
   .fab.act-score { color: var(--ball); border-color: color-mix(in srgb, var(--ball) 55%, transparent); }
   .fab.flag { color: #ffd54a; }
   .fab.big { color: #ff8a65; }
@@ -491,11 +498,33 @@
     position: fixed; z-index: 200;
     left: calc(10px + env(safe-area-inset-left)); right: calc(10px + env(safe-area-inset-right));
     top: calc(var(--stage-top, 120px) + 4px);
-    bottom: calc(var(--controls-h, 190px) + 8px + env(safe-area-inset-bottom));
+    /* cards may cover the Rush / Pass buttons: they rest underneath while a card is open anyway */
+    bottom: calc(10px + env(safe-area-inset-bottom));
     display: flex; flex-direction: column; padding: 16px 16px 0; overflow-y: auto; overscroll-behavior: contain;
     border-radius: 18px; background: rgba(12, 12, 14, .95); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(255,255,255,.1); box-shadow: 0 18px 50px rgba(0,0,0,.6);
   }
+  /* rows never squash into each other when the card is shorter than its contents: the card scrolls instead */
+  .overlay > * { flex-shrink: 0; }
+  /* on a wide screen the card is a centered column, not a full-width sheet */
+  @media (min-width: 700px) { .overlay { left: max(10px, calc(50% - 290px)); right: max(10px, calc(50% - 290px)); } }
+  /* the opening kickoff has the whole screen: nothing has happened yet, so the scoreboard can wait */
+  .overlay.full { top: calc(10px + env(safe-area-inset-top)); }
+  /* pointer outside the card (mouse only): the edge facing it lights up; a click there closes the card */
+  .ov-glow { position: fixed; z-index: 210; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, color-mix(in srgb, var(--team-primary) 75%, transparent) 0, color-mix(in srgb, var(--team-primary) 22%, transparent) 28%, transparent 62%);
+    mix-blend-mode: screen; }
+  .ov-glow[hidden] { display: none; }
+  body.ov-outside { cursor: pointer; }
+  .lock-btn { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; font-family: inherit; cursor: pointer; }
+  .lock-btn .lock-tap { color: var(--team-primary); }
+  /* grey player name inside a jersey-number box */
+  .nh { position: relative; display: flex; }
+  .nh input { flex: 1; min-width: 0; }
+  .nh-name { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 14px; color: var(--text-dim); pointer-events: none; }
+  .nh-name.unknown { color: #ff8a80; font-size: 12px; }
+  .pen-preview { font-size: 13px; color: var(--text); margin: -6px 0 14px; }
   /* while a card is open the controls underneath rest, and the floating buttons step aside */
   body:has(.overlay:not(.hidden)) .controls { opacity: .35; pointer-events: none; }
   body:has(.overlay:not(.hidden)) .fab-col { opacity: 0; transform: scale(.8); pointer-events: none; }
@@ -518,6 +547,7 @@
   .lock-note.warn { color: #ff8a80; padding: 10px; border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--danger) 10%, transparent); }
   .ov-row .seg button.locked { opacity: .28; filter: grayscale(1); cursor: not-allowed; }
   .catch-row { display: flex; gap: 6px; }
+  .ov-row > div[style*="display:flex"] > input { min-width: 0; }
   .catch-row input { flex: 1; min-width: 0; }
   .ov-actions { display: flex; gap: 12px; margin: auto -16px 0; position: sticky; bottom: 0; padding: 14px 16px 16px;
     background: rgba(12,12,14,.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);

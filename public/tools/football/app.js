@@ -1,5 +1,5 @@
 import { store, selfTest, requestPersistence } from './storage.js';
-import { parseRoster, previewLines } from './roster.js';
+import { parseRoster, parseRosters, sniffSource, rosterCsvLine } from './roster.js';
 import { saveGame, newGameId, loadSnapshot, loadGame, clearGame } from './game-state.js';
 import { loadSchools, searchSchools, findSchool } from './schools.js';
 import { replay } from './engine/engine.js';
@@ -612,6 +612,7 @@ function bindOppRosterRow() {
   if (imp) imp.addEventListener('click', () => {
     state.importTarget = 'opp';
     state.importPreview = null;
+    state.importTexts = null;
     state.importError = null;
     state.screen = 'roster';
     render();
@@ -743,6 +744,7 @@ function renderSetup() {
     state.importTarget = 'us';
     state.screen = 'roster';
     state.importPreview = null;
+    state.importTexts = null;
     state.importError = null;
     render();
   });
@@ -1503,44 +1505,85 @@ function renderDriveStub() {
   });
 }
 
+// ---- roster import editor helpers ----
+const editCsv = (rows) => ['Number,Player,Position,Class,Height,Weight,Notes', ...rows.map(r => rosterCsvLine(r.cells))].join('\n');
+function editDupNums(rows) {
+  const seen = new Map(), dup = new Set();
+  for (const r of rows) for (const n of r.cells[0].replace(/#/g, '').split('/').map(x => x.trim()).filter(Boolean)) { if (seen.has(n)) dup.add(n); seen.set(n, 1); }
+  return dup;
+}
+function sortEditRows(rows) {
+  const k = (r) => { const m = r.cells[0].match(/\d+/); return m ? +m[0] : 999; };
+  rows.sort((a, b) => k(a) - k(b));
+}
+
 function renderRosterImport() {
   const pv = state.importPreview;
   const err = state.importError;
 
   let body = '';
   if (pv) {
-    const items = pv.players.map(p => {
-      const info = previewLines(p);
-      const tags = [];
-      if (info.tag) tags.push(`<span class="badge">C</span>`);
-      if (p.transfer) tags.push(`<span class="badge muted-badge">T</span>`);
-      if (info.multi) tags.push(`<span class="badge warn-badge">multi</span>`);
-      return `<div class="player-row">
-        <span class="num">${info.numStr}</span>
-        <span class="pname">${esc(p.displayName)} ${tags.join('')}</span>
-        <span class="meta">${esc(p.positions.join(', '))}${p.class ? ' · ' + esc(p.class) : ''}</span>
+    const ed = state.importEdit;
+    const c = pv.converted;
+    const dupNums = editDupNums(ed.rows);
+    const rowsHtml = ed.rows.map((r, i) => {
+      const [num, name, pos, cls, , , note] = r.cells;
+      const nums = num.replace(/#/g, '').split('/').map(x => x.trim()).filter(Boolean);
+      const chips = [
+        ...r.altNames.map(n => `<button type="button" class="chip ed-alt" data-i="${i}" data-k="name" data-v="${esc(n)}">Use “${esc(n)}”</button>`),
+        ...r.altNums.map(n => `<button type="button" class="chip ed-alt" data-i="${i}" data-k="num" data-v="${esc(n.num)}">Use ${esc(n.src)} #${esc(n.num)}</button>`),
+      ].join('');
+      const showNote = note && !/^(both|all \d)$/.test(note) && !c.plain;
+      return `<div class="ed-row${nums.some(n => dupNums.has(n)) ? ' dup' : ''}${!nums.length ? ' nonum' : ''}" data-i="${i}">
+        <input class="ed-in ed-num" data-i="${i}" data-c="0" value="${esc(num)}" placeholder="#" inputmode="numeric" aria-label="Number">
+        <input class="ed-in ed-name" data-i="${i}" data-c="1" value="${esc(name)}" placeholder="Player name" aria-label="Name">
+        <button type="button" class="ed-del" data-i="${i}" aria-label="Remove ${esc(name)}">✕</button>
+        <input class="ed-in ed-pos" data-i="${i}" data-c="2" value="${esc(pos)}" placeholder="Pos" aria-label="Positions">
+        <input class="ed-in ed-cls" data-i="${i}" data-c="3" value="${esc(cls)}" placeholder="Class" aria-label="Class">
+        ${showNote ? `<span class="ed-note${/only$/.test(note) ? '' : ' bad'}">${esc(note)}</span>` : '<span></span>'}
+        ${chips ? `<div class="ed-chips">${chips}</div>` : ''}
       </div>`;
     }).join('');
-    const warnHtml = pv.warnings.length
-      ? `<details class="warn-box"><summary>${pv.warnings.length} warning${pv.warnings.length === 1 ? '' : 's'}</summary><ul>${pv.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>`
-      : '';
+    const leftHtml = ed.left.length ? `<details class="warn-box ed-left"><summary>${ed.left.length} left out · add any back</summary>
+      ${ed.left.map((r, i) => `<div class="ed-leftrow"><span><strong>${esc(r.cells[1])}</strong> <span class="muted">${esc([r.cells[2], r.cells[3]].filter(Boolean).join(' · '))} · ${esc(r.why)}</span></span><button type="button" class="chip ed-addback" data-i="${i}">+ Add</button></div>`).join('')}
+    </details>` : '';
+    const checks = c.notes.filter(n => n.startsWith('Check:')).length;
     body = `
-      <p class="ok" style="text-align:center">Parsed ${pv.players.length} player${pv.players.length === 1 ? '' : 's'}.</p>
-      ${warnHtml}
-      <div class="player-list">${items}</div>
+      <p class="ok" style="text-align:center">${ed.rows.length} player${ed.rows.length === 1 ? '' : 's'}. Tap any field to fix it before you confirm.</p>
+      ${c.notes.length ? `<details class="warn-box" ${checks ? 'open' : ''}><summary>${checks ? `Review ${checks} possible mix-up${checks === 1 ? '' : 's'}` : 'Notes'}</summary><ul>${c.notes.map(n => n.startsWith('Check:') ? `<li><strong>Check:</strong>${esc(n.slice(6))}</li>` : `<li>${esc(n)}</li>`).join('')}</ul></details>` : ''}
+      ${dupNums.size ? `<p class="bad" style="font-size:.85rem;margin:.5rem 0">Shared numbers (highlighted): ${[...dupNums].map(n => '#' + n).join(', ')}. Fine for two-way kids; otherwise fix or remove one.</p>` : ''}
+      ${leftHtml}
+      <div class="player-list ed-list">${rowsHtml}</div>
+      <button type="button" id="edAddBtn" class="btn-secondary" style="width:100%;margin:.5rem 0">+ Add a player</button>
+      ${!c.plain ? `<div class="warn-box" style="text-align:center;padding:.6rem;margin-bottom:.75rem">
+        <p style="margin:0 0 .5rem">Converted from ${esc(c.source)}. Keep a copy (with your fixes) so next week is a straight paste:</p>
+        <div class="row-buttons" style="margin:0"><button id="copyCsvBtn" class="btn-secondary">Copy roster CSV</button><button id="saveCsvBtn" class="btn-secondary">Download CSV</button></div>
+      </div>` : ''}
+      ${err ? `<p class="bad" style="text-align:center">${esc(err)}</p>` : ''}
       <div class="row-buttons">
-        <button id="cancelBtn" class="btn-secondary">Cancel</button>
+        <button id="cancelBtn" class="btn-secondary">Back</button>
         <button id="confirmBtn" class="btn-primary">Confirm Import</button>
       </div>
     `;
     } else {
     body = `
-      <p class="muted" style="text-align:center">Paste the roster CSV below, or drop a file.</p>
+      <p class="muted" style="text-align:center">Paste the roster CSV below, or drop a file. A roster copied straight off MaxPreps or Hudl works too; it gets converted.</p>
       ${err ? `<p class="bad" style="text-align:center">${esc(err)}</p>` : ''}
       <div id="fileDrop" class="file-drop">
-        <p>Drop a CSV here, or <label class="file-label">browse<input id="fileInput" type="file" accept=".csv,text/csv" hidden></label></p>
+        <p>Drop a CSV here, or <label class="file-label">browse<input id="fileInput" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden></label></p>
       </div>
-      <textarea id="pasteArea" class="textarea" placeholder="Number,Player,Position,Class,Height,Weight,Notes&#10;#1,Player Name,QB,Senior,6'0,180,"></textarea>
+      <div id="srcBoxes">${(state.importTexts || ['']).map((t, i) => `
+        <div class="src-box" style="margin-bottom:.75rem">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem;font-size:.8rem">
+            <strong>Source ${i + 1}</strong>
+            <span class="muted src-kind">${esc(sniffSource(t) ? 'Looks like: ' + sniffSource(t) : '')}</span>
+            ${i ? `<button class="btn-secondary src-del" data-i="${i}" style="padding:.15rem .6rem;font-size:.75rem" aria-label="Remove source ${i + 1}">Remove</button>` : ''}
+          </div>
+          <textarea class="textarea paste-src" data-i="${i}" placeholder="${i ? 'Paste another roster: MaxPreps, Hudl, or your own roster CSV' : 'Paste a roster: MaxPreps, Hudl, or our roster CSV&#10;Number,Player,Position,Class,Height,Weight,Notes'}">${esc(t)}</textarea>
+        </div>`).join('')}
+      </div>
+      ${(state.importTexts || ['']).length < 3 ? `<button id="addSrcBtn" class="btn-secondary" style="width:100%;margin-bottom:.75rem">+ Add another source</button>` : ''}
+      <p class="muted" style="font-size:.78rem;text-align:center;margin-top:0">Any order. With more than one, they're merged: your own roster wins, then any other site (like a school history site), then MaxPreps, then Hudl.</p>
       <div class="row-buttons">
         <button id="backBtn" class="btn-secondary">Cancel</button>
         <button id="previewBtn" class="btn-primary">Preview</button>
@@ -1559,16 +1602,82 @@ function renderRosterImport() {
   `;
 
   if (pv) {
+    const ed = state.importEdit;
+    const rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
+    document.querySelectorAll('.ed-in').forEach(inp => inp.addEventListener('input', () => {
+      ed.rows[+inp.dataset.i].cells[+inp.dataset.c] = inp.value;
+    }));
+    // numbers: tidy to #7 or #14/#40 and re-check shared numbers when the field is left
+    document.querySelectorAll('.ed-num').forEach(inp => inp.addEventListener('change', () => {
+      const nums = inp.value.replace(/#/g, '').split(/[\/,\s]+/).filter(n => /^\d{1,2}$/.test(n));
+      ed.rows[+inp.dataset.i].cells[0] = nums.map(n => '#' + n).join('/');
+      rerender();
+    }));
+    document.querySelectorAll('.ed-del').forEach(b => b.addEventListener('click', () => {
+      const [r] = ed.rows.splice(+b.dataset.i, 1);
+      ed.left.unshift({ cells: r.cells, why: 'removed by you', altNames: r.altNames, altNums: r.altNums });
+      rerender();
+    }));
+    document.querySelectorAll('.ed-alt').forEach(b => b.addEventListener('click', () => {
+      const r = ed.rows[+b.dataset.i];
+      if (b.dataset.k === 'name') {
+        r.altNames = r.altNames.filter(n => n !== b.dataset.v).concat(r.cells[1]);
+        r.cells[1] = b.dataset.v;
+      } else {
+        const old = r.cells[0].replace(/#/g, '');
+        r.altNums = r.altNums.filter(n => n.num !== b.dataset.v).concat({ num: old, src: 'was' });
+        r.cells[0] = b.dataset.v.split('/').map(n => '#' + n).join('/');
+      }
+      rerender();
+    }));
+    document.querySelectorAll('.ed-addback').forEach(b => b.addEventListener('click', () => {
+      const [r] = ed.left.splice(+b.dataset.i, 1);
+      r.cells[6] = r.why === 'removed by you' ? r.cells[6] : 'added back: ' + r.why;
+      ed.rows.push({ cells: r.cells, altNames: r.altNames || [], altNums: r.altNums || [] });
+      sortEditRows(ed.rows);
+      rerender();
+      const i = ed.rows.indexOf(ed.rows.find(x => x.cells === r.cells));
+      const el = document.querySelector(`.ed-num[data-i="${i}"]`);
+      if (el) { el.scrollIntoView({ block: 'center' }); if (!r.cells[0]) el.focus(); }
+    }));
+    document.getElementById('edAddBtn').addEventListener('click', () => {
+      ed.rows.push({ cells: ['', '', '', '', '', '', 'added by you'], altNames: [], altNums: [] });
+      render();
+      const el = document.querySelector(`.ed-num[data-i="${ed.rows.length - 1}"]`);
+      if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
+    });
+    if (!pv.converted.plain) {
+      document.getElementById('copyCsvBtn').addEventListener('click', async (e) => {
+        try { await navigator.clipboard.writeText(editCsv(ed.rows)); e.target.textContent = 'Copied'; }
+        catch { e.target.textContent = 'Copy failed'; }
+      });
+      document.getElementById('saveCsvBtn').addEventListener('click', () => {
+        const team = state.importTarget === 'opp' ? (state.setup.opponent || 'opponent') : 'roster';
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([editCsv(ed.rows) + '\n'], { type: 'text/csv' }));
+        a.download = `${String(team).toLowerCase().replace(/[^a-z0-9]+/g, '-')}-roster.csv`;
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+    }
     document.getElementById('cancelBtn').addEventListener('click', () => {
       state.importPreview = null;
+      state.importEdit = null;
+      state.importError = null;
       render();
     });
     document.getElementById('confirmBtn').addEventListener('click', async () => {
+      const missing = ed.rows.filter(r => !/^#\d/.test(r.cells[0].trim()) || !r.cells[1].trim());
+      if (missing.length) { state.importError = `Every player needs a number and a name (${missing.length} missing).`; rerender(); return; }
+      try { state.importPreview = parseRoster(editCsv(ed.rows)); }
+      catch (e) { state.importError = e.message; rerender(); return; }
+      state.importEdit = null;
+      state.importError = null;
       if (state.importTarget === 'opp') {
         const key = oppKey();
         const players = state.importPreview.players.map(p => ({ ...p, wornNumber: p.numbers[0] }));
         if (key) await store.meta(key, players);
         state.importPreview = null;
+        state.importTexts = null;
         state.importTarget = 'us';
         state.screen = 'setup';
         await refreshOppRoster();
@@ -1584,6 +1693,7 @@ function renderRosterImport() {
       await store.putMany('roster', players);
       await refreshRoster();
       state.importPreview = null;
+      state.importTexts = null;
       state.screen = 'setup';
       render();
     });
@@ -1598,12 +1708,27 @@ function renderRosterImport() {
   });
 
   const fileInput = document.getElementById('fileInput');
-  const pasteArea = document.getElementById('pasteArea');
   const drop = document.getElementById('fileDrop');
+  const boxes = () => [...document.querySelectorAll('.paste-src')];
+  const keep = () => { state.importTexts = boxes().map(b => b.value); };
+  boxes().forEach(b => b.addEventListener('input', () => {
+    keep();
+    const k = sniffSource(b.value);
+    b.parentElement.querySelector('.src-kind').textContent = k ? 'Looks like: ' + k : '';
+  }));
+  document.getElementById('addSrcBtn')?.addEventListener('click', () => {
+    keep(); state.importTexts.push(''); render();
+    boxes().at(-1)?.focus();
+  });
+  document.querySelectorAll('.src-del').forEach(btn => btn.addEventListener('click', () => {
+    keep(); state.importTexts.splice(+btn.dataset.i, 1); render();
+  }));
 
   const loadFile = async (file) => {
     if (!file) return;
-    pasteArea.value = await file.text();
+    const target = boxes().find(b => !b.value.trim()) || boxes()[0];
+    target.value = await file.text();
+    target.dispatchEvent(new Event('input'));
     drop.classList.add('has-file');
     drop.querySelector('p').innerHTML = `Loaded <strong>${esc(file.name)}</strong> — <label class="file-label">change<input id="fileInput" type="file" accept=".csv,text/csv" hidden></label>`;
     document.getElementById('fileInput').addEventListener('change', e => loadFile(e.target.files?.[0]));
@@ -1632,10 +1757,12 @@ function renderRosterImport() {
   });
 
   document.getElementById('previewBtn').addEventListener('click', () => {
-    const text = pasteArea.value.trim();
-    if (!text) { state.importError = 'Nothing to import.'; render(); return; }
+    keep();
+    if (!state.importTexts.some(t => t.trim())) { state.importError = 'Nothing to import.'; render(); return; }
     try {
-      state.importPreview = parseRoster(text);
+      state.importPreview = parseRosters(state.importTexts);
+      const c = state.importPreview.converted;
+      state.importEdit = { rows: c.rows.map(r => ({ ...r, cells: [...r.cells] })), left: c.left.map(r => ({ ...r, cells: [...r.cells] })) };
       state.importError = null;
       render();
     } catch (e) {

@@ -76,6 +76,22 @@ const elapsedAt = c => {
   return (c.q - 1) * RULES.quarterSeconds + (RULES.quarterSeconds - c.seconds);
 };
 
+// Plays logged without a time sit between two clock readings: spread the time between those readings
+// evenly over them, so the play-by-play shows "~8:42" instead of repeating the last reading. Only inside
+// one quarter, and only when the clock went down between the readings.
+function estimateClocks(entries, readings) {
+  for (let r = 0; r + 1 < readings.length; r++) {
+    const a = readings[r], b = readings[r + 1];
+    if (a.q !== b.q || b.sec > a.sec) continue;
+    const gap = [];
+    for (let i = a.at; i < b.at && i < entries.length; i++) if (!entries[i].ownClock) gap.push(entries[i]);
+    gap.forEach((e, n) => {
+      const sec = Math.round(a.sec - ((a.sec - b.sec) * (n + 1)) / (gap.length + 1));
+      e.clock = { q: a.q, seconds: sec, text: `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, est: true };
+    });
+  }
+}
+
 // ---------- state ----------
 function newState(setup) {
   const offense = setup.initialPossession || null;
@@ -491,12 +507,17 @@ function applyPossession(ev, st, book, roster) {
   const isKick = reason === 'kickoff' || reason === 'onside' || reason === 'free_kick';
 
   if (isKick) {
+    // net: from the kick spot to where the receiving team took over (return and touchback included)
+    const kickFrom = ev.kickFrom != null ? ev.kickFrom : F.pos(kicking, reason === 'free_kick' ? RULES.freeKickSpotYd : RULES.kickoffSpotYd);
+    const net = F.gainFor(kicking, kickFrom, spot);
     book.team(kicking, 'kick.n');
     if (f.distance) book.team(kicking, 'kick.yds', f.distance);
+    book.team(kicking, 'kick.net', net);
     if (f.touchback) book.team(kicking, 'kick.tb');
     if (f.kicker) {
       book.add(f.kicker, 'kick.ko');
       if (f.distance) book.add(f.kicker, 'kick.koyds', f.distance);
+      book.add(f.kicker, 'kick.konet', net);
       if (f.touchback) book.add(f.kicker, 'kick.kotb');
       if (reason === 'onside') book.add(f.kicker, 'kick.onside');
     }
@@ -514,11 +535,15 @@ function applyPossession(ev, st, book, roster) {
     const landing = F.clamp(from + F.dir(kicking) * gross);
     const in20 = !f.touchback && F.yardsFromOwnGoal(team, landing) <= 20;
     // team stats don't depend on a kicker being entered (the old code dropped them without one)
+    // net: from the line of scrimmage to where the receiving team took over (return and touchback included)
+    const net = F.gainFor(kicking, ev.kickFrom != null ? ev.kickFrom : from, spot);
     book.team(kicking, 'punt.att'); book.team(kicking, 'punt.yds', gross); book.team(kicking, 'punt.retyds', f.returnYards);
+    book.team(kicking, 'punt.netyds', net);
     if (f.touchback) book.team(kicking, 'punt.tb');
     if (in20) book.team(kicking, 'punt.in20');
     if (f.kicker) {
       book.add(f.kicker, 'punt.att'); book.add(f.kicker, 'punt.yds', gross); book.max(f.kicker, 'punt.long', gross);
+      book.add(f.kicker, 'punt.netyds', net); book.add(f.kicker, 'punt.ret', f.returnYards);
       if (f.touchback) book.add(f.kicker, 'punt.tb');
       if (in20) book.add(f.kicker, 'punt.in20');
     }
@@ -699,6 +724,7 @@ export function replay(setup, events) {
   const drives = [];
   let currentDrive = null;
   let prevElapsed = null;
+  const readings = [];            // every clock the scorer entered (or the running clock stamped), by position in the log
 
   // Pre-scan: explicit voids, plus plays wiped out by a penalty (negates / negatesPrev).
   const ids = events.map((ev, i) => ev.id || `e${i}`);
@@ -731,6 +757,7 @@ export function replay(setup, events) {
   // version compared bare seconds-remaining, so a drive spanning a quarter lost its time.
   function noteClock(ev) {
     if (!ev.clock) return;
+    if (ev.clock.q >= 1 && ev.clock.q <= 4 && Number.isFinite(ev.clock.seconds)) readings.push({ at: entries.length, q: ev.clock.q, sec: ev.clock.seconds });
     st.clock = ev.clock;
     if (ev.clock.q) st.quarter = ev.clock.q;
     const el = elapsedAt(ev.clock);
@@ -840,6 +867,7 @@ export function replay(setup, events) {
       // in overtime a score is followed by the other team's series from the 25, never a kickoff
       if (st.quarter >= 5 && st.awaitingPossession && ['kickoff', 'free_kick'].includes(st.awaitingPossession.reason)) st.awaitingPossession.reason = 'ot';
       entry.clock = st.clock || null;
+      entry.ownClock = !!ev.clock;
       entry.q = st.quarter;
       entries.push(entry);
     } catch (e) {
@@ -848,6 +876,7 @@ export function replay(setup, events) {
   }
 
   finishDrive();
+  estimateClocks(entries, readings);
   const stats = finalize(book, drives);
   return { st, entries, warnings, stats, drives, names, roster, byQuarter: st.byQ, score: st.score };
 }
