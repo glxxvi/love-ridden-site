@@ -36,10 +36,10 @@ export function derive(s) {
   if (g('rush.att')) d['rush.avg'] = r1(g('rush.yds') / g('rush.att'));
   if (g('pass.att')) { d['pass.pct'] = r1((100 * g('pass.cmp')) / g('pass.att')); d['pass.ypa'] = r1(g('pass.yds') / g('pass.att')); }
   if (g('rec.rec')) d['rec.avg'] = r1(g('rec.yds') / g('rec.rec'));
-  if (g('punt.att')) d['punt.avg'] = r1(g('punt.yds') / g('punt.att'));
+  if (g('punt.att')) { d['punt.avg'] = r1(g('punt.yds') / g('punt.att')); d['punt.navg'] = r1(g('punt.netyds') / g('punt.att')); }
   if (g('kr.att')) d['kr.avg'] = r1(g('kr.yds') / g('kr.att'));
   if (g('pr.att')) d['pr.avg'] = r1(g('pr.yds') / g('pr.att'));
-  if (g('kick.ko')) d['ko.avg'] = r1(g('kick.koyds') / g('kick.ko'));
+  if (g('kick.ko')) { d['ko.avg'] = r1(g('kick.koyds') / g('kick.ko')); d['ko.navg'] = r1(g('kick.konet') / g('kick.ko')); }
   d['def.tkl.total'] = g('def.tkl') + g('def.ast');
   return d;
 }
@@ -69,8 +69,9 @@ export function finalize(book, drives) {
     s['to.total'] = g('to.int') + g('to.fum');
     if (g('punt.att')) {
       s['punt.avg'] = r1(g('punt.yds') / g('punt.att'));
-      s['punt.net'] = r1((g('punt.yds') - g('punt.retyds') - 20 * g('punt.tb')) / g('punt.att'));
+      s['punt.net'] = r1(g('punt.netyds') / g('punt.att'));
     }
+    if (g('kick.n')) { s['kick.avg'] = r1(g('kick.yds') / g('kick.n')); s['kick.navg'] = r1(g('kick.net') / g('kick.n')); }
     if (g('fg.att')) s['fg.pct'] = r1((100 * g('fg.made')) / g('fg.att'));
     teams[t] = s;
   }

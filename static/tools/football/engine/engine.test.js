@@ -979,3 +979,40 @@ test('Opponent roster: names attach to any listed number', () => {
   const p = g.stats.players.find(x => x.team === 'OPP' && x.num === 25);
   assert.equal(p.name, 'Bo Hill');
 });
+
+test('punts and kickoffs keep gross and net yards for the kicker', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 26)),
+    // 54-yard punt from the 26 caught at the OPP 20, returned 24 yards to the OPP 44: net 30
+    { type: 'possession', reason: 'punt', offense: 'OPP', kicker: us(3), distance: 54, returnYards: 24, spot: F.pos('OPP', 44) },
+  ]);
+  const k = P(g, 'US:kyle-kicker');
+  assert.equal(k.s['punt.yds'], 54);
+  assert.equal(k.s['punt.netyds'], 30);
+  assert.equal(k.d['punt.navg'], 30);
+  assert.equal(T(g, 'US')['punt.net'], 30);
+  const g2 = replay(setup, [
+    { type: 'possession', reason: 'kickoff', offense: 'OPP', kickingTeam: 'US', kicker: us(3), kickFrom: F.pos('US', 40),
+      distance: 55, returnYards: 20, spot: F.pos('OPP', 25) },
+  ]);
+  const k2 = P(g2, 'US:kyle-kicker');
+  assert.equal(k2.s['kick.koyds'], 55);
+  assert.equal(k2.s['kick.konet'], 35);             // own 40 → OPP 25
+  assert.equal(T(g2, 'US')['kick.navg'], 35);
+});
+
+test('plays with no time get an estimate between two clock readings', () => {
+  const g = replay(setup, [
+    poss('US', F.pos('US', 25)),
+    { type: 'clock', clock: clk(1, '12:00') },
+    { type: 'play', kind: 'run', spot: F.pos('US', 29) },
+    { type: 'play', kind: 'run', spot: F.pos('US', 33) },
+    { type: 'play', kind: 'run', spot: F.pos('US', 37) },
+    { type: 'clock', clock: clk(1, '8:00') },
+    { type: 'play', kind: 'run', spot: F.pos('US', 40) },
+  ]);
+  const runs = g.entries.filter(e => e.type === 'play');
+  assert.deepEqual(runs.slice(0, 3).map(e => e.clock.text), ['11:00', '10:00', '9:00']);
+  assert.ok(runs[0].clock.est);
+  assert.equal(runs[3].clock.text, '8:00');        // after the last reading: nothing to estimate against
+});

@@ -6,6 +6,95 @@ import { testSetup } from './engine/test-teams.js';
 import { loadGame, saveGame, newGameId, loadSnapshot, isSnapshot } from './game-state.js';
 import { parseRoster } from './roster.js';
 
+// ============================================================
+// POP-UP CARDS: open at the top, tap outside to close (asks first if something was entered),
+// a lock can be lifted to fix a mistake, and jersey boxes show the player's name
+// ============================================================
+let ovMem = { key: null, top: 0 };
+function showOv(el, key = el.id) {
+  el.classList.remove('hidden', 'outside');
+  el.dataset.dirty = '';
+  el.dataset.key = key;
+  if (ovMem.key !== key) ovMem = { key, top: 0 };        // a different card: it starts at its own top
+  const top = ovMem.top;
+  el.scrollTop = top;
+  requestAnimationFrame(() => { el.scrollTop = top; });   // after the card's contents are drawn
+}
+document.querySelectorAll('.overlay').forEach(el => el.addEventListener('scroll', () => {
+  if (!el.classList.contains('hidden') && el.dataset.key === ovMem.key) ovMem.top = el.scrollTop;
+}, { passive: true }));
+document.querySelectorAll('.overlay').forEach(el => {
+  el.addEventListener('input', () => { el.dataset.dirty = '1'; });
+  el.addEventListener('click', e => { if (e.target.closest('[id$="-body"] button:not(.lock-btn)')) el.dataset.dirty = '1'; });
+});
+const lockBtn = text => `<button type="button" class="lock-note lock-btn" title="Unlock to fix a mistake">🔒 ${text} <span class="lock-tap">· tap to unlock</span></button>`;
+function wireUnlock(root, onUnlock) {
+  root.querySelectorAll('.lock-btn').forEach(b => b.addEventListener('click', () => {
+    if (confirm('Unlock this? Only needed when something was entered wrong earlier.')) onUnlock();
+  }));
+}
+// full name for the grey hint beside a jersey box
+function playerName(team, num) {
+  if (!isNum(num)) return '';
+  const list = team === 'US' ? (game.roster || []).filter(r => r.active !== false) : (game.oppRoster || []);
+  const p = list.find(r => Number(r.wornNumber) === Number(num)) || list.find(r => (r.numbers || []).some(n => Number(n) === Number(num)));
+  return p ? String(p.displayName || '') : '';
+}
+function nameHints(root, teamOf) {
+  root.querySelectorAll('input[inputmode="numeric"]').forEach(inp => {
+    if (!inp.id || !teamOf(inp.id)) return;
+    let wrap = inp.parentElement;
+    if (!wrap.classList.contains('nh')) {
+      wrap = document.createElement('span'); wrap.className = 'nh';
+      inp.replaceWith(wrap); wrap.append(inp);
+      const tag = document.createElement('span'); tag.className = 'nh-name'; tag.setAttribute('aria-live', 'polite'); wrap.append(tag);
+    }
+    const tag = wrap.querySelector('.nh-name');
+    const upd = () => {
+      const team = teamOf(inp.id);
+      const names = String(inp.value).split(/[^0-9]+/).filter(Boolean).map(n => playerName(team, n) || (inp.value.trim() ? '' : ''));
+      tag.textContent = names.filter(Boolean).join(', ');
+      tag.classList.toggle('unknown', !!inp.value.trim() && !names.some(Boolean));
+      if (inp.value.trim() && !names.some(Boolean)) tag.textContent = 'not on roster';
+    };
+    inp.addEventListener('input', upd); upd();
+  });
+}
+const OV_CLOSE = {
+  'ov-score': () => closeScoreOverlay(), 'ov-possession': () => closePossOverlay(), 'ov-penalty': () => closePenalty(),
+  'ov-big': () => ovBig.classList.add('hidden'), 'ov-stats': () => ovStats.classList.add('hidden'),
+};
+const topOverlay = () => [...document.querySelectorAll('.overlay:not(.hidden)')].pop() || null;
+// a tap outside the card closes it; anything typed or picked asks first
+document.addEventListener('click', e => {
+  const ov = topOverlay();
+  if (!ov || !OV_CLOSE[ov.id] || document.querySelector('dialog[open]')) return;
+  if (e.target.closest('.overlay, dialog, .fab-menu, .toast')) return;
+  e.preventDefault(); e.stopPropagation();
+  if (ov.dataset.dirty && !confirm('Close without saving? What you entered here will be lost.')) return;
+  ov.classList.remove('outside'); ovGlow.hidden = true; document.body.classList.remove('ov-outside');
+  OV_CLOSE[ov.id]();
+}, true);
+// with a mouse: the card's edge lights up on the side the pointer is on, as a hint that a click closes it
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const ov = topOverlay();
+  document.querySelectorAll('.overlay.outside').forEach(x => { if (x !== ov) x.classList.remove('outside'); });
+  if (!ov || !OV_CLOSE[ov.id]) return;
+  const r = ov.getBoundingClientRect();
+  const out = (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) && !document.querySelector('dialog[open]');
+  ov.classList.toggle('outside', out);
+  document.body.classList.toggle('ov-outside', out);
+  ovGlow.hidden = !out;
+  if (!out) return;
+  // the nearest point on the card's edge
+  ovGlow.style.left = `${Math.max(r.left, Math.min(e.clientX, r.right))}px`;
+  ovGlow.style.top = `${Math.max(r.top, Math.min(e.clientY, r.bottom))}px`;
+});
+const ovGlow = document.createElement('div');
+ovGlow.className = 'ov-glow'; ovGlow.hidden = true; document.body.append(ovGlow);
+document.addEventListener('click', () => { if (!topOverlay()) { ovGlow.hidden = true; document.body.classList.remove('ov-outside'); } });
+
 // ---------- Boot ----------
 const stored = loadGame();
 const isDev = new URLSearchParams(location.search).has('dev');
@@ -303,6 +392,16 @@ function renderScoreboard(g) {
 // Teams switch ends every quarter: the field is drawn mirrored in the 2nd and 4th quarters
 // (positions stay "yards from our goal line"; only the drawing flips).
 let fieldFlip = false;
+// Where the ball should sit while nothing is in play: a try is snapped at the 3 (UIL exception 47), a
+// kickoff from the kicking team's 40 (exception 44) and a free kick after a safety from its 20.
+// The engine keeps the last scrimmage spot for stats; the field shows the spot of the next snap or kick.
+function ballSpot(s) {
+  if (s.awaitingTry && s.awaitingTry.team) { const t = s.awaitingTry.team; return F.clamp(F.goalPos(t) - 3 * F.dir(t)); }
+  const a = s.awaitingPossession;
+  if (a && (a.reason === 'kickoff' || a.reason === 'free_kick') && a.suggestedOffense)
+    return F.pos(otherTeam(a.suggestedOffense), a.reason === 'free_kick' ? RULES.freeKickSpotYd : RULES.kickoffSpotYd);
+  return s.pos;
+}
 const xPct = pos => ((10 + (fieldFlip ? 100 - pos : pos)) / 120) * 100;
 const attacksRight = team => (team === 'US') !== fieldFlip;
 
@@ -314,7 +413,7 @@ const BALL_ROW = 37.6;           // % down the field drawing where the ball ride
 function animateBall(g) {
   const lastE = g.entries[g.entries.length - 1];
   const isNew = animSeenId !== undefined && lastE && lastE.id !== animSeenId && events.length > animEventsLen;
-  const from = animPrevPos, to = g.st.pos;
+  const from = animPrevPos, to = ballSpot(g.st);
   animSeenId = lastE ? lastE.id : null; animEventsLen = events.length; animPrevPos = to;
   if (!isNew || to == null) return false;
   const ev = events.find(e => e.id === lastE.id) || {};
@@ -367,7 +466,7 @@ function replayScore(ev, from, g) {
   const t = ev.scoreType;
   const off = g.st.offense, awaiting = true;
   const follow = () => {};                                          // the camera tracks the ball itself
-  const settle = () => { fieldEl.classList.remove('in-flight'); panCamera(g.st.pos, off, awaiting); };
+  const settle = () => { fieldEl.classList.remove('in-flight'); panCamera(ballSpot(g.st), off, awaiting); };
   const run = (a, b, then) => { const ms = Math.min(1700, 450 + Math.abs(b - a) * 28); groundBall(xPct(a), xPct(b), ms, then); };
   fieldEl.classList.add('in-flight');
   panCamera(from, null, true, true);
@@ -400,7 +499,7 @@ function replayTry(ev, g) {
   const d = F.dir(team), goal = team === 'US' ? 100 : 0, snap = F.clamp(goal - 3 * d);
   const tt = ev.tryType === 'rush' ? 'run' : ev.tryType || 'kick';
   const off = g.st.offense, awaiting = !!(g.st.awaitingTry || g.st.awaitingPossession || !off);
-  const settle = () => { fieldEl.classList.remove('in-flight'); panCamera(g.st.pos, off, awaiting); };
+  const settle = () => { fieldEl.classList.remove('in-flight'); panCamera(ballSpot(g.st), off, awaiting); };
   fieldEl.classList.add('in-flight');
   panCamera(snap, null, true, true);
   requestAnimationFrame(() => {
@@ -560,9 +659,9 @@ function renderField(g) {
     el.classList.toggle('right', attacksRight(t)); el.classList.toggle('left', !attacksRight(t));
   }
   const awaiting = !!(s.awaitingTry || s.awaitingPossession || !s.offense);
-  const x = xPct(s.pos);
-  ballMarker.style.left = losLine.style.left = `${x}%`;
-  if (!animateBall(g)) panCamera(s.pos, s.offense, awaiting);
+  const bp = ballSpot(s);
+  ballMarker.style.left = losLine.style.left = `${xPct(bp)}%`;
+  if (!animateBall(g)) panCamera(bp, s.offense, awaiting);
   fieldEl.classList.toggle('awaiting', awaiting);
   const showLtg = !awaiting && s.ltg != null && !F.isGoalToGo(s.offense, s.ltg);
   ltgLine.hidden = !showLtg;
@@ -578,7 +677,7 @@ function renderField(g) {
   const right = attacksRight(s.offense === 'OPP' ? 'OPP' : 'US');
   dirArrow.className = `dir ${right ? 'right' : 'left'}`;
   dirArrow.textContent = right ? '›››' : '‹‹‹';
-  const { side, yd } = F.yardLine(s.pos);
+  const { side, yd } = F.yardLine(bp);
   spotLabel.textContent = side ? `${abbrOf(side)} ${yd}` : 'Midfield';
 }
 function renderSituation(g) {
@@ -636,7 +735,8 @@ function showCaption(entry) {
   requestAnimationFrame(() => {
     const over = capScroll.scrollWidth - capText.clientWidth;
     if (over <= 4) { capTimer = setTimeout(hideCaption, 14000); return; }
-    const pxPerSec = 26, hold = 1800;
+    // short lines crawl so they can be read; long ones move faster so the whole play fits on screen in time
+    const pxPerSec = Math.min(80, Math.max(24, 18 + over / 9)), hold = over > 400 ? 1400 : 1800;
     const run = (over / pxPerSec) * 1000, back = run * 0.6;
     const total = hold + run + hold + back + hold;
     const at = ms => ms / total;
@@ -679,7 +779,7 @@ function renderLog(g) {
     const back = n - 1 - i;                         // how many plays came after this one
     const parts = grp.map(e => `
       <div class="log-part">
-        <div class="log-title">${escapeHtml(e.title || e.type)}${e.clock ? `<span class="log-clock">${escapeHtml(F.ordinal(e.clock.q))} ${escapeHtml(e.clock.text || fmtClock(e.clock.seconds))}</span>` : ''}</div>
+        <div class="log-title">${escapeHtml(e.title || e.type)}${e.clock ? `<span class="log-clock"${e.clock.est ? ' title="Estimated from the clock times around it"' : ''}>${escapeHtml(F.ordinal(e.clock.q))} ${e.clock.est ? '~' : ''}${escapeHtml(e.clock.text || fmtClock(e.clock.seconds))}</span>` : ''}</div>
         <div class="log-text">${escapeHtml(e.text || '')}</div>
       </div>`).join('<div class="log-sep" role="separator"></div>');
     const rb = back >= 1 && back <= ROLLBACK_N
@@ -767,19 +867,34 @@ function makeFlow(kind) {
         { label: 'Complete', value: 'complete' },
         { label: 'Incomplete', value: 'incomplete' },
         { label: 'Intercepted', value: 'int' },
+        { label: 'Sacked', value: 'sack' },
       ] },
     { key: 'receiver',    prompt: 'Receiver #',    type: 'number', when: d => d.completion === 'complete' },
     { key: 'spot',        prompt: 'Ball ended on', type: 'yard',   posTeam: 'off', when: d => d.completion === 'complete' },
     MEASURE_STEP(d => d.completion === 'complete'),
     { key: 'tackler',     prompt: 'Tackler # (optional)', type: 'number', optional: true, when: d => opts.askTackler && d.completion === 'complete' },
     { key: 'tackler2',    prompt: 'Assisted by # (optional)', type: 'number', optional: true, when: d => opts.askTackler && d.completion === 'complete' && isNum(d.tackler) },
-    { key: 'intended',    prompt: 'Intended receiver # (optional)', type: 'number', optional: true, when: d => d.completion === 'int' },
+    { key: 'intended',    prompt: 'Intended receiver # (optional)', type: 'number', optional: true, when: d => d.completion === 'int' || d.completion === 'incomplete' },
+    { key: 'breakup',     prompt: 'Broken up by # (optional)', type: 'number', optional: true, when: d => d.completion === 'incomplete' },
+    { key: 'sacker1',     prompt: 'Sacker #', type: 'number', when: d => d.completion === 'sack' },
+    { key: 'sacker2',     prompt: 'Second sacker (optional)', type: 'number', optional: true, when: d => d.completion === 'sack' && isNum(d.sacker1) },
+    { key: 'sackSpot',    prompt: 'Ball ended on', type: 'yard', posTeam: 'off', when: d => d.completion === 'sack' },
     { key: 'interceptor', prompt: 'Intercepted by #', type: 'number', when: d => d.completion === 'int' },
     { key: 'intAt',       prompt: 'Intercepted at',   type: 'yard', posTeam: 'def', when: d => d.completion === 'int' },
     { key: 'returnSpot',  prompt: 'Returned to',   type: 'yard',   posTeam: 'def', when: d => d.completion === 'int' },
   ],
-  allowFumble: d => d.completion === 'complete',
+  allowFumble: d => d.completion === 'complete' || d.completion === 'sack',
   onSubmit(data, extra) {
+    if (data.completion === 'sack') {
+      pushEvent({ type: 'play', kind: 'sack', passer: isNum(data.passer) ? offRef(data.passer) : null,
+        sackers: [data.sacker1, data.sacker2].filter(isNum).map(defRef), spot: data.sackSpot });
+      persist();
+      if (extra === 'fumble') {
+        openPossessionOverlay('fumble', { offense: otherTeam(currentOff()), fumbledBy: data.passer ?? null,
+          linked: events[events.length - 1].id, recoverAt: data.sackSpot ?? null, forcedBy: data.sacker1 ?? null });
+      } else { render(); showToast('Sack logged'); }
+      return;
+    }
     if (data.completion === 'int') {
       pushEvent({
         type: 'possession', reason: 'interception',
@@ -798,8 +913,9 @@ function makeFlow(kind) {
     pushEvent({
       type: 'play', kind: 'pass',
       passer: isNum(data.passer) ? offRef(data.passer) : null,
-      receiver: isNum(data.receiver) ? offRef(data.receiver) : null,
+      receiver: isNum(data.receiver) ? offRef(data.receiver) : isNum(data.intended) ? offRef(data.intended) : null,
       completed: data.completion === 'complete',
+      ...(data.completion === 'incomplete' && isNum(data.breakup) ? { pbu: defRef(data.breakup) } : {}),
       tackles: [data.tackler, data.tackler2].filter(isNum).map(defRef),
       ...(data.completion === 'complete' ? measuredSpot(data) : { spot: data.spot }),
     });
@@ -980,7 +1096,7 @@ function rosterName(team, num) {
 }
 const tagOf = (team, num) => { const n = rosterName(team, num); return `#${num}${n ? ' ' + n : ''}`; };
 // "#12 Miller → #84 Jones · tkl #55 Lee": everyone entered so far on this play
-const WHO_PREFIX = { carrier: '', passer: '', receiver: '→ ', intended: '→ ', interceptor: 'INT ', defender: 'by ',
+const WHO_PREFIX = { carrier: '', passer: '', receiver: '→ ', intended: '→ ', interceptor: 'INT ', defender: 'by ', breakup: 'PBU ',
   tackler: 'tkl ', tackler2: '+ ', sacker1: 'sack ', sacker2: '+ ' };
 function renderWho() {
   if (!flow) { padWhoEl.textContent = ''; return; }
@@ -1274,7 +1390,8 @@ function openScoreOverlay(type = 'td_pass') {
   scoreDraft.made = true;
   scoreDraft.vals = {};
   scoreDraft.catchside = 'own';
-  ovScore.classList.remove('hidden');
+  scoreDraft.unlocked = false;
+  showOv(ovScore);
   renderScoreOverlay();
 }
 function closeScoreOverlay() { pendingOverlay = null; ovScore.classList.add('hidden'); }
@@ -1307,7 +1424,7 @@ function renderScoreOverlay() {
   const t = scoreDraft.type;
   const g = replay(setup, events);
   const offTeam = g.st.offense;
-  const lock = scoreLock(t, g);
+  const lock = scoreDraft.unlocked ? null : scoreLock(t, g);
   if (lock) scoreDraft.team = lock.team;
   const team = scoreDraft.team || offTeam || 'US';
   const kicking = otherTeam(team);
@@ -1329,7 +1446,7 @@ function renderScoreOverlay() {
     </div>
     <div class="ov-row"><label>Scoring team</label>
       <div class="seg">${teamBtn('US')}${teamBtn('OPP')}</div>
-      ${lock ? `<div class="lock-note">🔒 ${lock.why} — locked to ${escapeHtml(game.teams[lock.team].short || lock.team)}</div>` : ''}
+      ${lock ? lockBtn(`${lock.why} — locked to ${escapeHtml(game.teams[lock.team].short || lock.team)}`) : ''}
     </div>
     ${t === 'td_pass' ? field('s-passer', 'Passer #', starterNum(team, 'qb')) + field('s-receiver', 'Receiver #') + field('s-yards', 'Yards', ytg) : ''}
     ${t === 'td_rush' ? field('s-carrier', 'Carrier #') + field('s-yards', 'Yards', ytg) : ''}
@@ -1365,6 +1482,14 @@ function renderScoreOverlay() {
   }));
   ovScore.querySelector('#score-type').addEventListener('change', e => {
     saveScoreInputs(); scoreDraft.type = e.target.value; renderScoreOverlay();
+  });
+  wireUnlock(ovScore, () => { saveScoreInputs(); scoreDraft.unlocked = true; renderScoreOverlay(); });
+  nameHints(ovScore, id => {
+    const tm = scoreDraft.team || 'US', ot = otherTeam(tm), ty = scoreDraft.type;
+    if (['s-passer', 's-receiver', 's-carrier', 's-returner', 's-forcedby', 's-causedby'].includes(id)) return tm;
+    if (id === 's-thrower' || id === 's-fumbler') return ot;
+    if (id === 's-kicker') return ty === 'fg' ? tm : ot;
+    return null;
   });
 }
 
@@ -1538,7 +1663,8 @@ function openPossessionOverlay(reason, preset = {}) {
   }
 
   $('ov-poss-title').textContent = !events.length && newReason === 'kickoff' ? 'Opening Kickoff' : 'Possession Update';
-  ovPoss.classList.remove('hidden');
+  ovPoss.classList.toggle('full', !events.length && newReason === 'kickoff');
+  showOv(ovPoss, 'poss:' + newReason);
   renderPossOverlay();
 }
 function closePossOverlay() { pendingOverlay = null; ovPoss.classList.add('hidden'); }
@@ -1573,7 +1699,7 @@ function renderPossOverlay() {
     possDraft.v_override = String(yd);
   }
   if (r !== 'punt' && possDraft.kickside) { possDraft.kickside = 'own'; }
-  const lock = possLock(r, g);
+  const lock = possDraft.unlocked ? null : possLock(r, g);
   if (lock) possDraft.offense = lock.team;
   const offBtn = side => {
     const isLocked = lock && lock.team !== side;
@@ -1590,7 +1716,7 @@ function renderPossOverlay() {
       <div class="seg">
         ${offBtn('US')}${offBtn('OPP')}
       </div>
-      ${lock ? `<div class="lock-note">🔒 ${lock.why} — locked to ${escapeHtml(game.teams[lock.team].short || lock.team)}</div>` : r === 'fumble' ? '<div class="lock-note">Pick the team that recovered — the offense can keep it.</div>' : (r === 'blocked_punt' || r === 'blocked_fg') ? '<div class="lock-note">Pick the team that recovered the blocked kick.</div>' : ''}
+      ${lock ? lockBtn(`${lock.why} — locked to ${escapeHtml(game.teams[lock.team].short || lock.team)}`) : r === 'fumble' ? '<div class="lock-note">Pick the team that recovered — the offense can keep it.</div>' : (r === 'blocked_punt' || r === 'blocked_fg') ? '<div class="lock-note">Pick the team that recovered the blocked kick.</div>' : ''}
     </div>
 
     ${KICKER_NEEDED(r) ? `
@@ -1745,6 +1871,13 @@ function renderPossOverlay() {
   ovPoss.querySelectorAll('[data-pfield="offense"]').forEach(x => x.classList.toggle('active', x.dataset.pvalue === possDraft.offense));
   ovPoss.querySelectorAll('[data-pfield="touchback"]').forEach(x => x.classList.toggle('active', (x.dataset.pvalue === 'true') === possDraft.touchback));
   ovPoss.querySelectorAll('[data-pfield="fairCatch"]').forEach(x => x.classList.toggle('active', (x.dataset.pvalue === 'true') === possDraft.fairCatch));
+  wireUnlock(ovPoss, () => { savePossInputs(); possDraft.unlocked = true; renderPossOverlay(); });
+  nameHints(ovPoss, id => {
+    const r2 = possDraft.reason, off = possDraft.offense, oldOff = g.st.offense || otherTeam(off);
+    const kicking = (r2 === 'kickoff' || r2 === 'free_kick') ? otherTeam(off) : oldOff;
+    return ({ 'p-kicker': kicking, 'p-returner': off, 'p-passer': oldOff, 'p-intended': oldOff, 'p-interceptor': off, 'p-recov': off,
+      'p-fum': oldOff, 'p-force': otherTeam(oldOff), 'p-block': otherTeam(oldOff), 'p-tackle': KICK_RET(r2) ? kicking : oldOff })[id] || null;
+  });
 }
 
 function submitPossession() {
@@ -1881,7 +2014,7 @@ let tryDraft = { team: 'US', tryType: 'kick', good: true };
 function openTryOverlay(team) {
   pendingOverlay = 'try';
   tryDraft.team = team;
-  ovTry.classList.remove('hidden');
+  showOv(ovTry);
   renderTryOverlay();
 }
 function closeTryOverlay() { pendingOverlay = null; ovTry.classList.add('hidden'); }
@@ -1904,6 +2037,7 @@ function renderTryOverlay() {
       <button data-tfield="good" data-tvalue="false" class="${!tryDraft.good?'active':''}">No Good</button>
     </div></div>
   `;
+  nameHints(ovTry, id => (/^t-(kicker|carrier|passer|receiver)$/.test(id) ? tryDraft.team : null));
   ovTry.querySelectorAll('[data-tfield]').forEach(b => {
     b.addEventListener('click', () => {
       const f = b.dataset.tfield, v = b.dataset.tvalue;
@@ -1963,9 +2097,9 @@ const PLAYER_CATS = [
            ['FF', p => n1(sv(p, 'def.ff'))], ['FR', p => n1(sv(p, 'def.fr'))], ['BLK', p => n1(sv(p, 'def.blk'))]] },
   { title: 'Kicking', has: p => sv(p, 'kick.fga') > 0 || sv(p, 'kick.xpa') > 0 || sv(p, 'kick.ko') > 0, sort: p => sv(p, 'pts'),
     cols: [['FG', p => `${n1(sv(p, 'kick.fgm'))}/${n1(sv(p, 'kick.fga'))}`], ['LNG', p => n1(sv(p, 'kick.fglong'))],
-           ['XP', p => `${n1(sv(p, 'kick.xpm'))}/${n1(sv(p, 'kick.xpa'))}`], ['KO', p => n1(sv(p, 'kick.ko'))], ['KO YDS', p => n1(sv(p, 'kick.koyds'))], ['KO AVG', p => p.d['ko.avg'] ?? '–'], ['TB', p => n1(sv(p, 'kick.kotb'))], ['PTS', p => n1(sv(p, 'pts'))]] },
+           ['XP', p => `${n1(sv(p, 'kick.xpm'))}/${n1(sv(p, 'kick.xpa'))}`], ['KO', p => n1(sv(p, 'kick.ko'))], ['KO YDS', p => n1(sv(p, 'kick.koyds'))], ['KO AVG', p => p.d['ko.avg'] ?? '–'], ['KO NET', p => p.d['ko.navg'] ?? '–'], ['TB', p => n1(sv(p, 'kick.kotb'))], ['PTS', p => n1(sv(p, 'pts'))]] },
   { title: 'Punting', has: p => sv(p, 'punt.att') > 0, sort: p => sv(p, 'punt.att'),
-    cols: [['NO', p => n1(sv(p, 'punt.att'))], ['YDS', p => n1(sv(p, 'punt.yds'))], ['AVG', p => p.d['punt.avg'] ?? '–'],
+    cols: [['NO', p => n1(sv(p, 'punt.att'))], ['YDS', p => n1(sv(p, 'punt.yds'))], ['AVG', p => p.d['punt.avg'] ?? '–'], ['NET', p => n1(sv(p, 'punt.netyds'))], ['NET AVG', p => p.d['punt.navg'] ?? '–'],
            ['LNG', p => n1(sv(p, 'punt.long'))], ['IN20', p => n1(sv(p, 'punt.in20'))], ['TB', p => n1(sv(p, 'punt.tb'))], ['BLK', p => n1(sv(p, 'punt.blk'))]] },
   { title: 'Returns', has: p => ['kr.att', 'pr.att', 'kr.fc', 'pr.fc'].some(k => sv(p, k) > 0), sort: p => sv(p, 'kr.yds') + sv(p, 'pr.yds'),
     cols: [['KR', p => dash(sv(p, 'kr.att'), sv(p, 'kr.yds'))], ['LNG', p => n1(sv(p, 'kr.long'))], ['TD', p => n1(sv(p, 'kr.td'))],
@@ -2050,7 +2184,8 @@ function renderTeamTab(g) {
         ${row('4th down', T => `${n1(tv(T, 'fourth.conv'))}/${n1(tv(T, 'fourth.att'))}`)}
         ${row('Turnovers', T => n1(tv(T, 'to.total')), 'to.total', 'lo')}
         ${row('Penalties', T => dash(tv(T, 'pen.n'), tv(T, 'pen.yds')), 'pen.yds', 'lo')}
-        ${row('Punts', T => (tv(T, 'punt.att') ? `${n1(tv(T, 'punt.att'))} · ${T['punt.avg']} avg` : '–'))}
+        ${row('Punts', T => (tv(T, 'punt.att') ? `${n1(tv(T, 'punt.att'))} · ${T['punt.avg']} avg · ${T['punt.net']} net` : '–'))}
+        ${row('Kickoffs', T => (tv(T, 'kick.n') ? `${n1(tv(T, 'kick.n'))} · ${T['kick.avg']} avg · ${T['kick.navg']} net` : '–'))}
         ${row('Field goals', T => `${n1(tv(T, 'fg.made'))}/${n1(tv(T, 'fg.att'))}`)}
         ${row('Extra points', T => `${n1(tv(T, 'xp.made'))}/${n1(tv(T, 'xp.att'))}`)}
         ${row('Kickoffs', T => (tv(T, 'kick.n') ? `${n1(tv(T, 'kick.n'))} · ${tv(T, 'kick.yds') ? n1(tv(T, 'kick.yds') / tv(T, 'kick.n')) : '–'} avg` : '–'))}
@@ -2077,7 +2212,7 @@ function renderStats(g = replay(setup, events)) {
   const w = g.warnings.filter(x => x.level === 'warn');
   $('st-warn').innerHTML = w.length ? `⚠ ${w.length} event${w.length === 1 ? '' : 's'} could not be applied — see History.` : '';
 }
-function openStats() { ovStats.classList.remove('hidden'); renderStats(); }
+function openStats() { showOv(ovStats); renderStats(); }
 $('btn-stats').addEventListener('click', openStats);
 $('st-close').addEventListener('click', () => ovStats.classList.add('hidden'));
 ovStats.addEventListener('click', e => {
@@ -2453,7 +2588,7 @@ const setAppH = () => rootStyle.setProperty('--app-h', `${window.innerHeight}px`
 setAppH();
 window.addEventListener('resize', setAppH);
 window.addEventListener('orientationchange', () => setTimeout(setAppH, 300));
-document.addEventListener('touchmove', e => { if (!e.target.closest('.overlay, dialog, #st-body')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest('.overlay, dialog, #st-body, .fab-menu, .entry-ui')) e.preventDefault(); }, { passive: false });
 const controlsEl = $('controls');
 const topbarEl = document.querySelector('.topbar');
 const syncControlsH = () => {
@@ -2495,7 +2630,7 @@ const EITHER_FOULS = Object.keys(FOULS).filter(k => !FOULS[k].unlisted && !OFF_F
 const foulsFor = side => (side === 'off' ? OFF_FOULS : DEF_ONLY_FOULS).filter(k => FOULS[k]).concat(EITHER_FOULS);
 // The play-type buttons log real plays from here, so a pass breakup or a hurry uses up a down.
 const BIG_MENU = [
-  ['pbu', 'Pass breakup (incomplete)'], ['hurry', 'QB hurry (incomplete)'], ['ff', 'Forced fumble'],
+  ['sack', 'Sack'], ['hurry', 'QB hurry (incomplete)'], ['ff', 'Forced fumble'],
   ['blocked_punt', 'Blocked punt'], ['blocked_fg', 'Blocked field goal'], ['other', 'Note / other big play'],
 ];
 function fabMenuSpec(id) {
@@ -2537,7 +2672,7 @@ function fabMenuSpec(id) {
   return {
     title: 'Big play', items: BIG_MENU,
     pick: v => {
-      if (v === 'pbu' || v === 'hurry') { startFlow(v, 'pass'); return; }
+      if (v === 'sack' || v === 'hurry') { startFlow(v, 'pass'); return; }
       if (v === 'ff') { openPossessionOverlay('fumble'); return; }
       if (v === 'blocked_punt' || v === 'blocked_fg') { openPossessionOverlay(v); return; }
       openBigOverlay('other');
@@ -2608,8 +2743,8 @@ function openPenaltyOverlay(foul, side) {
     result: 'accepted', wipe: false, off,
     fromSide: from.side, fromYd: String(from.yd), toSide: from.side, toYd: '', toTouched: false, vals: {},
   };
-  suggestPenaltySpot();
-  ovPen.classList.remove('hidden');
+  if (side !== 'other') suggestPenaltySpot();
+  showOv(ovPen);
   renderPenalty();
 }
 function suggestPenaltySpot() {
@@ -2632,27 +2767,34 @@ function savePenInputs() {
 function renderPenaltyUnknown() {
   const d = penDraft, off = d.off, def = otherTeam(off), ab = t => escapeHtml(abbrOf(t));
   const segp = (field, val, label) => `<button data-penu="${field}" data-val="${val}" class="${d[field] === val ? 'active' : ''}">${label}</button>`;
-  const y = Number(d.yds), from = partsToPos(d.fromSide, Number(d.fromYd), off);
+  const sideB = (field) => `<button class="side-btn ${d[field] === 'own' ? 'active' : ''}" data-penu="${field}" data-val="own">Own · ${ab(off)}</button><button class="side-btn ${d[field] === 'opp' ? 'active' : ''}" data-penu="${field}" data-val="opp">Opp · ${ab(def)}</button>`;
+  const fy = Number(d.fromYd), ty = Number(d.toYd);
   let preview = '';
-  if (d.yds !== '' && Number.isFinite(y) && y > 0 && Number.isFinite(from)) {
-    const to = F.clamp(from + (d.dirn === 'gain' ? y : -y) * F.dir(off));
-    const { side, yd } = F.yardLine(to);
-    preview = `Ball goes to ${side ? `${ab(side)} ${yd}` : 'midfield'} · flag on the ${d.dirn === 'gain' ? `defense (${ab(def)})` : `offense (${ab(off)})`}`;
+  if (d.fromYd !== '' && d.toYd !== '' && fy >= 0 && fy <= 50 && ty >= 0 && ty <= 50) {
+    const gain = F.gainFor(off, partsToPos(d.fromSide, fy, off), partsToPos(d.toSide, ty, off));
+    preview = gain === 0 ? 'Same spot: nothing marked off.'
+      : `${ab(off)} ${gain > 0 ? 'gains' : 'loses'} <b>${Math.abs(gain)} yards</b> · flag on the ${gain > 0 ? `defense (${ab(def)})` : `offense (${ab(off)})`}`;
   }
   ovPen.querySelector('#ov-pen-body').innerHTML = `
-    <div class="lock-note" style="margin-bottom:10px">No call heard? Log just what the ball did. The foul shows as “not announced” in the play-by-play.</div>
-    <div class="ov-row"><label>Yardage for the offense (${ab(off)})</label>
-      <div class="seg">${segp('dirn', 'gain', 'Gained')}${segp('dirn', 'loss', 'Lost')}</div></div>
-    <div class="ov-row"><label>Yards</label><input id="pen-uyds" inputmode="numeric" value="${escapeHtml(d.yds)}" placeholder="e.g. 5, 10, 15"></div>
-    <div class="ov-row"><label>Ball was on (offense ${ab(off)})</label><div class="pen-spot">
-      <button class="side-btn ${d.fromSide === 'own' ? 'active' : ''}" data-penu="fromSide" data-val="own">Own</button><button class="side-btn ${d.fromSide === 'opp' ? 'active' : ''}" data-penu="fromSide" data-val="opp">Opp</button>
-      <input id="pen-from" inputmode="numeric" value="${escapeHtml(d.fromYd)}" placeholder="0–50"></div></div>
+    <div class="lock-note" style="margin-bottom:12px">Didn't hear the call? Just mark where the ball was and where it is now. The yards are worked out for you, and the play-by-play shows the foul as "not announced".</div>
+    <div class="ov-row"><label>Ball was on</label><div class="pen-spot">${sideB('fromSide')}<input id="pen-from" inputmode="numeric" value="${escapeHtml(d.fromYd)}" placeholder="0–50"></div>
+      <div class="lock-note">Filled in from the last spot.</div></div>
+    <div class="ov-row"><label>Ball is now on</label><div class="pen-spot">${sideB('toSide')}<input id="pen-to" inputmode="numeric" value="${escapeHtml(d.toYd)}" placeholder="0–50"></div></div>
+    ${preview ? `<div class="lock-note pen-preview">${preview}</div>` : ''}
     <div class="ov-row"><label>Down</label><div class="seg">${segp('downRule', 'replay', 'Replay down')}${segp('downRule', 'first', 'First down')}${segp('downRule', 'loss', 'Loss of down')}</div></div>
-    <div class="ov-row"><label class="chk"><input type="checkbox" id="pen-wipe" ${d.wipe ? 'checked' : ''}> Flag was on the last play — wipe that play out</label></div>
-    ${preview ? `<div class="lock-note">${preview}</div>` : ''}`;
-  const keep = () => { d.yds = ovPen.querySelector('#pen-uyds').value.trim(); d.fromYd = ovPen.querySelector('#pen-from').value.trim(); d.wipe = ovPen.querySelector('#pen-wipe').checked; };
+    <div class="ov-row"><label class="chk"><input type="checkbox" id="pen-wipe" ${d.wipe ? 'checked' : ''}> Flag was on the last play — wipe that play out</label></div>`;
+  const keep = () => { d.fromYd = ovPen.querySelector('#pen-from').value.trim(); d.toYd = ovPen.querySelector('#pen-to').value.trim(); d.wipe = ovPen.querySelector('#pen-wipe').checked; };
   ovPen.querySelectorAll('[data-penu]').forEach(b => b.addEventListener('click', () => { keep(); d[b.dataset.penu] = b.dataset.val; renderPenaltyUnknown(); }));
-  ['#pen-uyds', '#pen-from'].forEach(sel => ovPen.querySelector(sel).addEventListener('change', () => { keep(); renderPenaltyUnknown(); }));
+  ['#pen-from', '#pen-to'].forEach(sel => ovPen.querySelector(sel).addEventListener('input', () => {
+    keep();
+    // update the yards line without re-rendering (the keyboard stays up)
+    const fy2 = Number(d.fromYd), ty2 = Number(d.toYd);
+    let box = ovPen.querySelector('.pen-preview');
+    if (d.fromYd === '' || d.toYd === '' || !(fy2 >= 0 && fy2 <= 50 && ty2 >= 0 && ty2 <= 50)) { if (box) box.remove(); return; }
+    const gain = F.gainFor(off, partsToPos(d.fromSide, fy2, off), partsToPos(d.toSide, ty2, off));
+    if (!box) { box = document.createElement('div'); box.className = 'lock-note pen-preview'; ovPen.querySelector('#pen-to').closest('.ov-row').after(box); }
+    box.innerHTML = gain === 0 ? 'Same spot: nothing marked off.' : `${ab(off)} ${gain > 0 ? 'gains' : 'loses'} <b>${Math.abs(gain)} yards</b> · flag on the ${gain > 0 ? `defense (${ab(def)})` : `offense (${ab(off)})`}`;
+  }));
 }
 function renderPenalty() {
   if (penDraft.unknown) { renderPenaltyUnknown(); return; }
@@ -2674,7 +2816,7 @@ function renderPenalty() {
     </div>
     <div class="ov-row"><label>Flag on</label>
       <div class="seg">${seg('on', 'off', `Offense · ${ab(off)}`)}${seg('on', 'def', `Defense · ${ab(def)}`)}${seg('on', 'both', 'Both')}</div>
-      ${d.locked ? `<div class="lock-note">🔒 ${d.locked === 'both' ? 'Offsetting fouls' : `Flag on the ${d.locked === 'off' ? 'offense' : 'defense'}`} — locked</div>` : ''}
+      ${d.locked ? lockBtn(`${d.locked === 'both' ? 'Offsetting fouls' : `Flag on the ${d.locked === 'off' ? 'offense' : 'defense'}`} — locked`) : ''}
     </div>
     ${d.on === 'both'
       ? `<div class="ov-row"><label>${ab('US')} offender #</label><input id="pen-us" inputmode="numeric" value="${v('pen-us')}"></div>
@@ -2701,18 +2843,22 @@ function renderPenalty() {
   });
   const fromIn = ovPen.querySelector('#pen-from');
   if (fromIn) fromIn.addEventListener('change', () => { savePenInputs(); d.toTouched = false; suggestPenaltySpot(); renderPenalty(); });
+  wireUnlock(ovPen, () => { savePenInputs(); d.locked = null; renderPenalty(); });
+  nameHints(ovPen, id => (id === 'pen-player' ? (d.on === 'off' ? off : def) : id === 'pen-us' ? 'US' : id === 'pen-opp' ? 'OPP' : null));
 }
 function closePenalty() { ovPen.classList.add('hidden'); }
 $('ov-pen-cancel').addEventListener('click', closePenalty);
 $('ov-pen-submit').addEventListener('click', () => {
   const d = penDraft, off = d.off;
   if (d.unknown) {
-    d.yds = ovPen.querySelector('#pen-uyds').value.trim(); d.fromYd = ovPen.querySelector('#pen-from').value.trim(); d.wipe = ovPen.querySelector('#pen-wipe').checked;
-    const y = Number(d.yds), fy = Number(d.fromYd);
-    if (!d.yds || !Number.isFinite(y) || y <= 0 || y > 99) { showToast('Enter how many yards were marked off'); return; }
+    d.fromYd = ovPen.querySelector('#pen-from').value.trim(); d.toYd = ovPen.querySelector('#pen-to').value.trim(); d.wipe = ovPen.querySelector('#pen-wipe').checked;
+    const fy = Number(d.fromYd), ty = Number(d.toYd);
     if (d.fromYd === '' || !Number.isFinite(fy) || fy < 0 || fy > 50) { showToast('Enter where the ball was (0–50)'); return; }
-    const from = partsToPos(d.fromSide, fy, off), team = d.dirn === 'gain' ? otherTeam(off) : off;
-    const ev = { type: 'penalty', foul: 'unknown', team, accepted: true, from, to: F.clamp(from + (d.dirn === 'gain' ? y : -y) * F.dir(off)),
+    if (d.toYd === '' || !Number.isFinite(ty) || ty < 0 || ty > 50) { showToast('Enter where the ball is now (0–50)'); return; }
+    const from = partsToPos(d.fromSide, fy, off), to = partsToPos(d.toSide, ty, off), gain = F.gainFor(off, from, to);
+    if (gain === 0) { showToast('The ball didn\'t move. Change a spot, or cancel'); return; }
+    const team = gain > 0 ? otherTeam(off) : off;
+    const ev = { type: 'penalty', foul: 'unknown', team, accepted: true, from, to,
       autoFirst: d.downRule === 'first', lossOfDown: d.downRule === 'loss' };
     if (d.wipe) ev.negatesPrev = true;
     pushEvent(ev); persist(); closePenalty(); render(); throwFlag();
@@ -2788,7 +2934,7 @@ const DEF_BIG = new Set(['pbu', 'hurry', 'ff', 'blocked_kick']);
 function openBigOverlay(type) {
   const off = replay(setup, events).st.offense || 'US';
   bigDraft = { type: type || 'pbu', team: DEF_BIG.has(type) ? otherTeam(off) : off, vals: {} };
-  ovBig.classList.remove('hidden'); renderBig();
+  showOv(ovBig); renderBig();
 }
 function renderBig() {
   const d = bigDraft;
@@ -2807,6 +2953,7 @@ function renderBig() {
   const save = () => ovBig.querySelectorAll('#ov-big-body input').forEach(i => { d.vals[i.id] = i.value; });
   ovBig.querySelectorAll('[data-big]').forEach(b => b.addEventListener('click', () => { save(); d.team = b.dataset.big; renderBig(); }));
   ovBig.querySelector('#big-type').addEventListener('change', e => { save(); d.type = e.target.value; renderBig(); });
+  nameHints(ovBig, id => (id === 'big-player' ? d.team : null));
 }
 $('ov-big-cancel').addEventListener('click', () => ovBig.classList.add('hidden'));
 $('ov-big-submit').addEventListener('click', () => {
