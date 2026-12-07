@@ -1,5 +1,5 @@
 // sw.js — stale-while-revalidate, HTTP-cache-safe.
-const VERSION = 'v49';
+const VERSION = 'v50';
 const CACHE = `safb-${VERSION}`;
 // School logos never change, so they live in their own cache that app updates don't wipe.
 // (They used to be cleared with every update, which is how an opponent's logo went blank offline.)
@@ -16,7 +16,7 @@ const SHELL = [
   './engine/engine.js', './engine/config.js', './engine/field.js',
   './engine/stats.js', './engine/prose.js', './engine/test-teams.js',
   './manifest.webmanifest', './vendor/fflate.min.js',
-  './icons/icon-192.png', './icons/icon-512.png',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './install.js',
   './logos/san-augustine-wolves.png', './logos/joaquin-rams.png', './logos/garrison-bulldogs.png',
   './logos/hemphill-hornets.png', './logos/shelbyville-dragons.png', './logos/timpson-bears.png',
   './fonts/GeistMono-VariableFont_wght.ttf',

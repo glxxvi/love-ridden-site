@@ -189,7 +189,8 @@ for (const t of ['US', 'OPP']) {
 }
 
 if (game.teams.US?.logo) {
-  document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(link => {
+  // the Home Screen (apple-touch) icon stays the square app icon; only the tab icon follows the team
+  document.querySelectorAll('link[rel="icon"]').forEach(link => {
     link.href = game.teams.US.logo;
     if (link.rel === 'icon') link.type = 'image/png';
   });
@@ -3012,9 +3013,23 @@ $('ov-big-submit').addEventListener('click', () => {
 renderPad();
 render();
 
-let refreshing = false;
+// A new version of the scorer takes over: reload into it, but never in the middle of entering something.
+// Between plays (no pad, card, menu or dialog open) it reloads right away; otherwise it waits for that moment.
+// The game itself is saved after every play, so a reload loses nothing that was confirmed.
+let refreshing = false, updateWaiting = false;
+const quietMoment = () => mode === 'idle' && !topOverlay() && !document.querySelector('dialog[open]') && fabMenu.hidden;
+function reloadIfQuiet() {
+  if (refreshing || !updateWaiting || !quietMoment()) return;
+  refreshing = true; location.reload();
+}
 if ('serviceWorker' in navigator) {
+  // the game screen can be opened straight from the Home Screen shortcut, so it registers the worker too
+  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return; refreshing = true; location.reload();
+    if (refreshing) return;
+    updateWaiting = true;
+    if (quietMoment()) { reloadIfQuiet(); return; }
+    showToast('Scorer updated: it reloads after this entry');
+    setInterval(reloadIfQuiet, 1500);
   });
 }

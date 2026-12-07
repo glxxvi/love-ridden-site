@@ -336,7 +336,8 @@ function faceoffAbbr(theme, name) {
 
 function updateFavicon(theme) {
   if (!theme || !theme.logo) return;
-  document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(link => {
+  // the Home Screen (apple-touch) icon stays the square app icon; only the tab icon follows the team
+  document.querySelectorAll('link[rel="icon"]').forEach(link => {
     link.href = theme.logo;
     if (link.rel === 'icon') link.type = 'image/png';
   });
