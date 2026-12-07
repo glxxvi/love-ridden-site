@@ -11,6 +11,18 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Game Scorer</title>
+<meta name="description" content="Live play-by-play scorer for Texas high school football: drives, stats and box score, built for the sideline.">
+<!-- start every file the screen needs at once, instead of finding them one import at a time -->
+<link rel="preload" href="./fonts/GeistMono-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="./fonts/Oswald-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="modulepreload" href="./drive.js">
+<link rel="modulepreload" href="./engine/engine.js">
+<link rel="modulepreload" href="./engine/stats.js">
+<link rel="modulepreload" href="./engine/field.js">
+<link rel="modulepreload" href="./engine/prose.js">
+<link rel="modulepreload" href="./engine/config.js">
+<link rel="modulepreload" href="./game-state.js">
+<link rel="modulepreload" href="./roster.js">
 <style>
   @font-face {
     font-family: 'Geist Mono';
@@ -673,19 +685,19 @@
 
   <div class="app">
   <header class="topbar">
-    <div class="sb-team us"><div class="logo-wrap"><div class="logo" id="logo-us"></div><span class="poss-arrow" id="poss-us" aria-label="Has the ball"><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M2 1.5 L10 8 L2 14.5 Z"/></svg></span></div><div class="tb-name"><span class="tb-city" id="name-us"></span><span class="tb-mascot" id="mascot-us"></span></div></div>
+    <div class="sb-team us"><div class="logo-wrap"><div class="logo" id="logo-us"></div><span class="poss-arrow" id="poss-us" role="img" aria-label="Has the ball"><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M2 1.5 L10 8 L2 14.5 Z"/></svg></span></div><div class="tb-name"><span class="tb-city" id="name-us"></span><span class="tb-mascot" id="mascot-us"></span></div></div>
     <div class="tb-center">
       <div class="tb-actions">
-        <button class="tb-btn" id="btn-game" type="button" aria-label="Options, save and load"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Options</button>
-        <button class="tb-btn" id="btn-stats" type="button" aria-label="Stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+        <button class="tb-btn" id="btn-game" type="button" title="Options, save and load"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Options</button>
+        <button class="tb-btn" id="btn-stats" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
       </div>
       <button class="meta" id="meta" type="button" aria-label="Set game clock"><span class="q" id="meta-q">1st</span><span class="t" id="meta-t">12:00</span><span class="hint" id="meta-hint"></span><span class="sit" id="meta-sit" aria-live="polite"><b id="meta-dd"></b><span id="meta-spot"></span></span></button>
     </div>
-    <div class="sb-team opp"><div class="logo-wrap"><div class="logo" id="logo-opp"></div><span class="poss-arrow" id="poss-opp" aria-label="Has the ball"><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M2 1.5 L10 8 L2 14.5 Z"/></svg></span></div><div class="tb-name"><span class="tb-city" id="name-opp"></span><span class="tb-mascot" id="mascot-opp"></span></div></div>
+    <div class="sb-team opp"><div class="logo-wrap"><div class="logo" id="logo-opp"></div><span class="poss-arrow" id="poss-opp" role="img" aria-label="Has the ball"><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M2 1.5 L10 8 L2 14.5 Z"/></svg></span></div><div class="tb-name"><span class="tb-city" id="name-opp"></span><span class="tb-mascot" id="mascot-opp"></span></div></div>
     <!-- row 2: timeouts left sit level with the timeout button -->
-    <div class="to-pips us" id="to-us" aria-label="Timeouts left"></div>
+    <div class="to-pips us" id="to-us" role="img" aria-label="Timeouts left"></div>
     <div class="to-row"><button class="tobar" id="tobar" type="button" aria-label="Timeout"><span class="to-label">Timeout</span><span class="to-more" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 9l6 6 6-6"/></svg></span></button><div class="ends-note" id="ends-note" aria-live="polite"></div></div>
-    <div class="to-pips opp" id="to-opp" aria-label="Timeouts left"></div>
+    <div class="to-pips opp" id="to-opp" role="img" aria-label="Timeouts left"></div>
   </header>
 
   <main class="stage" id="stage">
@@ -726,7 +738,7 @@
         </div>
       </div>
       <div class="fade"></div>
-        <div class="caption" id="last-play" role="button" aria-label="Last play — open play-by-play">
+        <div class="caption" id="last-play" role="button" title="Open the play-by-play">
           <div class="cap-tag"><span id="cap-tag"></span></div>
           <div class="cap-text" id="cap-text"><div class="cap-scroll" id="cap-scroll"></div></div>
           <div class="cap-more" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 15l6-6 6 6"/></svg></div>

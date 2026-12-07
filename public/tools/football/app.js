@@ -647,7 +647,7 @@ function resumeCardHtml() {
   const line = g ? `${esc(us)} ${g.st.score.US} – ${g.st.score.OPP} ${esc(opp)} · ${g.st.quarter > 4 ? 'OT' : 'Q' + g.st.quarter} · ${g.entries.length} play${g.entries.length === 1 ? '' : 's'}` : `${esc(us)} vs ${esc(opp)}`;
   return `<div class="resume-card">
     <div><strong>Game in progress</strong><div class="muted small">${line}</div></div>
-    <a class="btn-primary resume-btn" href="./drive.html">Resume</a>
+    <a class="btn-primary resume-btn" href="./drive">Resume</a>
     <button type="button" class="resume-del" id="resumeDelBtn" aria-label="Delete this game" title="Delete this game">×</button>
   </div>`;
 }
@@ -767,7 +767,7 @@ function renderSetup() {
     archiveCurrentGame();
     const err = loadSnapshot(data);
     if (err) { alert(err); return; }
-    location.href = './drive.html';
+    location.href = './drive';
   });
   document.getElementById('startBtn').addEventListener('click', () => {
     const info = currentGameInfo();
@@ -1249,7 +1249,7 @@ function renderKicking() {
 
     archiveCurrentGame();
     saveGame(game);
-    window.location.href = './drive.html';
+    window.location.href = './drive';
   });
 
   document.getElementById('inProgressBtn').addEventListener('click', () => {
@@ -1452,7 +1452,7 @@ function renderGameEntry() {
 
     archiveCurrentGame();
     saveGame(game);
-    window.location.href = './drive.html';
+    window.location.href = './drive';
   });
 }
 
