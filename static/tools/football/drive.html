@@ -626,7 +626,8 @@
     transition: opacity .35s ease, scale .35s ease; }
   .tmw-banner[hidden] { display: block; opacity: 0; scale: .9; }
   /* floating-button menu state (kept last so it wins over the base .fab rules) */
-  .fab { transition: opacity .22s ease, transform .26s cubic-bezier(.4,0,.2,1), box-shadow .2s, filter .22s, border-color .2s; }
+  /* only opacity and transform animate: the graphics chip handles those without redrawing the page */
+  .fab { transition: opacity .22s ease, transform .26s cubic-bezier(.4,0,.2,1); }
   body.fabmenu-open .fab:not(.picked) { opacity: .35; filter: grayscale(1); transform: scale(.92); pointer-events: none; }
   .fab.picked { transform: scale(1.08); border-color: currentColor; box-shadow: 0 0 0 1px currentColor, 0 8px 22px rgba(0,0,0,.55); }
 

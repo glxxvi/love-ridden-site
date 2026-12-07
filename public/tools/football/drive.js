@@ -317,7 +317,9 @@ function pushEvent(ev) {
   events.push(ev);
   return ev;
 }
+let eventsRev = 0;              // bumped on every save, so the clock tick can reuse its last replay
 function persist() {
+  eventsRev++;
   try { localStorage.setItem('safb:events:' + game.gameId, JSON.stringify(events)); } catch {}
 }
 function restoreEvents() {
@@ -626,10 +628,11 @@ function camTrack(xp, right) {
   camNow = cam; rootStyle.setProperty('--cam', `${cam}px`);
 }
 function camRelease() { fieldEl.classList.remove('no-anim'); }
+let stageSize = null, worldW = null;   // kept by syncLayoutNow, so panning the camera doesn't measure the page
 function panCamera(pos, offense, awaiting, instant = false) {
   camState = { pos, offense, awaiting };
-  const vw = stageEl.clientWidth, w = stageEl.clientHeight * FIELD_RATIO;
-  rootStyle.setProperty('--world-w', `${w}px`);
+  const vw = stageSize ? stageSize.w : stageEl.clientWidth, w = (stageSize ? stageSize.h : stageEl.clientHeight) * FIELD_RATIO;
+  if (worldW !== w) { rootStyle.setProperty('--world-w', `${w}px`); worldW = w; }
   let cam;
   if (w <= vw) cam = (vw - w) / 2;
   else {
@@ -2288,15 +2291,19 @@ function tickClock() {
   }
   paintClock();
 }
+const paintCache = { t: null, h: null, r: null };
 function paintClock() {
   updateQuarterEnd();
   if (!opts.runClock) return;
   const sec = clockSecondsNow();
   metaQ.textContent = liveClock.q >= 5 ? 'OT' : F.ordinal(liveClock.q);
   const shown = fmtClock(Math.ceil(sec - 0.001)).split(':');
-  metaT.innerHTML = `${shown[0]}<span class="colon">:</span>${shown[1]}`;
-  metaHint.innerHTML = liveClock.running ? '<span class="hint-play" aria-label="running"></span>' : sec <= 0 ? (liveClock.q < 4 ? 'tap: next qtr' : 'final') : 'tap to start';
-  meta.classList.toggle('running', liveClock.running);
+  // write only what changed: most ticks change nothing on screen
+  const tHtml = `${shown[0]}<span class="colon">:</span>${shown[1]}`;
+  const hHtml = liveClock.running ? '<span class="hint-play" aria-label="running"></span>' : sec <= 0 ? (liveClock.q < 4 ? 'tap: next qtr' : 'final') : 'tap to start';
+  if (paintCache.t !== tHtml) { metaT.innerHTML = tHtml; paintCache.t = tHtml; }
+  if (paintCache.h !== hHtml) { metaHint.innerHTML = hHtml; paintCache.h = hHtml; }
+  if (paintCache.r !== liveClock.running) { meta.classList.toggle('running', liveClock.running); paintCache.r = liveClock.running; }
 }
 function clockTap() {
   if (!opts.runClock) { openClockDialog(); return; }
@@ -2334,9 +2341,16 @@ function clockState() {
 }
 const QEND_LABEL = { 1: 'End 1st quarter', 2: 'End first half', 3: 'End 3rd quarter', 4: 'End of regulation' };
 let endAvail = false;
+// the clock ticks four times a second: replay the game only when the log has actually changed
+let tickReplay = { key: '', g: null };
+function replayForTick() {
+  const key = `${eventsRev}|${events.length}|${events.length ? events[events.length - 1].id : ''}`;
+  if (tickReplay.key !== key) tickReplay = { key, g: replay(setup, events) };
+  return tickReplay.g;
+}
 function updateQuarterEnd() {
   if (!tobar) return;
-  const c = clockState(), g = replay(setup, events);
+  const c = clockState(), g = replayForTick();
   const show = !g.st.final && c.sec <= 60 && (c.q <= 4 || c.sec <= 0);
   if (show && !endAvail) {                       // newly available: the chevron joins the bar and it flashes
     tobar.classList.remove('flash'); void tobar.offsetWidth; tobar.classList.add('flash');
@@ -2344,7 +2358,8 @@ function updateQuarterEnd() {
   }
   endAvail = show;
   tobar.classList.toggle('has-end', show);
-  tobar.setAttribute('aria-label', show ? `Timeout or ${endLabel(c.q).toLowerCase()}` : 'Timeout');
+  const lab = show ? `Timeout or ${endLabel(c.q).toLowerCase()}` : 'Timeout';
+  if (tobar.getAttribute('aria-label') !== lab) tobar.setAttribute('aria-label', lab);
   renderTimeoutPips(g);
 }
 const endLabel = q => (q <= 4 ? QEND_LABEL[q] : `End overtime ${q - 4}`);
@@ -2352,8 +2367,10 @@ function renderTimeoutPips(g) {
   const per = g.st.quarter >= 5 ? RULES.timeoutsPerOT : RULES.timeoutsPerHalf;
   for (const [t, id] of [['US', 'to-us'], ['OPP', 'to-opp']]) {
     const left = g.st.timeouts ? g.st.timeouts[t] : per;
-    const el = $(id), html = Array.from({ length: per }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('');
-    if (el.innerHTML !== html) el.innerHTML = html;
+    const el = $(id), key = `${per}/${left}`;
+    if (el.dataset.k === key) continue;
+    el.dataset.k = key;
+    el.innerHTML = Array.from({ length: per }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('');
     el.setAttribute('aria-label', `${left} timeout${left === 1 ? '' : 's'} left`);
   }
 }
@@ -2602,17 +2619,31 @@ window.addEventListener('orientationchange', () => setTimeout(setAppH, 300));
 document.addEventListener('touchmove', e => { if (!e.target.closest('.overlay, dialog, #st-body, .fab-menu, .entry-ui')) e.preventDefault(); }, { passive: false });
 const controlsEl = $('controls');
 const topbarEl = document.querySelector('.topbar');
+// Runs whenever the controls or the field change size (the play pad opening, the lower row tucking away).
+// Batched to once a frame, reads everything before writing anything, and skips frames where nothing moved,
+// so it doesn't force the browser to lay the page out again and again during those animations.
+let syncQueued = false, syncKey = '';
 const syncControlsH = () => {
-  rootStyle.setProperty('--controls-h', `${controlsEl.offsetHeight}px`);
+  if (syncQueued) return;
+  syncQueued = true;
+  requestAnimationFrame(() => { syncQueued = false; syncLayoutNow(); });
+};
+function syncLayoutNow() {
+  const ch = controlsEl.offsetHeight, sr = stageEl.getBoundingClientRect(), colH = document.querySelector('.fab-col').offsetHeight || 122;
+  const key = `${ch}|${sr.top}|${sr.width}|${sr.height}|${colH}`;
+  if (key === syncKey) return;
+  const stageChanged = syncKey.split('|').slice(2, 4).join('|') !== `${sr.width}|${sr.height}`;
+  syncKey = key;
+  stageSize = { w: sr.width, h: sr.height };
+  rootStyle.setProperty('--controls-h', `${ch}px`);
   // floating buttons: vertically centered on the field, on the screen edges
-  const sr = stageEl.getBoundingClientRect(), colH = document.querySelector('.fab-col').offsetHeight || 122;
   rootStyle.setProperty('--stage-top', `${sr.top}px`);
   rootStyle.setProperty('--fab-top', `${sr.top + (sr.height - colH) / 2}px`);
-  if (camState) panCamera(camState.pos, camState.offense, camState.awaiting, true);
-};
+  if (camState && stageChanged) panCamera(camState.pos, camState.offense, camState.awaiting, true);
+}
 if ('ResizeObserver' in window) { const ro = new ResizeObserver(syncControlsH); ro.observe(controlsEl); ro.observe(stageEl); }
 window.addEventListener('resize', syncControlsH);
-syncControlsH();
+syncLayoutNow();
 
 stageEl.addEventListener('click', e => {
   if (e.target.closest('#last-play, #cap-menu') || mode !== 'idle') return;
