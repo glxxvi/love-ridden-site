@@ -3,7 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Love Ridden</title>
+    <title>Love Ridden · East Texas records, media and The Wolf Den</title>
+    <meta name="description" content="Love Ridden is an East Texas creative house: an independent record label, photo, video, studio and design work, and The Wolf Den, an archive of San Augustine County athletics.">
+    <link rel="canonical" href="{{ .Site.BaseURL }}">
+    <meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Love Ridden">
+    <meta property="og:title" content="Love Ridden">
+    <meta property="og:description" content="Seeking the truth through artistic creation. Records, media and The Wolf Den, from East Texas.">
+    <meta property="og:url" content="{{ .Site.BaseURL }}">
+    <meta property="og:image" content="{{ "img/og-image.jpg" | absURL }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The Love Ridden wordmark over the San Augustine courthouse">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Love Ridden">
+    <meta name="twitter:description" content="Seeking the truth through artistic creation. Records, media and The Wolf Den, from East Texas.">
+    <meta name="twitter:image" content="{{ "img/og-image.jpg" | absURL }}">
+
+    <link rel="preload" as="image" href="/img/wordmark.webp" type="image/webp">
+
+    <script>
+        /* Set the theme on <html> before first paint, so dark mode never flashes light.
+           Same 'theme' key and values as /wolf-den. */
+        (function(){
+            var t = null;
+            try { t = localStorage.getItem('theme'); } catch (e) {}
+            if (t !== 'light' && t !== 'dark' && t !== 'amoled') {
+                t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.dataset.theme = t;
+            if (t !== 'light') document.documentElement.classList.add(t);
+        })();
+    </script>
     <style>
         :root {
             --bg-body: #faf9f6;
@@ -21,19 +56,15 @@
             --footer-bg: #f5f3ef;
             --footer-text: #6a6a6a;
             --footer-border: #e0dbd2;
-            --detail-bg: #fdfcf9;
-            --card-active-border: #1a1a1a;
-            --card-active-shadow: 0 0 0 3px rgba(26,26,26,0.08);
-            --overlay-bg: #faf9f6;
-            --progress-bg: #d2ccc2;
-            --progress-fill: #1a1a1a;
+            --hero-veil: rgba(250,249,246,0.62);
+            --logo-filter: none;
             --radius: 10px;
             --space-sm: 0.75rem;
             --space-md: 1.25rem;
             --font-stack: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
-            --fallback-red: rgba(255, 179, 186, 0.8);
+            color-scheme: light;
         }
-        body.dark {
+        :root.dark {
             --bg-body: #121212;
             --text-primary: #e0e0e0;
             --text-secondary: #a8a8a8;
@@ -49,15 +80,11 @@
             --footer-bg: #181818;
             --footer-text: #888;
             --footer-border: #2e2e2e;
-            --detail-bg: #1a1a1a;
-            --card-active-border: #e0e0e0;
-            --card-active-shadow: 0 0 0 3px rgba(224,224,224,0.1);
-            --overlay-bg: #121212;
-            --progress-bg: #2e2e2e;
-            --progress-fill: #e0e0e0;
-            --fallback-red: rgba(255, 138, 128, 0.8);
+            --hero-veil: rgba(18,18,18,0.68);
+            --logo-filter: invert(1);
+            color-scheme: dark;
         }
-        body.amoled {
+        :root.amoled {
             --bg-body: #000000;
             --text-primary: #ffffff;
             --text-secondary: #cccccc;
@@ -73,653 +100,298 @@
             --footer-bg: #050505;
             --footer-text: #999;
             --footer-border: #1a1a1a;
-            --detail-bg: #080808;
-            --card-active-border: #ffffff;
-            --card-active-shadow: 0 0 0 3px rgba(255,255,255,0.15);
-            --overlay-bg: #000000;
-            --progress-bg: #1a1a1a;
-            --progress-fill: #ffffff;
-            --fallback-red: rgba(255, 82, 82, 0.8);
+            --hero-veil: rgba(0,0,0,0.74);
+            --logo-filter: invert(1);
+            color-scheme: dark;
         }
 
-        *,
-        *::before,
-        *::after {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        html {
-            scroll-behavior: smooth;
-            -webkit-font-smoothing: antialiased;
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { animation: none !important; transition: none !important; }
         }
         body {
             font-family: var(--font-stack);
             background: var(--bg-body);
             color: var(--text-primary);
             line-height: 1.6;
-            transition: background 0.3s, color 0.3s;
             min-height: 100vh;
             overflow-x: hidden;
         }
-        body.splash-active {
-            overflow: hidden;
-            height: 100vh;
+        a { color: inherit; }
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+        .visually-hidden {
+            position: absolute; width: 1px; height: 1px; overflow: hidden;
+            clip: rect(0 0 0 0); white-space: nowrap;
         }
-
-        :focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
-            border-radius: 4px;
-        }
-        .category-card:focus-visible { outline-offset: 5px; }
-        button:focus-visible, a:focus-visible { outline-offset: 2px; }
-
-        /* Splash */
-        .splash-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 1000;
-            background: var(--overlay-bg) url('courthouse-bg.JPEG') center/cover no-repeat;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            transition: opacity 0.5s cubic-bezier(0.4,0,0.2,1), visibility 0.5s;
-            opacity: 1;
-            visibility: visible;
-            cursor: pointer;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            padding: var(--space-md);
-        }
-        .splash-overlay::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: var(--overlay-bg);
-            opacity: 0.35;
-            z-index: 0;
-        }
-        .splash-overlay.dismissed {
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-        }
-        .splash-logo-wrap {
-            position: relative;
-            z-index: 1;
-            width: min(70vw, 70vh, 620px);
-            max-width: 90vw;
-            transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.4s;
-            animation: logoPulse 3s ease-in-out infinite;
-        }
-        @keyframes logoPulse {
-            0%,100% { transform: scale(1); }
-            50% { transform: scale(1.03); }
-        }
-        .splash-overlay.dismissing .splash-logo-wrap {
-            transform: scale(0.92);
-            opacity: 0;
-        }
-        .splash-logo { width: 100%; height: auto; display: block; }
-        .logo-splash-light { display: block; }
-        .logo-splash-dark { display: none; }
-        body.dark .logo-splash-light, body.amoled .logo-splash-light { display: none; }
-        body.dark .logo-splash-dark, body.amoled .logo-splash-dark { display: block; }
-        .splash-hint {
-            position: absolute;
-            bottom: 8vh;
-            font-size: 0.85rem;
-            color: var(--text-secondary);
-            letter-spacing: 0.03em;
-            opacity: 0;
-            transition: opacity 0.6s;
-            pointer-events: none;
-            z-index: 1;
-        }
-        .splash-hint.visible { opacity: 0.7; animation: hintPulse 0.8s ease-in-out infinite; }
-        @keyframes hintPulse { 0%,100% { opacity:0.5; } 50% { opacity:0.9; } }
-        .splash-progress {
-            position: absolute; bottom: 0; left: 0; right: 0;
-            height: 3px; background: var(--progress-bg); z-index: 1;
-        }
-        .splash-progress-bar {
-            height: 100%; background: var(--progress-fill);
-            width: 0%; transition: width 0.05s linear; border-radius: 0 2px 2px 0;
-        }
-
-        /* Main layout */
-        .main-layout { opacity: 0; transition: opacity 0.5s ease 0.15s; }
-        .main-layout.revealed { opacity: 1; }
-        body.splash-active .main-layout { opacity: 0; pointer-events: none; }
+        /* All logos ship as one black file; dark themes invert it instead of loading a second copy. */
+        .mono-logo { filter: var(--logo-filter); }
 
         /* Header */
         .site-header {
-            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-            padding: var(--space-sm) var(--space-md);
-            max-width: 1200px; margin: 0 auto;
             position: sticky; top: 0; z-index: 100;
-            background: transparent; backdrop-filter: blur(0px);
-            transition: background 0.3s, backdrop-filter 0.3s, box-shadow 0.3s;
-            border-radius: 0 0 var(--radius) var(--radius);
+            transition: background 0.3s, box-shadow 0.3s;
         }
-        .site-header.scrolled-header {
-            background: var(--bg-body); backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px); box-shadow: 0 1px 0 var(--surface-border);
+        .site-header.scrolled {
+            background: var(--bg-body);
+            box-shadow: 0 1px 0 var(--surface-border);
         }
-        .header-left, .header-right { display: flex; align-items: center; gap: var(--space-sm); }
+        .header-inner {
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+            max-width: 1100px; margin: 0 auto;
+            padding: var(--space-sm) var(--space-md);
+        }
         .header-right { justify-self: end; }
-        .header-center { display: flex; justify-content: center; align-items: center; }
-        .header-logo { height: 28px; width: auto; display: block; transition: height 0.3s; }
-        .logo-header-light { display: block; }
-        .logo-header-dark { display: none; }
-        body.dark .logo-header-light, body.amoled .logo-header-light { display: none; }
-        body.dark .logo-header-dark, body.amoled .logo-header-dark { display: block; }
-
-        .pill-btn {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: var(--space-sm) var(--space-md); border-radius: var(--radius);
-            background: var(--pill-bg); border: none; cursor: pointer;
-            font-size: 0.875rem; font-weight: 500; color: var(--text-primary);
-            letter-spacing: 0.01em; transition: background 0.2s, transform 0.2s, color 0.3s;
-            white-space: nowrap; text-decoration: none;
-            -webkit-tap-highlight-color: transparent; font-family: inherit;
+        .header-logo {
+            display: block; height: 26px; width: auto;
+            opacity: 0; transition: opacity 0.3s;
         }
-        .pill-btn:hover { background: var(--pill-hover); transform: translateY(-1px); }
-        .pill-btn:active { transform: scale(0.96); }
-        .pill-btn .icon { font-size: 1.1rem; line-height: 1; }
-        .pill-btn.disabled { opacity: 0.5; pointer-events: none; cursor: not-allowed; }
-        .theme-toggle-pill {
-            display: inline-flex; align-items: center; justify-content: center;
-            width: 38px; height: 38px; border-radius: var(--radius);
+        .site-header.scrolled .header-logo { opacity: 1; }
+        .pill-btn, .theme-toggle {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            min-height: 40px; padding: 0 var(--space-md); border-radius: var(--radius);
             background: var(--pill-bg); border: none; cursor: pointer;
-            font-size: 1.1rem; transition: background 0.2s, transform 0.2s, color 0.3s;
-            color: var(--text-primary); flex-shrink: 0;
+            font: 500 0.875rem/1 var(--font-stack); color: var(--text-primary);
+            text-decoration: none; white-space: nowrap;
+            transition: background 0.2s, transform 0.2s;
+            -webkit-tap-highlight-color: transparent;
         }
-        .theme-toggle-pill:hover { background: var(--pill-hover); transform: scale(1.05); }
-        .theme-toggle-pill:active { transform: scale(0.95); }
-
+        .pill-btn:hover, .theme-toggle:hover { background: var(--pill-hover); }
+        .pill-btn:active, .theme-toggle:active { transform: scale(0.96); }
+        .theme-toggle { width: 40px; padding: 0; font-size: 1.1rem; }
         @media (max-width: 640px) {
-            .pill-btn .btn-text { display: none; }
-            .pill-btn { padding: var(--space-sm); gap: 0; }
-            .site-header { padding: var(--space-sm); }
-            .header-logo { height: 22px; }
-            .theme-toggle-pill { width: 32px; height: 32px; font-size: 1rem; }
+            .header-inner { padding: var(--space-sm); }
+            .header-logo { height: 20px; }
         }
 
-        /* Brand intro */
-        .brand-intro {
-            max-width: 900px; margin: 0 auto; padding: 2rem var(--space-md) 1rem;
-            text-align: center; font-size: 1.1rem; color: var(--text-secondary);
-            line-height: 1.8; transition: opacity 0.3s ease, max-height 0.3s ease, padding 0.3s ease, margin 0.3s ease;
-            overflow: hidden; max-height: 300px; opacity: 1;
+        /* Hero: replaces the old 3.2s splash. Same courthouse image and wordmark, but the page is usable at once. */
+        .hero {
+            position: relative; isolation: isolate;
+            margin-top: -64px; padding: calc(64px + 3.5rem) var(--space-md) 3rem;
+            text-align: center;
+            background: var(--bg-body) url('/img/courthouse.webp') center 35%/cover no-repeat;
         }
-        .brand-intro.collapsed {
-            max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0;
-            margin-top: 0; margin-bottom: 0; pointer-events: none;
+        .hero::before {
+            content: ''; position: absolute; inset: 0; z-index: -1;
+            background: linear-gradient(to bottom, var(--hero-veil) 0%, var(--hero-veil) 70%, var(--bg-body) 100%);
+        }
+        .hero h1 { margin: 0 auto; width: min(78vw, 520px); }
+        .hero-wordmark { display: block; width: 100%; height: auto; animation: heroIn 0.7s cubic-bezier(0.2,0.9,0.4,1) both; }
+        @keyframes heroIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+        .hero-tagline {
+            margin-top: 1rem; font-size: 0.8rem; font-weight: 600;
+            letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-primary);
+        }
+        .hero-intro {
+            max-width: 640px; margin: 1.25rem auto 0;
+            font-size: 1.05rem; line-height: 1.75; color: var(--text-primary); opacity: 0.85;
         }
 
-        /* Main content */
-        .main-content { max-width: 1100px; margin: 0 auto; padding: 1rem var(--space-md) 2rem; }
+        /* Explore */
+        .main-content { max-width: 1100px; margin: 0 auto; padding: 1.5rem var(--space-md) 2rem; }
+        .section-label {
+            font-size: 0.78rem; font-weight: 700; letter-spacing: 0.16em;
+            text-transform: uppercase; color: var(--text-secondary); margin-bottom: 1rem;
+            scroll-margin-top: 80px;
+        }
+
+        /* Featured: The Wolf Den */
+        .feature-card {
+            position: relative; display: grid; align-content: end; gap: 0.9rem;
+            min-height: 340px; padding: 2rem;
+            border-radius: calc(var(--radius) * 1.4); overflow: hidden;
+            background: #0b0b0b url('/img/wolfden-bg.webp') right center/cover no-repeat;
+            color: #fff; text-decoration: none;
+            box-shadow: var(--surface-hover-shadow);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .feature-card::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(90deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.75) 45%, rgba(0,0,0,0.1) 100%);
+        }
+        .feature-card > * { position: relative; max-width: 520px; }
+        .feature-card:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(0,0,0,0.22); }
+        .feature-card:active { transform: scale(0.99); }
+        .feature-eyebrow {
+            font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.75;
+        }
+        .feature-logo { width: min(300px, 70%); height: auto; filter: invert(1); }
+        .feature-desc { font-size: 1.05rem; line-height: 1.6; opacity: 0.9; }
+        .feature-meta { font-size: 0.8rem; opacity: 0.65; }
+        .feature-cta {
+            justify-self: start; display: inline-flex; align-items: center; gap: 8px;
+            margin-top: 0.4rem; padding: 0.75rem 1.2rem; border-radius: var(--radius);
+            background: #fff; color: #111; font-weight: 600; font-size: 0.95rem;
+        }
+        .feature-cta span { transition: transform 0.2s; }
+        .feature-card:hover .feature-cta span { transform: translateX(4px); }
+        @media (max-width: 640px) {
+            .feature-card { min-height: 380px; padding: 1.4rem; background-position: 70% center; }
+            .feature-card::before { background: linear-gradient(0deg, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.7) 55%, rgba(0,0,0,0.15) 100%); }
+        }
+
+        /* Other brands */
         .cards-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 1.5rem;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.25rem; margin-top: 1.25rem;
         }
-        @media (max-width: 640px) {
-            .cards-grid { grid-template-columns: 1fr; gap: 1rem; }
-            .main-content { padding: 1rem var(--space-sm) 1.5rem; }
-            .brand-intro { padding: 1.5rem var(--space-sm) 0.5rem; font-size: 1rem; }
+        .brand-card {
+            position: relative; display: flex; flex-direction: column; gap: 0.6rem;
+            padding: var(--space-md); border-radius: var(--radius);
+            background: var(--surface); border: 1.5px solid var(--surface-border);
+            box-shadow: var(--surface-shadow); text-decoration: none; color: var(--text-primary);
         }
-
-        /* Cards */
-        .category-card {
-            position: relative; background: var(--surface);
-            border: 1.5px solid var(--surface-border); border-radius: var(--radius);
-            box-shadow: var(--surface-shadow); cursor: pointer;
-            -webkit-tap-highlight-color: transparent; user-select: none;
-            display: flex; flex-direction: column;
-            transition: opacity 0.55s cubic-bezier(0.2,0.9,0.4,1), transform 0.55s;
-            padding: 0;
+        a.brand-card { transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+        a.brand-card:hover { transform: translateY(-3px); box-shadow: var(--surface-hover-shadow); border-color: var(--surface-hover-border); }
+        .brand-card-top { display: flex; align-items: center; gap: 0.9rem; }
+        .brand-icon {
+            width: 52px; height: 52px; flex-shrink: 0; border-radius: calc(var(--radius) * 0.8);
+            background: var(--pill-bg); display: grid; place-items: center; font-size: 1.6rem;
         }
-        .cards-grid.reveal-complete .category-card {
-            transition: border-color 0.2s, box-shadow 0.2s, background 0.3s, transform 0.2s;
+        .brand-icon img { width: 70%; height: auto; }
+        .brand-name { font-size: 1.2rem; font-weight: 600; }
+        .brand-desc { font-size: 0.92rem; color: var(--text-secondary); line-height: 1.55; }
+        .brand-meta { font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.8; }
+        .soon-badge {
+            margin-left: auto; padding: 0.25rem 0.6rem; border-radius: 999px;
+            background: var(--pill-bg); font-size: 0.7rem; font-weight: 600;
+            letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary);
         }
-        .category-card:hover { transform: translateY(-3px); box-shadow: var(--surface-hover-shadow); border-color: var(--surface-hover-border); }
-        .category-card:active { transform: scale(0.975); }
-        .category-card.active {
-            border-color: var(--card-active-border); box-shadow: var(--card-active-shadow);
-            background: var(--detail-bg);
-        }
-        .category-card.active:hover { transform: none; }
-
-        .card-close-btn {
-            position: absolute; top: var(--space-sm); right: var(--space-sm);
-            background: var(--pill-bg); border: none; border-radius: var(--radius);
-            cursor: pointer; font-size: 1rem; padding: 0.4rem 0.6rem; line-height: 1;
-            color: var(--text-primary); transition: background 0.2s, color 0.3s;
-            display: none; z-index: 5;
-        }
-        .category-card.active .card-close-btn { display: flex; align-items: center; gap: 4px; }
-        .card-close-btn:hover { background: var(--pill-hover); }
-        .card-close-btn .close-text { font-size: 0.8rem; }
-        @media (max-width: 640px) { .card-close-btn .close-text { display: none; } }
-
-        .card-header {
-            background: transparent; background-size: cover; background-position: center;
-            padding: var(--space-md); border-radius: var(--radius) var(--radius) 0 0;
-            transition: background 0.3s; flex-shrink: 0; position: relative;
-        }
-        .category-card.active .card-header {
-            padding-right: 3.5rem;
-            background-color: var(--fallback-red);
-        }
-        .card-header-content {
-            position: relative; z-index: 1; display: flex; flex-direction: column; gap: 0.75rem;
-        }
-        .card-icon-wrap {
-            width: 52px; height: 52px; border-radius: calc(var(--radius)*0.8);
-            background: var(--pill-bg); display: flex; align-items: center; justify-content: center;
-            font-size: 1.6rem; flex-shrink: 0; transition: background 0.3s, color 0.3s;
-            overflow: hidden;
-        }
-        .card-icon-wrap img { max-width: 70%; max-height: 70%; object-fit: contain; }
-        .category-card.active .card-icon-wrap { background: var(--accent); color: var(--accent-text); }
-        .card-name { font-size: 1.25rem; font-weight: 600; }
-        .card-horizontal-logo {
-            display: none; height: 30px; max-width: 200px; align-items: center;
-            align-self: center;
-        }
-        .category-card.active .card-horizontal-logo { display: flex; }
-        .category-card.active .card-name { display: none; }
-        .card-horizontal-logo img { height: 100%; width: auto; object-fit: contain; }
-        .logo-card-light { display: block; }
-        .logo-card-dark { display: none; }
-        body.dark .logo-card-light, body.amoled .logo-card-light { display: none; }
-        body.dark .logo-card-dark, body.amoled .logo-card-dark { display: block; }
-
-        .icon-light { display: block; }
-        .icon-dark { display: none; }
-        body.dark .icon-light, body.amoled .icon-light { display: none; }
-        body.dark .icon-dark, body.amoled .icon-dark { display: block; }
-
-        .card-desc { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
-        .card-controller {
-            font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase;
-            opacity: 0.7; font-weight: 500; transition: opacity 0.2s, max-height 0.3s, margin 0.3s;
-            overflow: hidden;
-        }
-        .card-controller span { font-weight: 600; color: var(--text-primary); opacity: 0.9; }
-        .category-card.active .card-desc,
-        .category-card.active .card-controller {
-            opacity: 0; max-height: 0; margin: 0; padding: 0; pointer-events: none;
-        }
-
-        /* Detail panel */
-        .card-detail {
-            max-height: 0; opacity: 0; overflow: hidden;
-            transition: max-height 0.4s cubic-bezier(0.2,0.9,0.4,1), opacity 0.35s, padding 0.4s;
-            border-top: 1px solid transparent; padding: 0 var(--space-md);
-        }
-        .category-card.active .card-detail {
-            opacity: 1; border-top-color: var(--surface-border);
-            padding-top: 1rem; padding-bottom: var(--space-md);
-        }
-        .detail-body { font-size: 0.95rem; color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.75rem; }
-        .detail-credits {
-            font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase;
-            opacity: 0.7; font-weight: 500; margin-bottom: 0.75rem;
-        }
-        .detail-credits strong { color: var(--text-primary); font-weight: 600; }
-        .detail-enter-link {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: var(--space-sm) var(--space-md); border-radius: var(--radius);
-            background: var(--accent); color: var(--accent-text);
-            text-decoration: none; font-weight: 600; font-size: 0.9rem;
-            transition: background 0.2s, transform 0.2s, filter 0.2s;
-        }
-        .detail-enter-link:hover { transform: translateY(-2px); filter: brightness(1.1); }
 
         /* Footer */
         .site-footer {
             background: var(--footer-bg); border-top: 1px solid var(--footer-border);
             margin-top: 3rem; padding: 2.5rem var(--space-md) 2rem;
-            transition: background 0.3s, border-color 0.3s;
         }
         .footer-inner {
             max-width: 1100px; margin: 0 auto;
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
-            gap: 2rem;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2rem;
         }
-        .footer-col h4 {
+        .footer-col h2 {
             font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em;
             color: var(--footer-text); margin-bottom: 0.75rem; font-weight: 600;
         }
-        .footer-col p, .footer-col a {
-            font-size: 0.85rem; color: var(--footer-text); text-decoration: none;
-            line-height: 1.8; display: block; transition: color 0.2s;
-        }
+        .footer-col p, .footer-col li { font-size: 0.85rem; color: var(--footer-text); line-height: 1.8; list-style: none; }
+        .footer-col a { text-decoration: none; }
         .footer-col a:hover { color: var(--text-primary); text-decoration: underline; }
+        .footer-col .soon { opacity: 0.7; }
+        .footer-col strong { font-weight: 600; color: var(--text-primary); opacity: 0.8; }
         .footer-bottom {
             max-width: 1100px; margin: 2rem auto 0; padding-top: 1.5rem;
             border-top: 1px solid var(--footer-border); text-align: center;
-            font-size: 0.78rem; color: var(--footer-text); transition: border-color 0.3s;
+            font-size: 0.78rem; color: var(--footer-text);
         }
-        .footer-bottom strong { font-weight: 600; color: var(--text-primary); opacity: 0.8; }
-
-        /* Reveal animation */
-        .category-card { opacity: 0; transform: translateY(28px); }
-        .category-card.card-revealed { opacity: 1; transform: translateY(0); }
-        .category-card:nth-child(1){ transition-delay:0.05s; }
-        .category-card:nth-child(2){ transition-delay:0.12s; }
-        .category-card:nth-child(3){ transition-delay:0.19s; }
-        .category-card:nth-child(4){ transition-delay:0.26s; }
-        .category-card:nth-child(5){ transition-delay:0.33s; }
-        .category-card:nth-child(6){ transition-delay:0.4s; }
     </style>
-    <script>
-        (function(){
-            const saved = localStorage.getItem('theme');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if(saved === 'dark' || saved === 'amoled' || (!saved && prefersDark)){
-                document.documentElement.classList.add(saved === 'amoled' ? 'amoled' : 'dark');
-            }
-        })();
-    </script>
 </head>
-<body class="splash-active">
-    <div class="splash-overlay" id="splashOverlay" aria-hidden="false">
-        <div class="splash-logo-wrap">
-            <img class="splash-logo logo-splash-light" src="wordmark-black.PNG" alt="Love Ridden" draggable="false">
-            <img class="splash-logo logo-splash-dark" src="wordmark-white.PNG" alt="Love Ridden" draggable="false">
-        </div>
-        <p class="splash-hint" id="splashHint">click or scroll to continue</p>
-        <div class="splash-progress"><div class="splash-progress-bar" id="splashProgressBar"></div></div>
-    </div>
+<body>
+    <a class="visually-hidden" href="#explore">Skip to content</a>
 
-    <div class="main-layout" id="mainLayout">
-        <header class="site-header" id="siteHeader">
-            <div class="header-left">
-                <button class="pill-btn menu-btn" id="menuBtn" title="Scroll to categories">
-                    <span class="icon">☰</span> <span class="btn-text">Explore</span>
-                </button>
+    <header class="site-header" id="siteHeader">
+        <div class="header-inner">
+            <div>
+                <a class="pill-btn" href="#explore">Explore</a>
             </div>
-            <div class="header-center">
-                <img class="header-logo logo-header-light" src="wordmark-black.PNG" alt="Love Ridden" draggable="false">
-                <img class="header-logo logo-header-dark" src="wordmark-white.PNG" alt="Love Ridden" draggable="false">
-            </div>
+            <a href="/" aria-label="Love Ridden home">
+                <img class="header-logo mono-logo" src="/img/wordmark.webp" alt="" width="900" height="257">
+            </a>
             <div class="header-right">
-                <button class="pill-btn account-btn disabled" id="accountBtn" title="Account coming soon" aria-disabled="true">
-                    <span class="icon">👤</span> <span class="btn-text">Account</span>
-                </button>
-                <button class="theme-toggle-pill" id="themeToggle" title="Switch theme">
-                    <span id="themeToggleIcon">🌙</span>
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch theme">
+                    <span id="themeToggleIcon" aria-hidden="true">🌙</span>
                 </button>
             </div>
-        </header>
+        </div>
+    </header>
 
-        <main class="main-content" id="mainContent">
-            <section class="brand-intro" id="brandIntro">
-                <p>Founded in 2018 as a survival pact between two young creators, Love Ridden has grown into multiple arenas. Not only are we home to the foremost independent record label in East Texas, we provide services such as Photography, Videography, Studio Sessions, Mixing and Mastering, as well as Graphic Design. Love is dedicated to every project we undertake.</p>
-            </section>
-            <div class="cards-grid" id="cardsGrid"></div>
-        </main>
+    <section class="hero">
+        <h1><img class="hero-wordmark mono-logo" src="/img/wordmark.webp" alt="Love Ridden" width="900" height="257" fetchpriority="high"></h1>
+        <p class="hero-tagline">Seeking the truth through artistic creation</p>
+        <p class="hero-intro">Founded in 2018 as a survival pact between two young creators, Love Ridden has grown into multiple arenas. Not only are we home to the foremost independent record label in East Texas, we provide services such as Photography, Videography, Studio Sessions, Mixing and Mastering, as well as Graphic Design. Love is dedicated to every project we undertake.</p>
+    </section>
 
-        <footer class="site-footer">
-            <div class="footer-inner">
-                <div class="footer-col"><h4>Love Ridden</h4><p>Seeking the truth in artistic creation. Based in East Texas.</p></div>
-                <div class="footer-col"><h4>Sub-Brands</h4><a href="/records">Records</a><a href="/wolf-den">The Wolf Den</a><a href="/hotseat">Hotseat</a></div>
-                <div class="footer-col"><h4>Info</h4><a href="#">About</a><a href="#">Contact</a><a href="#">Press</a></div>
-                <div class="footer-col"><h4>Credits</h4><p>Site by <strong>Gabriel Hoffman</strong></p><p>Powered by <strong>Hugo</strong></p><p>Design &amp; Development</p><p>© <span id="footerYear"></span> Love Ridden</p></div>
+    <main class="main-content">
+        <h2 class="section-label" id="explore">Explore</h2>
+
+        <a class="feature-card" href="/wolf-den/">
+            <span class="feature-eyebrow">Featured · Athletics archive</span>
+            <img class="feature-logo" src="/img/wolfden-wordmark.webp" alt="The Wolf Den" width="800" height="313" loading="lazy">
+            <span class="feature-desc">The ultimate tool for athletic history in San Augustine County. Historic game annals, rosters from the last 15 years, schools and districts across Texas, and a map of every program.</span>
+            <span class="feature-meta">Curated by Gabriel Hoffman · Data from San Augustine Athletics, UIL, PigskinPrep, MaxPreps, Smoaky.com</span>
+            <span class="feature-cta">Enter The Wolf Den <span aria-hidden="true">→</span></span>
+        </a>
+
+        <div class="cards-grid">
+            <!-- Records and Hotseat have no pages yet (/records and /hotseat 404). When a page exists,
+                 change the <div> to <a class="brand-card" href="/records/"> and drop the badge. -->
+            <div class="brand-card" aria-label="Records, coming soon">
+                <div class="brand-card-top">
+                    <div class="brand-icon"><img class="mono-logo" src="/img/records-logo.webp" alt="" width="160" height="131" loading="lazy"></div>
+                    <div class="brand-name">Records</div>
+                    <span class="soon-badge">Coming soon</span>
+                </div>
+                <p class="brand-desc">Love Ridden Records, the home of East Texas's future. Artist development, authentic storytelling and high-fidelity production.</p>
+                <p class="brand-meta">Gabriel Hoffman &amp; JaBryson Crane</p>
             </div>
-            <div class="footer-bottom">
-                <p>Love Ridden — seeking the truth through artistic creation</p>
-                <p style="margin-top:0.4rem;">Built by <strong>Gabriel Hoffman</strong> · All rights reserved.</p>
+            <div class="brand-card" aria-label="Hotseat, coming soon">
+                <div class="brand-card-top">
+                    <div class="brand-icon" aria-hidden="true">🔥</div>
+                    <div class="brand-name">Hotseat</div>
+                    <span class="soon-badge">Coming soon</span>
+                </div>
+                <p class="brand-desc">A collection of independent works by locals. Articles, short films, podcasts and experimental art from East Texas talent.</p>
+                <p class="brand-meta">Curated by Gabriel Hoffman</p>
             </div>
-        </footer>
-    </div>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-col"><h2>Love Ridden</h2><p>Seeking the truth in artistic creation. Based in East Texas.</p></div>
+            <div class="footer-col">
+                <h2>Sub-Brands</h2>
+                <ul>
+                    <li><a href="/wolf-den/">The Wolf Den</a></li>
+                    <li class="soon">Records (coming soon)</li>
+                    <li class="soon">Hotseat (coming soon)</li>
+                </ul>
+            </div>
+            <div class="footer-col"><h2>Credits</h2><p>Site by <strong>Gabriel Hoffman</strong></p><p>Powered by <strong>Hugo</strong></p><p>© {{ now.Year }} Love Ridden</p></div>
+        </div>
+        <div class="footer-bottom">
+            <p>Love Ridden · seeking the truth through artistic creation</p>
+            <p style="margin-top:0.4rem;">Built by <strong>Gabriel Hoffman</strong> · All rights reserved.</p>
+        </div>
+    </footer>
 
     <script>
         (function() {
-            const categoryData = [
-                {
-                    id: 'records',
-                    name: 'Records',
-                    iconLight: 'records-logo.png',       // black version
-                    iconDark: 'records-logo-white.png',  // white version
-                    shortDesc: "Love Ridden Records, the home of East Texas's future.",
-                    controlledBy: 'Gabriel Hoffman & JaBryson Crane',
-                    fullDesc: 'Love Ridden Records is the flagship music imprint, dedicated to amplifying raw talent from East Texas and beyond. We focus on artist development, authentic storytelling, and high-fidelity production.',
-                    extendedCredits: 'Co-Founder & A&R: Gabriel Hoffman · Co-Founder: JaBryson Crane · Engineering: Studio Collective · Mastering: Gabriel Hoffman · Art Direction: In-house',
-                    link: '/records',
-                    logoLight: 'records-logo.png',
-                    logoDark: 'records-logo-white.png',
-                    backgroundImage: 'records-bg.jpg'
-                },
-                {
-                    id: 'wolf-den',
-                    name: 'The Wolf Den',
-                    icon: '🐺',
-                    shortDesc: 'The ultimate tool for athletic history in San Augustine County.',
-                    controlledBy: 'Gabriel Hoffman',
-                    fullDesc: 'The Wolf Den is a comprehensive digital archive preserving the rich athletic legacy of San Augustine County. From historic game annals to completed rosters from the last 15 years.',
-                    extendedCredits: 'Curator & Developer: Gabriel Hoffman · Data Contributors: San Augustine Athletics, UIL, PigskinPrep, MaxPreps, Smoaky.com · Archival Support: Community Volunteers',
-                    link: '/wolf-den',
-                    logoLight: 'wolfden-wordmark.png',
-                    logoDark: 'wolfden-wordmark-white.png',
-                    backgroundImage: 'wolfden-bg.jpg'
-                },
-                {
-                    id: 'hotseat',
-                    name: 'Hotseat',
-                    icon: '🔥',
-                    shortDesc: 'A collection of independent works by locals.',
-                    controlledBy: 'Gabriel Hoffman',
-                    fullDesc: 'Hotseat is a rotating showcase of independent creative projects — articles, short films, podcasts, and experimental art — all produced by local talent.',
-                    extendedCredits: 'Curator: Gabriel Hoffman · Featured Creators: Rotating roster of East Texas artists · Production Support: Studio 96',
-                    link: '/hotseat',
-                    logoLight: 'wordmark-black.PNG',
-                    logoDark: 'wordmark-white.PNG',
-                    backgroundImage: null
-                }
-            ];
+            var root = document.documentElement;
+            var toggle = document.getElementById('themeToggle');
+            var icon = document.getElementById('themeToggleIcon');
+            var cycle = ['light', 'dark', 'amoled'];
+            var icons = { light: '☀️', dark: '🌙', amoled: '⬛' };
+            var names = { light: 'light', dark: 'dark', amoled: 'black' };
 
-            const splashOverlay = document.getElementById('splashOverlay');
-            const splashHint = document.getElementById('splashHint');
-            const splashProgressBar = document.getElementById('splashProgressBar');
-            const mainLayout = document.getElementById('mainLayout');
-            const siteHeader = document.getElementById('siteHeader');
-            const cardsGrid = document.getElementById('cardsGrid');
-            const themeToggle = document.getElementById('themeToggle');
-            const themeToggleIcon = document.getElementById('themeToggleIcon');
-            const menuBtn = document.getElementById('menuBtn');
-            const accountBtn = document.getElementById('accountBtn');
-            const footerYear = document.getElementById('footerYear');
-            const brandIntro = document.getElementById('brandIntro');
-            if(footerYear) footerYear.textContent = new Date().getFullYear();
-
-            const themeNextNames = { light:'dark', dark:'black', amoled:'light' };
-            const themeIcons = { light:'☀️', dark:'🌙', amoled:'⬛' };
-
-            function applyTheme(t){
-                document.body.classList.remove('dark','amoled');
-                if(t==='dark') document.body.classList.add('dark');
-                if(t==='amoled') document.body.classList.add('amoled');
-                themeToggleIcon.textContent = themeIcons[t]||'🌙';
-                localStorage.setItem('theme', t);
-                const next = themeNextNames[t] || 'dark';
-                themeToggle.title = `Switch to ${next} mode`;
+            function apply(t) {
+                root.classList.remove('dark', 'amoled');
+                if (t !== 'light') root.classList.add(t);
+                root.dataset.theme = t;
+                icon.textContent = icons[t];
+                var next = cycle[(cycle.indexOf(t) + 1) % 3];
+                toggle.setAttribute('aria-label', 'Switch to ' + names[next] + ' theme');
+                toggle.title = 'Switch to ' + names[next] + ' theme';
             }
-            function getNextTheme(cur){
-                const cycle = ['light','dark','amoled'];
-                const i = cycle.indexOf(cur);
-                return cycle[(i+1)%3];
-            }
-            function initTheme(){
-                let s = localStorage.getItem('theme');
-                if(!s || !['light','dark','amoled'].includes(s)) {
-                    s = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                }
-                applyTheme(s);
-            }
-            initTheme();
-            themeToggle.addEventListener('click', ()=>{
-                const cur = [...document.body.classList].find(c=>c==='dark'||c==='amoled')||'light';
-                applyTheme(getNextTheme(cur));
+            apply(cycle.indexOf(root.dataset.theme) >= 0 ? root.dataset.theme : 'light');
+            toggle.addEventListener('click', function() {
+                var t = cycle[(cycle.indexOf(root.dataset.theme) + 1) % 3];
+                apply(t);
+                try { localStorage.setItem('theme', t); } catch (e) {}
             });
 
-            // Build cards
-            categoryData.forEach(cat=>{
-                const card = document.createElement('div');
-                card.className = 'category-card';
-                card.dataset.categoryId = cat.id;
-                card.setAttribute('role','button');
-                card.tabIndex = 0;
-
-                const iconHtml = cat.iconLight
-                    ? `<img class="icon-light" src="${cat.iconLight}" alt="${cat.name} icon"><img class="icon-dark" src="${cat.iconDark}" alt="${cat.name} icon">`
-                    : `<span>${cat.icon}</span>`;
-
-                card.innerHTML = `
-                    <button class="card-close-btn" aria-label="Close detail"><span>✕</span> <span class="close-text">Close</span></button>
-                    <div class="card-header">
-                        <div class="card-header-content">
-                            <div class="card-icon-wrap">${iconHtml}</div>
-                            <div class="card-name">${cat.name}</div>
-                            <div class="card-horizontal-logo">
-                                <img class="logo-card-light" src="${cat.logoLight}" alt="${cat.name} logo">
-                                <img class="logo-card-dark" src="${cat.logoDark}" alt="${cat.name} logo">
-                            </div>
-                            <div class="card-desc">${cat.shortDesc}</div>
-                            <div class="card-controller">Controlled by <span>${cat.controlledBy}</span></div>
-                        </div>
-                    </div>
-                    <div class="card-detail"></div>
-                `;
-                cardsGrid.appendChild(card);
-                card.querySelector('.card-close-btn').addEventListener('click', (e)=>{
-                    e.stopPropagation();
-                    closeDetail();
-                });
-            });
-
-            const allCards = document.querySelectorAll('.category-card');
-            let activeCardId = null;
-
-            function setDetailContent(card, catData){
-                const detail = card.querySelector('.card-detail');
-                detail.innerHTML = `
-                    <div class="detail-body">${catData.fullDesc}</div>
-                    <div class="detail-credits"><strong>Credits:</strong> ${catData.extendedCredits}</div>
-                    <a href="${catData.link}" class="detail-enter-link">Enter ${catData.name} →</a>
-                `;
-                detail.style.maxHeight = 'none';
-                const scrollHeight = detail.scrollHeight;
-                detail.style.maxHeight = '0px';
-                requestAnimationFrame(() => {
-                    detail.style.maxHeight = scrollHeight + 'px';
-                });
-            }
-
-            function openDetail(card, catData){
-                if(activeCardId && activeCardId !== catData.id){
-                    const prev = document.querySelector(`.category-card[data-category-id="${activeCardId}"]`);
-                    if(prev) {
-                        prev.classList.remove('active');
-                        prev.querySelector('.card-header').style.backgroundImage = '';
-                    }
-                }
-                const header = card.querySelector('.card-header');
-                if(catData.backgroundImage) {
-                    header.style.backgroundImage = `url('${catData.backgroundImage}')`;
-                } else {
-                    header.style.backgroundImage = '';
-                }
-                setDetailContent(card, catData);
-                card.classList.add('active');
-                activeCardId = catData.id;
-                setTimeout(()=> card.scrollIntoView({behavior:'smooth', block:'nearest'}), 100);
-            }
-
-            function closeDetail(){
-                if(activeCardId){
-                    const card = document.querySelector(`.category-card[data-category-id="${activeCardId}"]`);
-                    if(card) {
-                        card.classList.remove('active');
-                        card.querySelector('.card-header').style.backgroundImage = '';
-                        const detail = card.querySelector('.card-detail');
-                        detail.style.maxHeight = '0px';
-                    }
-                }
-                activeCardId = null;
-            }
-
-            allCards.forEach(card=>{
-                card.addEventListener('click', (e)=>{
-                    if(e.target.closest('.card-close-btn') || e.target.closest('.detail-enter-link')) return;
-                    const catId = card.dataset.categoryId;
-                    if(activeCardId === catId) closeDetail();
-                    else {
-                        const catData = categoryData.find(c=>c.id===catId);
-                        if(catData) openDetail(card, catData);
-                    }
-                });
-                card.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') { e.preventDefault(); card.click(); } });
-            });
-
-            // Splash
-            const SPLASH_DUR = 3200, FADE = 500;
-            let splashDismissed = false, splashStart = Date.now(), timerId, progId;
-            function dismissSplash(){
-                if(splashDismissed) return;
-                splashDismissed = true;
-                clearTimeout(timerId); clearInterval(progId);
-                splashOverlay.classList.add('dismissing');
-                document.body.classList.remove('splash-active');
-                mainLayout.classList.add('revealed');
-                setTimeout(()=>{ splashOverlay.classList.add('dismissed'); splashOverlay.setAttribute('aria-hidden','true'); }, FADE);
-                const total = allCards.length, stagger = 70;
-                setTimeout(()=>{
-                    allCards.forEach((c,i)=> setTimeout(()=> c.classList.add('card-revealed'), i*stagger) );
-                    setTimeout(()=> cardsGrid.classList.add('reveal-complete'), (total-1)*stagger+600 );
-                }, 200);
-            }
-            function updateProgress(){ splashProgressBar.style.width = Math.min((Date.now()-splashStart)/SPLASH_DUR*100,100)+'%'; }
-            timerId = setTimeout(dismissSplash, SPLASH_DUR);
-            progId = setInterval(updateProgress, 30);
-            updateProgress();
-            setTimeout(()=>{ if(!splashDismissed) splashHint.classList.add('visible'); }, 1000);
-            splashOverlay.addEventListener('click', ()=>{ if(!splashDismissed) dismissSplash(); });
-            window.addEventListener('wheel', e=>{ if(!splashDismissed && Math.abs(e.deltaY)>15) dismissSplash(); }, {passive:true});
-            let touchY=0;
-            window.addEventListener('touchstart', e=>{ if(!splashDismissed) touchY=e.touches[0].clientY; }, {passive:true});
-            window.addEventListener('touchmove', e=>{ if(!splashDismissed && Math.abs(e.touches[0].clientY-touchY)>25) dismissSplash(); }, {passive:true});
-            window.addEventListener('keydown', e=>{ if(!splashDismissed && ['Escape','Enter',' '].includes(e.key)){ e.preventDefault(); dismissSplash(); } });
-
-            // Header scroll
-            function handleScroll(){ siteHeader.classList.toggle('scrolled-header', window.scrollY>30); }
-            window.addEventListener('scroll', handleScroll, {passive:true});
-            handleScroll();
-
-            // Smooth brand intro collapse
-            const COLLAPSE_THRESHOLD = 80;
-            function handleBrandIntroScroll(){
-                brandIntro.classList.toggle('collapsed', window.scrollY > COLLAPSE_THRESHOLD);
-            }
-            window.addEventListener('scroll', handleBrandIntroScroll, {passive:true});
-            handleBrandIntroScroll();
-
-            // Menu scrolls to cards
-            menuBtn.addEventListener('click', ()=>{
-                document.getElementById('cardsGrid').scrollIntoView({behavior:'smooth', block:'start'});
-            });
-
-            // Account disabled
-            accountBtn.classList.add('disabled');
-            accountBtn.setAttribute('aria-disabled', 'true');
-            accountBtn.title = 'Account coming soon';
-            accountBtn.addEventListener('click', (e) => e.preventDefault());
+            var header = document.getElementById('siteHeader');
+            function onScroll() { header.classList.toggle('scrolled', window.scrollY > 120); }
+            window.addEventListener('scroll', onScroll, { passive: true });
+            onScroll();
         })();
     </script>
 </body>
