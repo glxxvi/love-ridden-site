@@ -1,0 +1,8 @@
+# Hugo output: built by build.sh on every deploy, not committed
+/public/
+/resources/_gen/
+.hugo_build.lock
+
+# Wrangler local state
+.wrangler/
+node_modules/
