@@ -36,7 +36,7 @@
   </div>
   {{- end }}
 
-  <div class="home-grid">
+  <div class="home-grid{{ if eq (len $stories) 1 }} one{{ end }}">
     {{ $ids := partial "teams-of.html" $lead }}
     <a class="lead{{ if not $lead.Params.game }} nogame{{ end }}" href="{{ $lead.RelPermalink }}" data-teams="{{ delimit $ids " " }}">
       {{ partial "matchup.html" $lead }}

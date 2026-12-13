@@ -245,3 +245,8 @@ for (const [k, c] of Object.entries(PALETTE)) {
   writeFileSync(join(ROOT, `pines/static/brand/teams/pines-${k}-dark.svg`), logoSvg(LOGO, c.dark, '#f3efe6'));
 }
 console.log(`Team colors: ${schools.length} schools → pines/data/themes.json, pines/assets/team-themes.css`);
+
+// Search index for the PINES header search: [id, name, mascot, city, county, class, district, nicknames]
+const search = schools.map(s => [s.id, s.n, s.m, s.c || '', s.co || '', s.cl, s.d, (s.k || []).join(' ')]);
+writeFileSync(join(ROOT, 'pines/static/search.json'), JSON.stringify(search));
+console.log(`Search: ${search.length} schools → pines/static/search.json`);

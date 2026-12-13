@@ -133,7 +133,8 @@ ${preview ? `<base href="${SITE}/" target="_blank"><meta name="robots" content="
   const main = `${preview ? '<div class="preview-bar" style="position:sticky;top:0;z-index:30;background:#e7c25b;color:#1b1408;text-align:center;font:700 14px Inter,system-ui,sans-serif;padding:8px">Preview: only admins can see this</div>' : ''}<article data-article="${esc(id)}"${look.cls ? ` class="${look.cls}"` : ''}${look.accent ? ` style="--accent:${look.accent}"` : ''}>
   ${d.game ? `<div class="story-hero"><div class="wrap story-wrap">${matchup(d.game, byId)}</div></div>` : ''}
   <div class="wrap story-wrap story-head">${kick ? `<p class="kick">${kick}</p>` : ''}<h1>${esc(a.title || 'Untitled')}</h1>${d.summary ? `<p class="dek">${esc(d.summary)}</p>` : ''}
-    <p class="by">${esc(d.author || 'PINES staff')}${d.hideDate ? '' : ` · ${esc(longDate(when))}`} · ${mins} min read</p></div>
+    <p class="by">${esc(d.author || 'PINES staff')}${d.hideDate ? '' : ` · ${esc(longDate(when))}`} · ${mins} min read</p>
+    ${(d.teams || []).length ? `<p class="story-schools">${d.teams.map(id => byId.get(id)).filter(Boolean).map(s => `<a href="/schools/${esc(s.id)}/"><img src="/logos/schools/${esc(s.logo)}" alt="" width="22" height="22">${esc(s.n)}</a>`).join('')}</p>` : ''}</div>
   ${lead}
   <div class="prose">${a.html}</div>
 </article>${css}`;

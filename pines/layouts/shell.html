@@ -19,6 +19,7 @@
 {{ $css := slice (resources.Get "pines.css") (resources.Get "team-themes.css") | resources.Concat "pines-all.css" | minify | fingerprint }}<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
 <link rel="stylesheet" href="/ticker/ticker.css">
 <script src="/ticker/ticker.js" data-site="pines" defer></script>
+<script src="/header.js" defer></script>
 </head>
 <body>
 {{ partial "header.html" . }}
@@ -27,7 +28,6 @@
 <script>
 {
   const root=document.documentElement;
-  document.getElementById('theme').addEventListener('click',()=>{const t=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('pines-theme',t)}catch(e){}});
   // Team chips filter the stories on the page
   const chips=[...document.querySelectorAll('.chip')];
   chips.forEach(c=>c.addEventListener('click',()=>{

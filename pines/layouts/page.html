@@ -6,6 +6,7 @@
     <h1>{{ .Title }}</h1>
     {{ with .Params.summary }}<p class="dek">{{ . }}</p>{{ end }}
     <p class="by">{{ .Params.author | default site.Params.defaultAuthor }} · {{ .Date.Format "Monday, January 2, 2006" }} · {{ .ReadingTime }} min read</p>
+    {{- with .Params.teams }}<p class="story-schools">{{ range . }}{{ with partial "team.html" . }}<a href="/schools/{{ .id }}/"><img src="/logos/schools/{{ .logo }}" alt="" width="22" height="22">{{ .n }}</a>{{ end }}{{ end }}</p>{{ end }}
   </div>
   {{ with .Params.image }}{{ $small := replaceRE `(\.\w+)$` "-800$1" . }}
   <figure class="photo lead-photo">
