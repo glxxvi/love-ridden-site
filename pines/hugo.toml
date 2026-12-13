@@ -62,3 +62,8 @@ disableKinds = ["taxonomy", "term"]
   [[module.mounts]]
     source = "../static/tools/football/schools.json"
     target = "data/schools.json"
+
+# Stories published from the online editor are saved as .html content files (scripts/sync-articles.mjs).
+# Hugo blocks HTML content files by default; the Worker cleans them before they're saved, so allow them here.
+[security]
+  allowContent = ['.*']

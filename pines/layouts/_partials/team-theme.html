@@ -1,0 +1,15 @@
+{{- /* Basic team color for a page ("red", "navy"… or ""): school pages use their school; stories use the
+     color picked in the editor (theme), else their first team. Colors come from scripts/pines-data.mjs. */ -}}
+{{- $id := "" -}}
+{{- with .Params.school }}{{ $id = . }}{{ end -}}
+{{- if and (not $id) (eq .Section "stories") .IsPage -}}
+  {{- $t := .Params.theme | default "" -}}
+  {{- if eq $t "none" }}{{ $id = "" }}
+  {{- else if $t }}{{ $id = $t }}
+  {{- else }}
+    {{- with .Params.teams }}{{ $id = index . 0 }}{{ else }}{{ with .Params.game }}{{ with .teams }}{{ $id = index . 0 }}{{ end }}{{ end }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- $name := "" -}}
+{{- with $id }}{{ with index hugo.Data.themes . }}{{ $name = . }}{{ end }}{{ end -}}
+{{- return $name -}}

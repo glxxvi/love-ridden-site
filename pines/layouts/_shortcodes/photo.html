@@ -1,0 +1,11 @@
+{{- /* A photo in a story:  {{< photo src="/images/stories/x/img.webp" alt="What it shows" caption="Optional caption" credit="Photographer" wide="true" >}}
+     Give a 1600px-wide file; if a same-named "-800" copy sits next to it, phones get that one. */ -}}
+{{- $src := .Get "src" -}}
+{{- $small := replaceRE `(\.\w+)$` "-800$1" $src -}}
+{{- $hasSmall := fileExists (path.Join "static" $small) -}}
+<figure class="photo{{ if eq (.Get "wide") "true" }} wide{{ end }}">
+  <img src="{{ $src }}"{{ if $hasSmall }} srcset="{{ $small }} 800w, {{ $src }} 1600w" sizes="(max-width: 760px) 100vw, 980px"{{ end }} alt="{{ .Get "alt" }}" loading="lazy" decoding="async">
+  {{- if or (.Get "caption") (.Get "credit") }}
+  <figcaption>{{ with .Get "caption" }}{{ . | markdownify }}{{ end }}{{ with .Get "credit" }} <span class="credit">Photo: {{ . }}</span>{{ end }}</figcaption>
+  {{- end }}
+</figure>

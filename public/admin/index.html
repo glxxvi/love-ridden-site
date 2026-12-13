@@ -14,16 +14,18 @@
 <body>
 <header class="top">
   <a href="/" aria-label="Love Ridden home"><img src="/home/wm-white.png" alt="Love Ridden"></a>
-  <nav><a href="/">Home</a><a href="/account/">Account</a><a href="/admin/" aria-current="page">Admin</a></nav>
+  <nav><a href="/">Home</a><a href="/account/">Account</a><a href="/admin/editor/">Stories</a><a href="/admin/" aria-current="page">Admin</a></nav>
 </header>
 <main>
   <h1>Admin</h1>
   <div class="tabs" role="tablist">
     <button role="tab" id="tab-scores" aria-controls="p-scores" aria-selected="false">Scores <span class="pill" id="pendN" hidden></span></button>
+    <button role="tab" id="tab-history" aria-controls="p-history" aria-selected="false">History <span class="pill" id="edN" hidden></span></button>
     <button role="tab" id="tab-ticker" aria-controls="p-ticker" aria-selected="false">Ticker</button>
     <button role="tab" id="tab-users" aria-controls="p-users" aria-selected="true">Users</button>
     <button role="tab" id="tab-locks" aria-controls="p-locks" aria-selected="false">Locked pages</button>
     <button role="tab" id="tab-home" aria-controls="p-home" aria-selected="false">Homepage</button>
+    <button role="tab" id="tab-activity" aria-controls="p-activity" aria-selected="false">Activity <span class="pill" id="actN" hidden></span></button>
   </div>
 
 
@@ -46,6 +48,30 @@
     <div class="panel scroll">
       <h2>Schedule</h2>
       <table class="stack"><thead><tr><th>Kickoff</th><th>Game</th><th>Score</th><th></th></tr></thead><tbody id="sched"></tbody></table>
+    </div>
+  </section>
+
+  <!-- History: game edits, reviewed as a batch -->
+  <section id="p-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+    <div class="panel" id="edPanel" hidden>
+      <h2>Changes waiting for review</h2>
+      <p class="muted">Nothing here shows on the site yet. Look them over, discard any you don't want, then submit them all at once.</p>
+      <div id="edList"></div>
+      <div class="row" style="margin-top:14px"><button class="btn solid" id="edSubmit" type="button">Submit all</button></div>
+      <p class="msg" id="edMsg"></p>
+    </div>
+    <div class="panel" id="edLivePanel" hidden>
+      <h2>Submitted, waiting for the next build</h2>
+      <p class="muted">These already show on The Wolf Den and in the ticker. The next time you run <b>build.cmd</b> and deploy, they're written into the game files, and PINES pages, records, standings and pennants update.</p>
+      <div id="edLive"></div>
+    </div>
+    <div class="panel">
+      <h2>School history</h2>
+      <p class="muted">Add, change or remove games in any school's history. Each change also updates the opponent's history, so both sides always match.</p>
+      <label for="hSchool">School</label>
+      <input id="hSchool" list="hSchools" placeholder="Start typing a school, like San Augustine" autocomplete="off">
+      <datalist id="hSchools"></datalist>
+      <div id="hBody" style="margin-top:16px"></div>
     </div>
   </section>
 
@@ -98,6 +124,35 @@
   </section>
 
   <!-- Locks -->
+  <!-- Activity -->
+  <section id="p-activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
+    <style>
+      .act-f{display:grid;grid-template-columns:1fr 1fr 2fr;gap:0 12px}
+      @media (max-width:640px){.act-f{grid-template-columns:1fr 1fr}.act-f>:last-child{grid-column:1/-1}}
+      .act-day{font:900 22px/1 var(--disp);margin:26px 0 6px;letter-spacing:.01em}
+      .act{list-style:none;margin:0;padding:0}
+      .act li{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+      .act time{color:var(--mute);font-size:14px;padding-top:2px}
+      .act .k{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-right:8px}
+      .act .k.story{color:#9fd19a}.act .k.page{color:#e7c25b}.act .k.user{color:#a8c8ff}.act .k.build{color:#c9a8ff}.act .k.live{color:#ff8a80}
+      .act .who{color:var(--mute);font-size:14px}
+      .act li.new{background:linear-gradient(90deg,#ede9e21a,transparent 60%)}
+      .act a{text-decoration:underline;text-underline-offset:3px}
+    </style>
+    <div class="panel">
+      <h2>Activity</h2>
+      <p class="muted">Every change to loveridden.com, The Wolf Den and PINES: stories, photos, hidden and locked pages, scores, game history, the ticker, the homepage, accounts and builds. Repeated edits within half an hour show as one line.</p>
+      <div class="act-f">
+        <div><label for="a-kind">What</label><select id="a-kind"><option value="">Everything</option><option value="story">Stories</option><option value="photo">Photos</option><option value="page">Hidden and locked pages</option><option value="scores">Scores and schedule</option><option value="history">Game history</option><option value="live">Live scores</option><option value="ticker">Ticker</option><option value="home">Homepage</option><option value="user">Accounts</option><option value="build">Builds</option><option value="other">Other</option></select></div>
+        <div><label for="a-user">Who</label><select id="a-user"><option value="">Anyone</option></select></div>
+        <div><label for="a-q">Search</label><input id="a-q" type="search" placeholder="Carlisle, Timpson, a headline…"></div>
+      </div>
+      <div id="actList"></div>
+      <p class="msg" id="a-msg"></p>
+      <button class="btn small" id="a-more" hidden>Show older</button>
+    </div>
+  </section>
+
   <section id="p-locks" role="tabpanel" aria-labelledby="tab-locks" hidden>
     <div class="panel">
       <h2>Lock a page or section</h2>
@@ -148,10 +203,12 @@ const say = (el, text, ok) => { el.textContent = text; el.className = 'msg ' + (
 const when = t => t ? new Date(t * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Never';
 
 // tabs (kept in the #hash so a reload lands on the same tab)
-const tabs = ['scores', 'ticker', 'users', 'locks', 'home'];
+const tabs = ['scores', 'history', 'ticker', 'users', 'locks', 'home', 'activity'];
 const pick = t => { tabs.forEach(x => { $('#tab-' + x).setAttribute('aria-selected', x === t); $('#p-' + x).hidden = x !== t; }); if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t); };
 tabs.forEach(t => $('#tab-' + t).onclick = () => pick(t));
-pick(tabs.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'scores');
+// #history:<school-id> (from admin mode on a school page) opens that school's history
+const [hashTab, hashTeam] = location.hash.slice(1).split(':');
+pick(tabs.includes(hashTab) ? hashTab : 'scores');
 
 // dialog helper: confirm(), or show a temp password with a copy button
 const dlg = $('#dlg');
@@ -298,7 +355,7 @@ async function loadScores() {
       if (e.target.matches('[data-save]')) await api('/api/admin/schedule/' + it.dataset.id, 'PATCH', { homeScore: it.querySelector('[data-s=home]').value, awayScore: it.querySelector('[data-s=away]').value });
       else if (e.target.matches('[data-cancel]')) await api('/api/admin/schedule/' + it.dataset.id, 'PATCH', { status: 'canceled' });
       else return;
-      loadScores();
+      loadScores(); loadEdits();
     } catch (err) { ask('That didn\'t save', `<p>${esc(err.message)}</p>`, [['OK', true]]); }
   };
   $('#sched').innerHTML = games.map(g => `<tr data-id="${g.id}"><td>${esc(fmtKick(g.kickoffIso))}${g.week ? `<br><span class="muted">Week ${g.week}</span>` : ''}</td>
@@ -354,7 +411,137 @@ $('#defFromMine').onclick = async () => {
   catch (err) { say($('#defMsg'), err.message); }
 };
 
-Promise.all([loadScores(), loadTickerAdmin(), loadUsers(), loadLocks(), loadContent()]).catch(err => { document.querySelector('main').insertAdjacentHTML('beforeend', `<p class="msg bad">${esc(err.message)}</p>`); });
+// ---- history (game edits) ----
+const ROUND_NAMES = { '': 'Regular season', 'Bi-district': 'Bi-district', Area: 'Area', Regional: 'Regional (region semifinal)', Quarterfinal: 'Quarterfinal (region final)', Semifinal: 'State semifinal', Final: 'State final' };
+let schoolList = [], byLabel = new Map(), byId = new Map(), hTeam = null, hData = null, hSeason = null;
+const label = s => `${s[1]} ${s[2]}`;
+async function loadSchools() {
+  schoolList = (await api('/api/ticker/teams')).teams;
+  byLabel = new Map(schoolList.map(s => [label(s).toLowerCase(), s[0]]));
+  byId = new Map(schoolList.map(s => [s[0], s]));
+  $('#hSchools').innerHTML = schoolList.map(s => `<option value="${esc(label(s))}">`).join('');
+}
+const schoolIdFrom = v => byLabel.get(String(v || '').trim().toLowerCase()) || '';
+// Dates: accept 2026-12-04, 12/4/2026 or just a year
+function readDate(v) {
+  v = String(v || '').trim();
+  let m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  return v;
+}
+async function loadEdits() {
+  const { draft, submitted } = await api('/api/admin/edits');
+  const n = $('#edN'); n.hidden = !draft.length; n.textContent = draft.length;
+  $('#edPanel').hidden = !draft.length;
+  $('#edSubmit').textContent = `Submit ${draft.length} change${draft.length === 1 ? '' : 's'}`;
+  $('#edList').innerHTML = draft.map(e => `<div class="item" data-id="${e.id}"><b>${esc(e.summary)}</b><div class="muted" style="font-size:14px">${e.source === 'final' ? 'From a final score in Scores' : 'From School history'} · ${esc(when(e.created_at))}${e.by_name || e.by_email ? ' · ' + esc(e.by_name || e.by_email) : ''}</div><div class="row"><button class="btn small danger" data-discard>Discard</button></div></div>`).join('');
+  $('#edLivePanel').hidden = !submitted.length;
+  $('#edLive').innerHTML = submitted.map(e => `<div class="item"><b>${esc(e.summary)}</b><div class="muted" style="font-size:14px">Submitted ${esc(when(e.submitted_at))}</div></div>`).join('');
+}
+$('#edList').onclick = async e => {
+  const it = e.target.closest('[data-id]'); if (!it || !e.target.matches('[data-discard]')) return;
+  try { await api('/api/admin/edits/' + it.dataset.id, 'DELETE', {}); await loadEdits(); if (hTeam) loadHistory(hTeam); } catch (err) { say($('#edMsg'), err.message); }
+};
+$('#edSubmit').onclick = async () => {
+  const count = +$('#edN').textContent || 0;
+  if (!await ask('Submit these changes?', `<p>${count} change${count === 1 ? '' : 's'} will show on The Wolf Den and in the ticker right away, and go into the game files on your next build.</p>`, [['Cancel', false], ['Submit', true, 'solid']])) return;
+  try { const r = await api('/api/admin/edits/submit', 'POST', {}); say($('#edMsg'), `Submitted ${r.submitted} change${r.submitted === 1 ? '' : 's'}.`, true); await loadEdits(); if (hTeam) loadHistory(hTeam); } catch (err) { say($('#edMsg'), err.message); }
+};
+
+$('#hSchool').onchange = () => { const id = schoolIdFrom($('#hSchool').value); if (id) { hSeason = null; loadHistory(id); } };
+async function loadHistory(id) {
+  hTeam = id;
+  try { hData = await api('/api/admin/history/' + id); } catch (err) { $('#hBody').innerHTML = `<p class="msg bad">${esc(err.message)}</p>`; return; }
+  const seasons = [...new Set(hData.games.map(g => g.season))].sort((a, b) => b - a);
+  if (hSeason === null || !seasons.includes(hSeason)) hSeason = seasons[0] ?? new Date().getFullYear();
+  const games = hData.games.filter(g => g.season === hSeason).sort((a, b) => a.date.localeCompare(b.date));
+  const rec = games.filter(g => g.pending !== 'removed').reduce((r, g) => (g.pf > g.pa ? r.w++ : g.pf < g.pa ? r.l++ : r.t++, r), { w: 0, l: 0, t: 0 });
+  const flag = p => p === 'new' ? '<span class="pill" style="border-color:#9fd19a;color:#9fd19a">New, not submitted</span>' : p === 'changed' ? '<span class="pill" style="border-color:#e7c25b;color:#e7c25b">Changed, not submitted</span>' : p === 'removed' ? '<span class="pill off">Removed, not submitted</span>' : '';
+  $('#hBody').innerHTML = `<div class="row" style="justify-content:space-between;align-items:end;flex-wrap:wrap;gap:10px">
+      <div><b style="font-size:20px">${tlogo(hData.team.logo)} ${esc(hData.team.name)}</b><div class="muted" style="font-size:14px">${hData.games.filter(g => g.pending !== 'removed').length} games on file</div></div>
+      <div class="row" style="gap:8px;align-items:end"><div><label for="hSeason">Season</label><select id="hSeason">${[...new Set([new Date().getFullYear(), ...seasons])].sort((a, b) => b - a).map(y => `<option${y === hSeason ? ' selected' : ''}>${y}</option>`).join('')}</select></div>
+      <button class="btn small solid" id="hAdd" type="button">Add a game</button></div></div>
+    <p class="muted" style="margin-top:12px">${hSeason}: ${rec.w}-${rec.l}${rec.t ? '-' + rec.t : ''}</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Opponent</th><th>Score</th><th>Round</th><th></th></tr></thead><tbody>${games.map((g, i) => `<tr data-i="${hData.games.indexOf(g)}"${g.pending === 'removed' ? ' style="opacity:.55;text-decoration:line-through"' : ''}>
+      <td>${esc(g.date)}</td><td>${esc(g.oppLabel)}${g.oppId ? '' : ' <span class="muted">(not in database)</span>'}</td>
+      <td><b>${g.pf > g.pa ? 'W' : g.pf < g.pa ? 'L' : 'T'} ${g.pf}-${g.pa}</b></td>
+      <td>${esc(g.roundCanon ? ROUND_NAMES[g.roundCanon] : (g.district === 'D' ? 'District' : g.district === 'N' ? 'Non-district' : ''))} ${flag(g.pending)}</td>
+      <td>${g.pending === 'removed' ? '' : '<div class="row"><button class="btn small" data-edit>Edit</button><button class="btn small danger" data-remove>Remove</button></div>'}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No games for this season yet.</td></tr>'}</tbody></table></div>`;
+  $('#hSeason').onchange = () => { hSeason = +$('#hSeason').value; loadHistory(hTeam); };
+  $('#hAdd').onclick = () => gameForm(null);
+  $('#hBody tbody').onclick = async e => {
+    const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+    const g = hData.games[+tr.dataset.i];
+    if (e.target.matches('[data-edit]')) gameForm(g);
+    else if (e.target.matches('[data-remove]')) {
+      if (!await ask('Remove this game?', `<p>${esc(g.date)} vs ${esc(g.oppLabel)}, ${g.pf}-${g.pa}. It comes out of both schools' histories once you submit.</p>`, [['Cancel', false], ['Remove', true, 'danger']])) return;
+      try { await api('/api/admin/edits', 'POST', { kind: 'game_delete', team: hTeam, match: { date: g.date, oppId: g.oppId, oppName: g.oppName } }); await loadEdits(); loadHistory(hTeam); }
+      catch (err) { ask('That didn\'t work', `<p>${esc(err.message)}</p>`, [['OK', true]]); }
+    }
+  };
+}
+// g = the game being edited (null to add one); v = values to show (after a failed save, what was typed)
+async function gameForm(g, v) {
+  v = v || (g ? { date: g.date, opp: g.oppId && byId.get(g.oppId) ? label(byId.get(g.oppId)) : g.oppName || g.oppLabel, pf: g.pf, pa: g.pa, round: g.roundCanon, district: g.district } : { date: '', opp: '', pf: '', pa: '', round: '', district: '' });
+  const html = `<div class="grid2">
+      <div><label for="gDate">Date</label><input id="gDate" value="${esc(v.date)}" placeholder="2026-12-04, or just 1975" autocomplete="off"></div>
+      <div><label for="gOpp">Opponent</label><input id="gOpp" list="hSchools" value="${esc(v.opp)}" placeholder="Pick a school, or type a name" autocomplete="off"></div>
+      <div><label for="gPf">${esc(hData.team.name)} score</label><input id="gPf" type="number" min="0" max="250" inputmode="numeric" value="${esc(v.pf)}"></div>
+      <div><label for="gPa">Opponent score</label><input id="gPa" type="number" min="0" max="250" inputmode="numeric" value="${esc(v.pa)}"></div>
+      <div><label for="gRound">Round</label><select id="gRound">${Object.entries(ROUND_NAMES).map(([k, v]) => `<option value="${k}"${k === v.round ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div><label for="gDist">District game?</label><select id="gDist"><option value="">Not sure</option><option value="D"${v.district === 'D' ? ' selected' : ''}>District</option><option value="N"${v.district === 'N' ? ' selected' : ''}>Non-district</option></select></div>
+    </div><p class="muted" style="font-size:14px">Opponents not in the list are saved by name. Playoff games don't need the district answer.</p>`;
+  if (!await ask(g ? 'Edit game' : 'Add a game', html, [['Cancel', false], [g ? 'Save change' : 'Add game', true, 'solid']])) return;
+  const typedDate = $('#gDate').value, oppText = $('#gOpp').value.trim(), oppId = schoolIdFrom(oppText);
+  const game = { date: readDate($('#gDate').value), oppId, oppName: oppId ? '' : oppText, pf: parseInt($('#gPf').value, 10), pa: parseInt($('#gPa').value, 10), round: $('#gRound').value, district: $('#gDist').value };
+  try {
+    await api('/api/admin/edits', 'POST', g ? { kind: 'game_edit', team: hTeam, match: { date: g.date, oppId: g.oppId, oppName: g.oppName }, game } : { kind: 'game_add', team: hTeam, game });
+    const y = game.date.slice(0, 4), m = +game.date.slice(5, 7); hSeason = m && m <= 2 ? +y - 1 : +y;
+    await loadEdits(); loadHistory(hTeam);
+  } catch (err) { await ask('That didn\'t save', `<p>${esc(err.message)}</p>`, [['OK', true]]); gameForm(g, { date: typedDate, opp: oppText, pf: isNaN(game.pf) ? '' : game.pf, pa: isNaN(game.pa) ? '' : game.pa, round: game.round, district: game.district }); }
+}
+
+// ---------- Activity ----------
+let actOldest = 0, actSeen = +(localStorage.getItem('lr-act-seen') || 0), actTop = 0;
+const dayName = t => { const d = new Date(t * 1000), today = new Date(), y = new Date(Date.now() - 864e5); const same = (a, b) => a.toDateString() === b.toDateString(); return same(d, today) ? 'Today' : same(d, y) ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' }); };
+const KIND = { story: 'Story', photo: 'Photo', page: 'Page', user: 'Account', home: 'Homepage', ticker: 'Ticker', scores: 'Scores', history: 'History', live: 'Live', build: 'Build', other: 'Other' };
+let actEntries = [];
+async function loadActivity(more) {
+  const p = new URLSearchParams();
+  if ($('#a-kind').value) p.set('kind', $('#a-kind').value);
+  if ($('#a-user').value) p.set('user', $('#a-user').value);
+  if ($('#a-q').value.trim()) p.set('q', $('#a-q').value.trim());
+  if (more) p.set('before', actOldest);
+  let r;
+  try { r = await api('/api/admin/activity?' + p); } catch (err) { say($('#a-msg'), err.message); return; }
+  actEntries = more ? actEntries.concat(r.entries) : r.entries;
+  if (actEntries.length) actOldest = actEntries[actEntries.length - 1].id;
+  if (!more && r.entries.length && !p.toString()) actTop = r.entries[0].id;
+  let html = '', lastDay = '';
+  for (const e of actEntries) {
+    const day = dayName(e.at);
+    if (day !== lastDay) { html += `${lastDay ? '</ul>' : ''}<h3 class="act-day">${esc(day)}</h3><ul class="act">`; lastDay = day; }
+    html += `<li class="${e.id > actSeen && e.user_id !== me ? 'new' : ''}"><time datetime="${new Date(e.at * 1000).toISOString()}">${new Date(e.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</time><div><span class="k ${esc(e.kind)}">${esc(KIND[e.kind] || e.kind)}</span>${e.link ? `<a href="${esc(e.link)}">${esc(e.summary)}</a>` : esc(e.summary)}${e.n > 1 ? ` <span class="muted">(${e.n} times)</span>` : ''}<div class="who">${esc(e.user_name || 'Someone')}</div></div></li>`;
+  }
+  $('#actList').innerHTML = actEntries.length ? html + '</ul>' : '<p class="muted" style="margin-top:20px">Nothing here yet.</p>';
+  $('#a-more').hidden = !r.more;
+}
+async function activityCount() {
+  try {
+    const r = await api('/api/admin/activity?limit=100');
+    const n = r.entries.filter(e => e.id > actSeen && e.user_id !== me).length;
+    $('#actN').textContent = n > 99 ? '99+' : n; $('#actN').hidden = !n;
+    if (r.entries.length) actTop = r.entries[0].id;
+  } catch {}
+}
+const seenActivity = () => { if (actTop > actSeen) { actSeen = actTop; localStorage.setItem('lr-act-seen', actSeen); } $('#actN').hidden = true; };
+$('#tab-activity').addEventListener('click', () => { loadActivity().then(() => setTimeout(seenActivity, 1500)); });
+['#a-kind', '#a-user'].forEach(s => $(s).addEventListener('change', () => loadActivity()));
+let aqT; $('#a-q').addEventListener('input', () => { clearTimeout(aqT); aqT = setTimeout(() => loadActivity(), 300); });
+$('#a-more').addEventListener('click', () => loadActivity(true));
+async function fillActivityPeople() { try { const { users } = await api('/api/admin/users'); $('#a-user').insertAdjacentHTML('beforeend', users.map(u => `<option value="${u.id}">${esc(u.name || u.email)}</option>`).join('')); } catch {} }
+
+Promise.all([fillActivityPeople(), loadUsers().then(() => hashTab === 'activity' ? loadActivity().then(() => setTimeout(seenActivity, 1500)) : activityCount()), loadScores(), loadTickerAdmin(), loadLocks(), loadContent(), loadSchools().then(() => { if (hashTab === 'history' && hashTeam && byId.has(hashTeam)) { $('#hSchool').value = label(byId.get(hashTeam)); loadHistory(hashTeam); } }), loadEdits()]).catch(err => { document.querySelector('main').insertAdjacentHTML('beforeend', `<p class="msg bad">${esc(err.message)}</p>`); });
 }
 </script>
 </body>

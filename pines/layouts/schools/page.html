@@ -3,6 +3,9 @@
 {{- $sum := partial "summary.html" .Params.school -}}
 {{- $dl := partial "district-label.html" (dict "cl" $s.cl "d" $s.d) -}}
 {{- $du := partial "district-url.html" (dict "cl" $s.cl "d" $s.d) -}}
+{{- if eq .Params.school "san-augustine-wolves" }}{{/* new design, rolling out after review */}}
+{{ partial "school-v2.html" (dict "s" $s "sum" $sum "id" .Params.school "dl" $dl "du" $du) }}
+{{- else }}
 <div class="wrap story-wrap">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › <a href="/schools/">Schools</a> › <a href="{{ $du }}">{{ $dl }}</a></nav>
   <header class="school-head">
@@ -18,7 +21,7 @@
     <div><dt>Classification</dt><dd>{{ partial "class-label.html" $s.cl }}</dd></div>
     <div><dt>District</dt><dd><a href="{{ $du }}">{{ $dl }}</a></dd></div>
     <div><dt>Region</dt><dd>Region {{ $s.r }}</dd></div>
-    {{ with $s.st }}<div><dt>Stadium</dt><dd>{{ . }}{{ with $s.cap }} · {{ lang.FormatNumber 0 . }} seats{{ end }}{{ with $s.sf }} · {{ . }}{{ end }}</dd></div>{{ end }}
+    {{ with $s.st }}<div><dt>Stadium</dt><dd><a href="/map/?at={{ $.Params.school }}">{{ . }}</a>{{ with $s.cap }} · {{ lang.FormatNumber 0 . }} seats{{ end }}{{ with $s.sf }} · {{ . }}{{ end }}</dd></div>{{ end }}
   </dl>
 
   {{- with $sum }}{{ if .games }}
@@ -62,4 +65,5 @@
   </section>
   <p class="note">Records come from the PINES database and may be incomplete for early seasons. Spot a mistake? Tell us.</p>
 </div>
+{{- end }}
 {{ end }}

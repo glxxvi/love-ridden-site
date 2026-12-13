@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+{{- $tt := partial "team-theme.html" . -}}
+<html lang="en"{{ with $tt }} data-tt="{{ . }}"{{ end }}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {{ partial "seo.html" . }}
-<meta name="theme-color" content="#1f4231">
+<meta name="theme-color" content="{{ with $tt }}{{ (index hugo.Data.palette .).band }}{{ else }}#1f4231{{ end }}">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-96x96.png" type="image/png" sizes="96x96">
 <link rel="icon" href="/icons/favicon.ico" sizes="any">
@@ -15,7 +16,7 @@
 <script>try{var t=localStorage.getItem('pines-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-{{ $css := resources.Get "pines.css" | minify | fingerprint }}<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{ $css := slice (resources.Get "pines.css") (resources.Get "team-themes.css") | resources.Concat "pines-all.css" | minify | fingerprint }}<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
 <link rel="stylesheet" href="/ticker/ticker.css">
 <script src="/ticker/ticker.js" data-site="pines" defer></script>
 </head>

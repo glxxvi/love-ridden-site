@@ -3,7 +3,7 @@
 {{- $items := slice -}}
 {{- range (where site.RegularPages "Section" "stories").ByDate.Reverse -}}
 {{- if in (partial "teams-of.html" .) $team -}}
-{{- $items = $items | append (dict "title" .Title "url" .Permalink "date" (.Date.Format "2006-01-02") "label" (.Params.label | default "") "excerpt" (.Params.summary | default (.Summary | plainify)) "game" .Params.game) -}}
+{{- $items = $items | append (dict "title" .Title "url" .Permalink "date" (.Date.Format "2006-01-02") "label" (.Params.label | default "") "excerpt" (.Params.summary | default (.Summary | plainify)) "game" .Params.game "image" (cond (isset .Params "image") (.Params.image | absURL) "") "credit" (.Params.image_credit | default "")) -}}
 {{- end -}}
 {{- end -}}
 {{- dict "source" "PINES Network" "team" $team "stories" (first 20 $items) | jsonify -}}

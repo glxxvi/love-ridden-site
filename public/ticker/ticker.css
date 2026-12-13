@@ -16,18 +16,18 @@
 /* Team color: tinted frosted glass with a soft shine on its top half.
    --t1/--t2 are softened "h s% l%" values set by the script */
 .lrt[data-theme=team],.lrt.in-slot[data-theme=team]{--t1:0 0% 30%;--t2:var(--t1);--fg:#fff;--mute:rgba(255,255,255,.78);--chip:hsl(var(--t1) / .95);--chipfg:#fff;--line:rgba(255,255,255,.22);--mineline:#fff;
-  background:transparent;backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);
-  border-bottom:1px solid hsl(var(--t1) / .5);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(0,0,0,.35),0 8px 26px -12px hsl(var(--t1) / .7);text-shadow:0 1px 2px rgba(0,0,0,.55)}
-/* tint, top shine and a slow moving sheen */
-.lrt[data-theme=team]::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.14) 50%,transparent 58%) no-repeat,linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 55%),linear-gradient(90deg,hsl(var(--t1) / var(--a)),hsl(var(--t2) / var(--a)));
-  background-size:260% 100%,100% 100%,100% 100%;background-position:130% 0,0 0,0 0;
-  animation:lrt-sheen 11s ease-in-out infinite}
-.lrt[data-theme=team]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;pointer-events:none;background:linear-gradient(90deg,hsl(var(--t1)),hsl(var(--t2)));filter:drop-shadow(0 0 4px hsl(var(--t1) / .9))}
-.lrt[data-theme=team].pos-bottom::after{bottom:auto;top:0}
+  /* glow line, top shine and the team tint, all static (no repainting) */
+  background:linear-gradient(90deg,hsl(var(--t1)),hsl(var(--t2))) 0 100% / 100% 2px no-repeat,linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 55%),linear-gradient(90deg,hsl(var(--t1) / var(--a)),hsl(var(--t2) / var(--a)));
+  backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);
+  border-bottom:1px solid hsl(var(--t1) / .5);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 1px 6px -1px hsl(var(--t1) / .8),0 8px 26px -12px hsl(var(--t1) / .7);text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.lrt[data-theme=team].pos-bottom{background-position:0 0,0 0,0 0}
+/* slow light sweep: a narrow strip slid across with transform, so the GPU moves it without redrawing the bar */
+.lrt[data-theme=team]::before{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;pointer-events:none;
+  background:linear-gradient(105deg,transparent 20%,rgba(255,255,255,.14) 50%,transparent 80%);
+  transform:translateX(-120%);will-change:transform;animation:lrt-sheen 11s ease-in-out infinite}
 .lrt[data-theme=team] .lrt-label{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 1px rgba(255,255,255,.12);text-shadow:none}
 .lrt-view,.lrt-ctl{position:relative;z-index:1}
-@keyframes lrt-sheen{0%,62%{background-position:130% 0,0 0,0 0}100%{background-position:-30% 0,0 0,0 0}}
+@keyframes lrt-sheen{0%,62%{transform:translateX(-120%)}100%{transform:translateX(400%)}}
 .lrt-view{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
 .lrt-track{display:inline-flex;align-items:center;white-space:nowrap;will-change:transform;width:max-content;flex:none}
 .lrt-track *{flex-shrink:0;min-width:auto}
@@ -60,7 +60,7 @@ a.lrt-item:hover{text-decoration:underline;text-underline-offset:3px}
 .lrt-restore{position:fixed;right:12px;bottom:12px;z-index:60;padding:8px 12px;border:0;border-radius:999px;background:#111;color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 @keyframes lrt-pulse{50%{opacity:.25}}
 @keyframes lrt-flash{50%{background:var(--live);color:#fff}}
-@media (prefers-reduced-motion:reduce){.lrt[data-theme=team]::before{animation:none}.lrt-view{overflow-x:auto;mask-image:none;-webkit-mask-image:none}.lrt-label.live::before,.lrt-item.flash{animation:none}}
+@media (prefers-reduced-motion:reduce){.lrt[data-theme=team]::before{animation:none;display:none}.lrt-view{overflow-x:auto;mask-image:none;-webkit-mask-image:none}.lrt-label.live::before,.lrt-item.flash{animation:none}}
 
 /* settings panel */
 .lrt-dlg{border:0;padding:0;width:min(620px,calc(100% - 24px));max-height:min(86vh,760px);border-radius:14px;background:#111;color:#f2efe8;font:15px/1.5 'Archivo','Inter',system-ui,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.5)}

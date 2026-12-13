@@ -1,0 +1,14 @@
+{{- /* A grid of photos; tap one to see it large.
+     {{< gallery credit="Photographer" >}}
+     /images/stories/x/a.webp | What it shows
+     /images/stories/x/b.webp | What it shows
+     {{< /gallery >}} */ -}}
+{{- $credit := .Get "credit" -}}
+<div class="gallery">
+{{- range split (trim .Inner "\n ") "\n" }}{{ with trim . " " }}
+  {{- $parts := split . "|" }}{{ $src := trim (index $parts 0) " " }}{{ $alt := cond (gt (len $parts) 1) (trim (index $parts 1) " ") "" }}
+  {{- $small := replaceRE `(\.\w+)$` "-800$1" $src }}
+  <a href="{{ $src }}" class="g-item"><img src="{{ cond (fileExists (path.Join "static" $small)) $small $src }}" alt="{{ $alt }}" loading="lazy" decoding="async"></a>
+{{- end }}{{ end }}
+</div>
+{{ with $credit }}<p class="gallery-credit">Photos: {{ . }}</p>{{ end }}

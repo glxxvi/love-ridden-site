@@ -1,0 +1,135 @@
+{{- /* New school page (San Augustine first). Context: dict s, sum, id, dl, du, page */ -}}
+{{- $s := .s -}}{{- $sum := .sum -}}{{- $id := .id -}}
+{{- $team := "31 66 49" -}}{{- $alt := "" -}}{{- $ink := "light" -}}
+{{- with $sum }}{{ with .colors }}{{ $team = delimit .hero " " }}{{ $ink = .ink }}{{ with .alt }}{{ $alt = delimit . " " }}{{ end }}{{ end }}{{ end -}}
+{{- $roster := index (hugo.Data.rosters | default dict) $id -}}
+{{- $short := dict "1" "Bi-D" "2" "Area" "3" "Reg" "4" "Reg F" "5" "Semi" "6" "State" -}}
+<div class="sv ink-{{ $ink }}" style="--team:{{ $team | safeCSS }}{{ with $alt }};--alt:{{ . | safeCSS }}{{ end }}">
+  <header class="sv-hero">
+    <div class="wrap sv-hero-in">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › <a href="/schools/">Schools</a> › <a href="{{ .du }}">{{ .dl }}</a></nav>
+      <div class="sv-id">
+        <img class="sv-logo" src="/logos/schools/{{ $s.logo }}" alt="{{ $s.n }} {{ $s.m }} logo" width="132" height="132">
+        <div>
+          <p class="sv-town">{{ $s.c }}, Texas{{ with $s.co }} · {{ . }} County{{ end }}</p>
+          <h1><span>{{ $s.n }}</span> <em>{{ $s.m }}</em></h1>
+          <ul class="sv-tags">
+            <li>{{ partial "class-label.html" $s.cl }}</li>
+            <li>Region {{ $s.r }}</li>
+            <li><a href="{{ .du }}">{{ .dl }}</a></li>
+            {{ with $s.st }}<li><a href="/map/?at={{ $id }}" title="See it on the stadium map">{{ . }}</a>{{ with $s.cap }} · {{ lang.FormatNumber 0 . }} seats{{ end }}</li>{{ end }}
+          </ul>
+        </div>
+      </div>
+      {{- with $sum }}{{ if .games }}
+      <dl class="sv-totals">
+        <div><dt>All-time</dt><dd>{{ partial "record.html" .all }}</dd></div>
+        <div><dt>Playoffs</dt><dd>{{ .playoffs.apps }} trips · {{ partial "record.html" .playoffs }}</dd></div>
+        <div><dt>Seasons</dt><dd>{{ .seasonCount }} <small>{{ .first }}–{{ .last }}</small></dd></div>
+      </dl>
+      {{- $flags := slice -}}
+      {{- range $se := .seasons }}{{ if .champ }}{{ $flags = $flags | append (dict "y" .y "k" "state" "t" "State champions" "r" (partial "record.html" .)) }}{{ else if eq .po "State final" }}{{ $flags = $flags | append (dict "y" .y "k" "final" "t" "State finalist" "r" (partial "record.html" .)) }}{{ else if .regionChamp }}{{ $flags = $flags | append (dict "y" .y "k" "region" "t" "Region champions" "r" (partial "record.html" .)) }}{{ end }}{{ with .dist }}{{ if eq (int .place) 1 }}{{ $flags = $flags | append (dict "y" $se.y "k" "district" "t" (cond .tied "District co-champions" "District champions") "r" (printf "%d–%d district" (int .w) (int .l))) }}{{ end }}{{ end }}{{ end -}}
+      {{ with $flags }}
+      <div class="sv-flags" role="list" aria-label="Titles">
+        {{ range . }}<div class="flag {{ .k }}" role="listitem"><span class="flag-school">{{ $s.n }}</span><span class="flag-t">{{ .t }}</span><b>{{ .y }}</b>{{ with .r }}<span class="flag-r">{{ . }}</span>{{ end }}</div>{{ end }}
+      </div>
+      {{ end }}
+      {{ end }}{{ end -}}
+    </div>
+  </header>
+
+  <div class="wrap">
+  {{- with $sum }}{{ if .games }}
+    {{- $cov := where (where site.RegularPages "Section" "stories") "Params.teams" "intersect" (slice $id) -}}
+    {{ with $cov }}<section class="block"><h2>PINES coverage</h2><ul class="rows">{{ range .ByDate.Reverse }}{{ partial "row.html" . }}{{ end }}</ul></section>{{ end }}
+
+    <section class="block sv-seasons" aria-labelledby="sv-h">
+      <h2 id="sv-h">Season by season</h2>
+      <div class="sv-filter" role="group" aria-label="Show seasons">
+        <button type="button" class="chip" data-f="all" aria-pressed="true">All</button>
+        <button type="button" class="chip" data-f="win" aria-pressed="false">Winning</button>
+        <button type="button" class="chip" data-f="po" aria-pressed="false">Playoffs</button>
+        <button type="button" class="chip" data-f="title" aria-pressed="false">Titles</button>
+        <input type="search" id="sv-q" placeholder="Find an opponent" aria-label="Find seasons against an opponent">
+      </div>
+      <p class="sv-count" id="sv-count" aria-live="polite">{{ len .seasons }} seasons</p>
+      <ol class="sv-list">
+      {{ range .seasons }}
+        {{- $hc := "" -}}
+        {{- $yk := string (int .y) }}{{ with $roster }}{{ with index .seasons $yk }}{{ $hc = .coach }}{{ end }}{{ end -}}
+        {{- $opps := slice }}{{ range .games }}{{ $opps = $opps | append (lower .oppName) }}{{ end -}}
+        <li class="sv-row{{ if .champ }} is-champ{{ end }}" data-win="{{ if gt .w .l }}1{{ end }}" data-po="{{ if .po }}1{{ end }}" data-title="{{ if or .champ .regionChamp }}1{{ end }}" data-opps="{{ delimit $opps "|" }}">
+          <details>
+            <summary>
+              <span class="sv-y">{{ .y }}</span>
+              <span class="sv-rec">{{ .w }}<i>–</i>{{ .l }}{{ if .t }}<i>–</i>{{ .t }}{{ end }}</span>
+              <span class="sv-dist">{{ with .dist }}{{ $pl := int .place }}{{ $pl }}{{ if eq $pl 1 }}st{{ else if eq $pl 2 }}nd{{ else if eq $pl 3 }}rd{{ else }}th{{ end }}{{ if .tied }} (tie){{ end }} <small>in district · {{ .w }}–{{ .l }}</small>{{ end }}</span>
+              <span class="sv-run">
+                <span class="sv-run-t">{{ if .run }}{{ .run }}{{ else if .dist }}Missed the playoffs{{ else }}Missed the playoffs{{ end }}</span>
+                {{ if .po }}<span class="ladder" aria-hidden="true">{{ range $i, $r := .ladder }}<span class="st {{ $r }}"><i></i>{{ index $short (string (add $i 1)) }}</span>{{ end }}</span>{{ end }}
+              </span>
+              <span class="sv-chev" aria-hidden="true"></span>
+            </summary>
+            <div class="sv-games">
+              <p class="sv-pts">{{ with $hc }}Head coach {{ . }} · {{ end }}{{ .pf }}–{{ .pa }} points{{ with .dist }} · District {{ int .w }}–{{ int .l }}{{ end }}</p>
+              <table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th></th></tr></thead><tbody>
+              {{ range .games }}<tr><td>{{ with .date }}{{ (time .).Format "Jan 2" }}{{ end }}</td><td>{{ if .opp }}<a href="/schools/{{ .opp }}/">{{ .oppName }}</a>{{ else }}{{ .oppName }}{{ end }}{{ if .dist }} <abbr class="d" title="District game">D</abbr>{{ end }}</td><td class="res {{ .res }}">{{ upper .res }} {{ .pf }}–{{ .pa }}</td><td class="rd">{{ .round }}</td></tr>{{ end }}
+              </tbody></table>
+            </div>
+          </details>
+        </li>
+      {{ end }}
+      </ol>
+    </section>
+
+    {{ with $roster }}{{ $yrs := sort (slice) }}{{ range $k, $_ := .seasons }}{{ $yrs = $yrs | append $k }}{{ end }}{{ $yrs = sort $yrs "value" "desc" }}{{ $latest := index $yrs 0 }}
+    <section class="block sv-roster" aria-labelledby="ro-h">
+      <div class="ro-head"><h2 id="ro-h">Roster</h2>
+        <label class="ro-pick">Season <select id="ro-y">{{ range $yrs }}<option value="{{ . }}">{{ . }}</option>{{ end }}</select></label></div>
+      {{ range $yrs }}{{ $r := index $roster.seasons . }}
+      <div class="ro-season" data-y="{{ . }}"{{ if ne . $latest }} hidden{{ end }}>
+        {{ with $r.staff }}<p class="ro-staff">{{ range $i, $c := . }}{{ if $i }} · {{ end }}<b>{{ $c.name }}</b> <span>{{ $c.role }}</span>{{ end }}</p>
+        {{ else }}{{ with $r.coach }}<p class="ro-staff"><b>{{ . }}</b> <span>Head coach</span></p>{{ end }}{{ end }}
+        <div class="scroll"><table class="tbl ro-tbl"><thead><tr><th>No.</th><th>Name</th><th>Pos.</th><th>Class</th><th>Ht.</th><th>Wt.</th></tr></thead><tbody>
+        {{ range $r.players }}<tr><td class="ro-no">{{ replace .no "/" " / " }}</td><td class="ro-name">{{ .name }}{{ if .cap }} <abbr class="cap" title="Team captain">C</abbr>{{ end }}</td><td>{{ .pos }}</td><td>{{ .cl }}</td><td>{{ .ht }}</td><td>{{ with .wt }}{{ . }}{{ end }}</td></tr>{{ end }}
+        </tbody></table></div>
+        <p class="note">{{ len $r.players }} players</p>
+      </div>
+      {{ end }}
+    </section>
+    {{ end }}
+
+    {{ with .rivals }}
+    <section class="block"><h2>Most-played opponents</h2>
+      <div class="scroll"><table class="tbl"><thead><tr><th>Opponent</th><th>Games</th><th>Record</th><th>Span</th></tr></thead><tbody>
+      {{ range . }}<tr><td>{{ if .id }}<a href="/schools/{{ .id }}/">{{ .name }}</a>{{ else }}{{ .name }}{{ end }}</td><td>{{ .n }}</td><td>{{ partial "record.html" . }}</td><td>{{ .first }}{{ if ne .first .last }}–{{ .last }}{{ end }}</td></tr>{{ end }}
+      </tbody></table></div></section>
+    {{ end }}
+  {{ else }}<p class="note">No game results on file for this program yet.</p>{{ end }}{{ end -}}
+
+    {{- $mates := where (where hugo.Data.schools "cl" $s.cl) "d" $s.d -}}
+    <section class="block"><h2>{{ .dl }}</h2>
+      <ul class="mates">{{ range sort $mates "n" }}{{ if ne .id $id }}<li><a href="/schools/{{ .id }}/"><img src="/logos/schools/{{ .logo }}" alt="" loading="lazy">{{ .n }} {{ .m }}</a></li>{{ end }}{{ end }}</ul>
+    </section>
+    <p class="note">Records come from the PINES database and may be incomplete for early seasons. Spot a mistake? Tell us.</p>
+  </div>
+</div>
+<script>
+(() => {
+  const rows = [...document.querySelectorAll('.sv-row')], chips = [...document.querySelectorAll('.sv-filter .chip')], q = document.getElementById('sv-q'), count = document.getElementById('sv-count');
+  let f = 'all';
+  function apply() {
+    const t = q.value.trim().toLowerCase(); let n = 0;
+    rows.forEach(r => {
+      const ok = (f === 'all' || r.dataset[f] === '1') && (!t || r.dataset.opps.split('|').some(o => o.includes(t)));
+      r.hidden = !ok; if (ok) n++;
+      if (t && ok) r.querySelector('details').open = true;
+    });
+    count.textContent = n === 1 ? '1 season' : n + ' seasons';
+  }
+  chips.forEach(c => c.onclick = () => { f = c.dataset.f; chips.forEach(x => x.setAttribute('aria-pressed', x === c)); apply(); });
+  q.oninput = apply;
+  const ry = document.getElementById('ro-y');
+  if (ry) ry.onchange = () => document.querySelectorAll('.ro-season').forEach(s => s.hidden = s.dataset.y !== ry.value);
+})();
+</script>

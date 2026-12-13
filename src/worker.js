@@ -1,4 +1,8 @@
-import { tickerApi } from './ticker.js';
+import { tickerApi, teamList } from './ticker.js';
+import { editsApi, liveRows } from './edits.js';
+import { articlesApi, articlePage, mediaFile, recentArticles } from './articles.js';
+import { hiddenApi, isHidden, hiddenUrls, notAvailable } from './hidden.js';
+import { record, activityApi } from './activity.js';
 
 // Love Ridden site worker
 // Runs in front of the static site (public/). Handles accounts, admin tools,
@@ -93,6 +97,12 @@ function cookieDomain(env, url) {
   return d && (url.hostname === d || url.hostname.endsWith('.' + d)) ? `; Domain=${d}` : '';
 }
 
+// Readable hint cookie so pages know to load admin mode (/admin/mode.js). It grants nothing: every admin action checks the session.
+function adminHint(env, url, on) {
+  return `lr_admin=${on ? 1 : ''}; Path=/; SameSite=Lax; Max-Age=${on ? 2592000 : 0}${url.protocol === 'https:' ? '; Secure' : ''}${cookieDomain(env, url)}`;
+}
+const withHint = (res, env, url, on) => { res.headers.append('set-cookie', adminHint(env, url, on)); return res; };
+
 function sessionCookie(env, url, token, maxAge) {
   const secure = url.protocol === 'https:' ? '; Secure' : '';
   return `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}${cookieDomain(env, url)}`;
@@ -163,10 +173,10 @@ function checkOrigin(req, env, url) {
   if (!ok) throw new HttpError(403, 'Cross-site request refused.');
 }
 
-async function body(req) {
+async function body(req, max = 100000) {
   if (!(req.headers.get('content-type') || '').includes('application/json')) throw new HttpError(415, 'Send JSON.');
   const text = await req.text();
-  if (text.length > 100000) throw new HttpError(413, 'Request too large.');
+  if (text.length > max) throw new HttpError(413, 'Request too large.');
   try { return JSON.parse(text || '{}'); } catch { throw new HttpError(400, 'Invalid JSON.'); }
 }
 
@@ -245,9 +255,17 @@ async function api(req, env, url) {
   if (tick) return withCookie(tick);
 
   // --- public ---
+  // Published editor articles (front page, The Wolf Den, anything that wants the newest stories)
+  if (path === '/api/articles/recent' && m === 'GET') {
+    return withCookie(json({ articles: await recentArticles(env, { unsyncedOnly: url.searchParams.has('new'), limit: 12 }), hidden: await hiddenUrls(env) }, 200, { 'cache-control': 'public, max-age=60' }));
+  }
+
   if (path === '/api/me' && m === 'GET') {
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
-    return withCookie(json({ user: publicUser(user), needsSetup: !count?.n, setupEnabled: !!env.SETUP_KEY }));
+    const res = withCookie(json({ user: publicUser(user), needsSetup: !count?.n, setupEnabled: !!env.SETUP_KEY }));
+    const isAdmin = !!user && user.role === 'admin' && !user.disabled;
+    const hinted = /(?:^|;\s*)lr_admin=1/.test(req.headers.get('cookie') || '');
+    return isAdmin !== hinted ? withHint(res, env, url, isAdmin) : res;
   }
 
   if (path === '/api/content' && m === 'GET') {
@@ -268,7 +286,7 @@ async function api(req, env, url) {
       .bind(email, name, 'admin', await hashPassword(pw, salt), salt, now(), now()).run();
     const cookie = await createSession(env, url, r.meta.last_row_id);
     const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(r.meta.last_row_id).first();
-    return json({ user: publicUser(u) }, 201, { 'set-cookie': cookie });
+    return withHint(json({ user: publicUser(u) }, 201, { 'set-cookie': cookie }), env, url, true);
   }
 
   if (path === '/api/login' && m === 'POST') {
@@ -288,12 +306,12 @@ async function api(req, env, url) {
     await env.DB.prepare('UPDATE users SET last_login = ? WHERE id = ?').bind(now(), u.id).run();
     await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now()).run();
     const cookie = await createSession(env, url, u.id);
-    return json({ user: publicUser(u) }, 200, { 'set-cookie': cookie });
+    return withHint(json({ user: publicUser(u) }, 200, { 'set-cookie': cookie }), env, url, u.role === 'admin');
   }
 
   if (path === '/api/logout' && m === 'POST') {
     if (tokenHash) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(tokenHash).run();
-    return json({ ok: true }, 200, { 'set-cookie': sessionCookie(env, url, '', 0) });
+    return withHint(json({ ok: true }, 200, { 'set-cookie': sessionCookie(env, url, '', 0) }), env, url, false);
   }
 
   // --- signed in ---
@@ -325,6 +343,30 @@ async function api(req, env, url) {
   // --- admin ---
   if (!path.startsWith('/api/admin/')) return fail(404, 'Not found.');
   if (user.role !== 'admin') return fail(403, 'Admins only.');
+
+  // Admin -> Activity (src/activity.js)
+  {
+    const r = await activityApi(path, m, url, env, { json, fail });
+    if (r) return r;
+  }
+
+  // Admin mode: pages hidden from the live site (src/hidden.js)
+  {
+    const r = await hiddenApi(path, m, req, env, { user, json, fail, body, now });
+    if (r) return r;
+  }
+
+  // Admin -> Editor: PINES articles (src/articles.js)
+  {
+    const r = await articlesApi(path, m, req, env, { user, json, fail, body: (q, max) => body(q, max || (path.startsWith('/api/admin/media') ? 3600000 : 700000)), now });
+    if (r) return r;
+  }
+
+  // Admin -> History: game edits reviewed as a batch (src/edits.js)
+  {
+    const r = await editsApi(path, m, req, env, { user, json, fail, body, now });
+    if (r) return r;
+  }
 
   const adminCount = async () => (await env.DB.prepare(`SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND disabled = 0`).first()).n;
 
@@ -428,6 +470,27 @@ function deniedPage(user) {
   return new Response(html, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store' } });
 }
 
+// Statewide tools that moved from The Wolf Den to PINES. Old links (including map embeds in forum posts) forward
+// to the same view on PINES. Files the Wolf Den still uses, like /wolf-den/map/stadiums.json, stay where they are.
+const PINES = 'https://pines.loveridden.com';
+export function legacyForward(url) {
+  const p = url.pathname.replace(/index\.html$/, '');
+  const q = url.searchParams;
+  if (p === '/wolf-den/map/' || p === '/wolf-den/map') return PINES + '/map/' + url.search;
+  if (p === '/wolf-den/schools/' || p === '/wolf-den/schools') {
+    const team = (q.get('team') || '').toLowerCase();
+    return PINES + (/^[a-z0-9-]{2,80}$/.test(team) ? `/schools/${team}/` : '/schools/');
+  }
+  if (p === '/wolf-den/districts/' || p === '/wolf-den/districts') {
+    // The bare page is now San Augustine's district history; only old lookups with settings forward
+    const team = (q.get('team') || '').toLowerCase(), cl = (q.get('cl') || '').toLowerCase(), d = q.get('d') || '';
+    if (/^[a-z0-9-]{2,80}$/.test(team)) return PINES + `/schools/${team}/`;
+    if (/^[1-6]a(-[12])?$/.test(cl) && /^\d{1,2}$/.test(d)) return PINES + `/districts/${d}-${cl}/`;
+    if (cl || d) return PINES + '/districts/';
+  }
+  return null;
+}
+
 function hostRoutes(env) {
   try { return JSON.parse(env.HOST_ROUTES || '{}'); } catch { return {}; }
 }
@@ -438,6 +501,11 @@ async function handle(req, env) {
   // Subdomain routing, e.g. HOST_ROUTES = {"pines.loveridden.com": "/pines"}
   const routes = hostRoutes(env);
   const prefix = routes[url.hostname];
+
+  // Photos uploaded in the article editor (any host)
+  if (url.pathname.startsWith('/media/')) { const r = await mediaFile(env, url.pathname); if (r) return r; }
+  // Stories published from the article editor, on PINES
+  if (prefix === '/pines') { const r = await articlePage(req, env, url.pathname); if (r) return r; }
   if (prefix && !url.pathname.startsWith('/api/') && !url.pathname.startsWith(prefix + '/') && url.pathname !== prefix) {
     // Pages and files that live on the main site but should also work on a subdomain
     const shared = ['/account', '/admin', '/home/', '/logos/', '/api/', '/ticker/'].some(p => url.pathname.startsWith(p));
@@ -452,8 +520,15 @@ async function handle(req, env) {
     }
   }
 
+  if (!prefix) {
+    const moved = legacyForward(url);
+    if (moved) return new Response(null, { status: 301, headers: { location: moved, 'cache-control': 'public, max-age=3600' } });
+  }
+
   if (url.pathname.startsWith('/api/')) {
-    try { return await api(req, env, url); }
+    // record() writes each successful change to the activity log (src/activity.js)
+    const schoolNames = async () => new Map((await teamList(env)).map(t => [t[0], { n: `${t[1]} ${t[2]}` }]));
+    try { return await record(req, env, url, q => api(q, env, url), { user: async () => (await currentUser(req, env, url)).user, schools: schoolNames }); }
     catch (e) {
       if (e instanceof HttpError) return fail(e.status, e.message);
       console.error(e);
@@ -461,7 +536,29 @@ async function handle(req, env) {
     }
   }
 
+  // Game histories: merge in admin edits that were submitted but aren't in the files yet, so they show right away
+  const gm = req.method === 'GET' && !prefix && url.pathname.match(/^\/wolf-den\/data\/games\/([a-z0-9-]{2,80})\.json$/);
+  if (gm && env.DB) {
+    const res = await env.ASSETS.fetch(new Request(url.href, req));
+    const data = res.ok ? await res.json().catch(() => null) : null;
+    const rows = (data && data.g) || [];
+    const live = await liveRows(env, gm[1], rows);
+    if (live !== rows) return json({ g: live }, 200, { 'cache-control': 'public, max-age=60' });
+    if (res.ok) return new Response(JSON.stringify(data), { headers: res.headers });
+    if (live.length) return json({ g: live }, 200, { 'cache-control': 'public, max-age=60' });
+  }
+
   const assetReq = url.href === req.url ? req : new Request(url.href, req);
+
+  // Pages an admin hid in admin mode: visitors get "not available", admins still see them
+  if (req.method === 'GET' && env.DB && await isHidden(env, url.pathname)) {
+    const { user } = await currentUser(req, env, url);
+    if (!user || user.role !== 'admin' || user.disabled) return notAvailable();
+    const res = await env.ASSETS.fetch(assetReq);
+    const out = new Response(res.body, res); out.headers.set('cache-control', 'private, no-store'); out.headers.set('x-robots-tag', 'noindex');
+    return out;
+  }
+
   const lock = lockFor(url.pathname, await getLocks(env));
   if (!lock) return env.ASSETS.fetch(assetReq);
 

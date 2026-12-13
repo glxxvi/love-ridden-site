@@ -7,4 +7,4 @@ disableKinds = ["taxonomy", "term"]
 
 [params]
   # Hand-built pages in static/ that belong in the sitemap
-  staticPages = ["/wolf-den/", "/wolf-den/schools/", "/wolf-den/districts/", "/wolf-den/map/", "/tools/football/"]
+  staticPages = ["/wolf-den/", "/wolf-den/stadium/", "/wolf-den/districts/", "/wolf-den/writeup/", "/tools/football/"]

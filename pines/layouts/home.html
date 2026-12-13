@@ -51,4 +51,18 @@
   {{ partial "explore.html" . }}
 </div>
 {{- end }}
+<script>
+// Stories published from the online editor since the last build show at the top of the list right away
+fetch('/api/articles/recent?new=1').then(r=>r.ok?r.json():null).then(d=>{
+  const ul=document.querySelector('.rows');if(!ul||!d)return;
+  // stories an admin hid or deleted since the last build (admins see them marked instead, in admin mode)
+  if(!/(?:^|;\s*)lr_admin=1/.test(document.cookie)){const gone=new Set((d.hidden||[]).map(u=>new URL(u).pathname));document.querySelectorAll('.rows li, a.lead').forEach(el=>{const a=el.matches('a')?el:el.querySelector('a');if(a&&gone.has(new URL(a.href).pathname))el.remove();});}
+  if(!d.articles.length)return;
+  const e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const day=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const have=new Set([...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href')));
+  const html=d.articles.filter(a=>!have.has(a.path)).map(a=>`<li data-teams="${e(a.teams.join(' '))}"><a href="${e(a.path)}"><div class="pair">${a.logos.length?a.logos.map(l=>`<img src="/logos/schools/${e(l)}" alt="" width="40" height="40" loading="lazy">`).join(''):'<span class="solo"><img src="/brand/pines-e3-light.svg" alt=""></span>'}</div><div>${a.label?`<p class="kick">${e(a.label)}</p>`:''}<h3>${e(a.title)}</h3><p class="by">${e(day(a.date))} · Just in</p></div></a></li>`).join('');
+  ul.insertAdjacentHTML('afterbegin',html);
+}).catch(()=>{});
+</script>
 {{ end }}

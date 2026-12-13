@@ -1,0 +1,4453 @@
+{
+"team": "san-augustine-wolves",
+"seasons": {
+"2013": {
+"players": [
+{
+"no": "1",
+"name": "JaDarius Brown",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-11",
+"wt": 148,
+"cap": false
+},
+{
+"no": "2",
+"name": "Paul Jones",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-5",
+"wt": 163,
+"cap": false
+},
+{
+"no": "3",
+"name": "JaDarian Taylor",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 165,
+"cap": false
+},
+{
+"no": "4",
+"name": "Dez Randle",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-3",
+"wt": 182,
+"cap": false
+},
+{
+"no": "5",
+"name": "Keonte Watts",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-10",
+"wt": 160,
+"cap": false
+},
+{
+"no": "6",
+"name": "TyRae Johnson",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-1",
+"wt": 150,
+"cap": false
+},
+{
+"no": "7",
+"name": "Jarvis Smith",
+"pos": "ATH, DB",
+"cl": "Senior",
+"ht": "6-3",
+"wt": 185,
+"cap": false
+},
+{
+"no": "8",
+"name": "Ben Eberlan",
+"pos": "K, P",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 165,
+"cap": false
+},
+{
+"no": "9",
+"name": "LaDarius Greer",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 158,
+"cap": false
+},
+{
+"no": "10",
+"name": "Jamikel Roberts",
+"pos": "QB, DB",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 165,
+"cap": false
+},
+{
+"no": "11",
+"name": "Anwar Davis",
+"pos": "RB, DB",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 165,
+"cap": false
+},
+{
+"no": "12",
+"name": "Javen Taylor",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-2",
+"wt": 160,
+"cap": false
+},
+{
+"no": "13",
+"name": "Antonio Edwards",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-6",
+"wt": 138,
+"cap": false
+},
+{
+"no": "15",
+"name": "AJ Miller",
+"pos": "TE, LB",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 155,
+"cap": false
+},
+{
+"no": "18",
+"name": "Kordell Parks",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-6",
+"wt": 135,
+"cap": false
+},
+{
+"no": "25",
+"name": "Charles Suell",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 160,
+"cap": false
+},
+{
+"no": "32",
+"name": "Jeremy Jenkins",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-6",
+"wt": 170,
+"cap": false
+},
+{
+"no": "33",
+"name": "Jaylon Taylor",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 139,
+"cap": false
+},
+{
+"no": "50",
+"name": "Y'Venske Rushing",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-11",
+"wt": 224,
+"cap": false
+},
+{
+"no": "52",
+"name": "Cer'Charvis Berry",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 175,
+"cap": false
+},
+{
+"no": "55",
+"name": "DeSavion Crane",
+"pos": "OL, LB",
+"cl": "Freshman",
+"ht": "5-8",
+"wt": 200,
+"cap": false
+},
+{
+"no": "60/75",
+"name": "Edward Barnes",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-1",
+"wt": 220,
+"cap": false
+},
+{
+"no": "65",
+"name": "Desmond Tanner",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 200,
+"cap": false
+},
+{
+"no": "70",
+"name": "Justus Edwards",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 179,
+"cap": false
+},
+{
+"no": "74",
+"name": "Jarvis Payne",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 320,
+"cap": false
+},
+{
+"no": "99",
+"name": "Cer'Charvic Berry",
+"pos": "TE, DL",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 175,
+"cap": false
+}
+],
+"coach": "Donald Hubbard",
+"staff": []
+},
+"2014": {
+"players": [
+{
+"no": "1",
+"name": "Mark Nash",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 145,
+"cap": false
+},
+{
+"no": "2",
+"name": "Quay Johnson",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "5-4",
+"wt": 135,
+"cap": false
+},
+{
+"no": "2",
+"name": "Quey Handy",
+"pos": "RB, LB",
+"cl": "Freshman",
+"ht": "5-5",
+"wt": 150,
+"cap": false
+},
+{
+"no": "3",
+"name": "JaDarian Taylor",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 165,
+"cap": false
+},
+{
+"no": "4",
+"name": "Javen Taylor",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 165,
+"cap": false
+},
+{
+"no": "5",
+"name": "Keonte Watts",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 180,
+"cap": false
+},
+{
+"no": "6",
+"name": "TyRae Johnson",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-3",
+"wt": 162,
+"cap": false
+},
+{
+"no": "7",
+"name": "Antonio Edwards",
+"pos": "RB, DB",
+"cl": "Senior",
+"ht": "5-6",
+"wt": 138,
+"cap": false
+},
+{
+"no": "10",
+"name": "Jamikel Roberts",
+"pos": "QB, DB",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 180,
+"cap": false
+},
+{
+"no": "11",
+"name": "Kenneth Davis Jr.",
+"pos": "RB, LB",
+"cl": "Freshman",
+"ht": "5-9",
+"wt": 170,
+"cap": false
+},
+{
+"no": "12",
+"name": "Chris Rodgers",
+"pos": "WR, DL",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 165,
+"cap": false
+},
+{
+"no": "18",
+"name": "Kordell Parks",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 135,
+"cap": false
+},
+{
+"no": "19",
+"name": "JaChristopher Holman",
+"pos": "DL",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 150,
+"cap": false
+},
+{
+"no": "22",
+"name": "Darius Murray",
+"pos": "RB, LB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 170,
+"cap": false
+},
+{
+"no": "25",
+"name": "Charles Suell",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 170,
+"cap": false
+},
+{
+"no": "32",
+"name": "Jeremy Jenkins",
+"pos": "RB, LB",
+"cl": "Senior",
+"ht": "5-6",
+"wt": 200,
+"cap": false
+},
+{
+"no": "33",
+"name": "Jaylon Taylor",
+"pos": "DB",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 139,
+"cap": false
+},
+{
+"no": "40",
+"name": "D'juanyel Weathered",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-5",
+"wt": 180,
+"cap": false
+},
+{
+"no": "50",
+"name": "Yvenske Rushing",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 224,
+"cap": false
+},
+{
+"no": "52",
+"name": "Cer'Charvis Berry",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 200,
+"cap": false
+},
+{
+"no": "55",
+"name": "DeSavion Crane",
+"pos": "OL, LB",
+"cl": "Sophomore",
+"ht": "5-10",
+"wt": 210,
+"cap": false
+},
+{
+"no": "60",
+"name": "Tanner Rodriguez",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-2",
+"wt": 250,
+"cap": false
+},
+{
+"no": "62",
+"name": "Frisco Olvera",
+"pos": "LB",
+"cl": "Junior",
+"ht": "5-5",
+"wt": 160,
+"cap": false
+},
+{
+"no": "65",
+"name": "Paul Jones",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-5",
+"wt": 163,
+"cap": false
+},
+{
+"no": "70",
+"name": "Tory Bluford",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 311,
+"cap": false
+},
+{
+"no": "73",
+"name": "Jesse Cortes",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 300,
+"cap": false
+},
+{
+"no": "74",
+"name": "Thomas Green",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "6-1",
+"wt": 315,
+"cap": false
+},
+{
+"no": "75",
+"name": "Edward Barnes",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-1",
+"wt": 300,
+"cap": false
+},
+{
+"no": "99",
+"name": "Cer'Charvic Berry",
+"pos": "TE, DL",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 190,
+"cap": false
+}
+],
+"coach": "Donald Hubbard",
+"staff": []
+},
+"2015": {
+"players": [
+{
+"no": "1",
+"name": "Mark Nash",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 145,
+"cap": false
+},
+{
+"no": "2/12",
+"name": "Gavin Murr",
+"pos": "QB, DB",
+"cl": "Sophomore",
+"ht": "5-10",
+"wt": 170,
+"cap": false
+},
+{
+"no": "3",
+"name": "Zavonte Garrett",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 170,
+"cap": false
+},
+{
+"no": "4",
+"name": "Charles Suell",
+"pos": "RB, LB",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 170,
+"cap": false
+},
+{
+"no": "5",
+"name": "Keonte Watts",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 170,
+"cap": false
+},
+{
+"no": "6",
+"name": "JaChristian Lovell",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "5-9",
+"wt": 150,
+"cap": false
+},
+{
+"no": "6/33",
+"name": "TyPatrick Bluford",
+"pos": "DL",
+"cl": "Freshman",
+"ht": "5-10",
+"wt": 175,
+"cap": false
+},
+{
+"no": "7",
+"name": "Chris Rodgers",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 165,
+"cap": false
+},
+{
+"no": "8",
+"name": "Ke'Dreln Holman",
+"pos": "WR, DL",
+"cl": "Sophomore",
+"ht": "5-11",
+"wt": 160,
+"cap": false
+},
+{
+"no": "9",
+"name": "Quen Holman",
+"pos": "DL",
+"cl": "Freshman",
+"ht": "5-5",
+"wt": 240,
+"cap": false
+},
+{
+"no": "10",
+"name": "JaDarius Holman",
+"pos": "DL",
+"cl": "Freshman",
+"ht": "5-10",
+"wt": 180,
+"cap": false
+},
+{
+"no": "11",
+"name": "Kenneth Davis Jr.",
+"pos": "RB, LB",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 180,
+"cap": false
+},
+{
+"no": "13",
+"name": "QuenTyvian Borders",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "6-2",
+"wt": 180,
+"cap": false
+},
+{
+"no": "15",
+"name": "Christion Holman",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 143,
+"cap": false
+},
+{
+"no": "18",
+"name": "Kordell Parks",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 135,
+"cap": false
+},
+{
+"no": "19",
+"name": "Hunter Mosley",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 145,
+"cap": false
+},
+{
+"no": "22",
+"name": "Darius Murray",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 170,
+"cap": false
+},
+{
+"no": "25",
+"name": "Quay Johnson",
+"pos": "ATH, LB",
+"cl": "Sophomore",
+"ht": "5-5",
+"wt": 165,
+"cap": false
+},
+{
+"no": "32",
+"name": "Aaron Smith",
+"pos": "LB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 170,
+"cap": false
+},
+{
+"no": "33",
+"name": "Jakorvian Porter",
+"pos": "LB",
+"cl": "Freshman",
+"ht": "5-9",
+"wt": 175,
+"cap": false
+},
+{
+"no": "40",
+"name": "River Studdard",
+"pos": "DL",
+"cl": "Senior",
+"ht": "5-11",
+"wt": 165,
+"cap": false
+},
+{
+"no": "50",
+"name": "D'juanyel Weathered",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-5",
+"wt": 158,
+"cap": false
+},
+{
+"no": "52",
+"name": "Cer'Charvis Berry",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 200,
+"cap": false
+},
+{
+"no": "55",
+"name": "DeSavion Crane",
+"pos": "DL",
+"cl": "Junior",
+"ht": "5-11",
+"wt": 230,
+"cap": false
+},
+{
+"no": "60",
+"name": "Tanner Rodriguez",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-2",
+"wt": 265,
+"cap": false
+},
+{
+"no": "62",
+"name": "Frisco Olvera",
+"pos": "LB",
+"cl": "Senior",
+"ht": "5-5",
+"wt": 178,
+"cap": false
+},
+{
+"no": "65",
+"name": "Xavier Wade",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 170,
+"cap": false
+},
+{
+"no": "70",
+"name": "Jesse Cortes",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 245,
+"cap": false
+},
+{
+"no": "73",
+"name": "Jose Ocon",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-1",
+"wt": 288,
+"cap": false
+},
+{
+"no": "74",
+"name": "Thomas Green",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-2",
+"wt": 300,
+"cap": false
+},
+{
+"no": "75",
+"name": "Zay Harrison",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 250,
+"cap": false
+},
+{
+"no": "85",
+"name": "Hunter Carpenter",
+"pos": "LB",
+"cl": "Freshman",
+"ht": "5-5",
+"wt": 170,
+"cap": false
+},
+{
+"no": "88",
+"name": "Juan Rubio",
+"pos": "WR",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 120,
+"cap": false
+},
+{
+"no": "99",
+"name": "Cer'Charvic Berry",
+"pos": "TE, DL",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 185,
+"cap": false
+}
+],
+"coach": "Marty Murr",
+"staff": []
+},
+"2016": {
+"players": [
+{
+"no": "1",
+"name": "Gavin Murr",
+"pos": "QB, DB",
+"cl": "Junior",
+"ht": "5-11",
+"wt": 180,
+"cap": false
+},
+{
+"no": "2",
+"name": "Kenneth Davis Jr.",
+"pos": "RB, DB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 185,
+"cap": false
+},
+{
+"no": "3",
+"name": "Dre Calhoun",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-4",
+"wt": 175,
+"cap": false
+},
+{
+"no": "4",
+"name": "Tristan Jordan",
+"pos": "RB, DL",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 162,
+"cap": false
+},
+{
+"no": "5",
+"name": "JaChristian Lovell",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-10",
+"wt": 160,
+"cap": false
+},
+{
+"no": "6",
+"name": "Justin Jenkins",
+"pos": "ATH, DB",
+"cl": "Freshman",
+"ht": "5-5",
+"wt": 145,
+"cap": false
+},
+{
+"no": "7",
+"name": "Dakenyon Davis",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-6",
+"wt": 145,
+"cap": false
+},
+{
+"no": "8",
+"name": "Ke'Dreln Holman",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 160,
+"cap": false
+},
+{
+"no": "10",
+"name": "SirMarion Cartwright",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 150,
+"cap": false
+},
+{
+"no": "11",
+"name": "Tijayvian Thomas-Davis",
+"pos": "ATH, DB",
+"cl": "Freshman",
+"ht": "5-8",
+"wt": 143,
+"cap": false
+},
+{
+"no": "12",
+"name": "Cedric Thomas",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-1",
+"wt": 168,
+"cap": false
+},
+{
+"no": "13",
+"name": "QuenTyvian Borders",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-2",
+"wt": 180,
+"cap": false
+},
+{
+"no": "15",
+"name": "Christion Holman",
+"pos": "WR, LB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 138,
+"cap": false
+},
+{
+"no": "18",
+"name": "Tyrandis Johnson",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "5-5",
+"wt": 150,
+"cap": false
+},
+{
+"no": "18",
+"name": "TyDerius McCoy",
+"pos": "WR, DL",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 200,
+"cap": false
+},
+{
+"no": "22",
+"name": "Paul Nash",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-5",
+"wt": 120,
+"cap": false
+},
+{
+"no": "24",
+"name": "Alberto Bahena",
+"pos": "WR, LB",
+"cl": "Junior",
+"ht": "5-4",
+"wt": 170,
+"cap": false
+},
+{
+"no": "25/43",
+"name": "Quay Johnson",
+"pos": "ATH, LB",
+"cl": "Junior",
+"ht": "5-5",
+"wt": 170,
+"cap": false
+},
+{
+"no": "28",
+"name": "Zack Garcia",
+"pos": "LB",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 150,
+"cap": false
+},
+{
+"no": "32",
+"name": "JaVarius Miller",
+"pos": "ATH, DL",
+"cl": "Freshman",
+"ht": "6-1",
+"wt": 170,
+"cap": false
+},
+{
+"no": "33",
+"name": "Eduardo Lara",
+"pos": "P",
+"cl": "Sophomore",
+"ht": "5-10",
+"wt": 205,
+"cap": false
+},
+{
+"no": "40",
+"name": "Jakorvian Porter",
+"pos": "LB",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 210,
+"cap": false
+},
+{
+"no": "50",
+"name": "Aaron Smith",
+"pos": "LB",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 170,
+"cap": false
+},
+{
+"no": "52",
+"name": "Hunter Carpenter",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-6",
+"wt": 220,
+"cap": false
+},
+{
+"no": "53",
+"name": "JaDarius Holman",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-1",
+"wt": 213,
+"cap": false
+},
+{
+"no": "54",
+"name": "Oscar Cordova",
+"pos": "OL, LB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 180,
+"cap": false
+},
+{
+"no": "55",
+"name": "DeSavion Crane",
+"pos": "LB",
+"cl": "Senior",
+"ht": "5-11",
+"wt": 230,
+"cap": false
+},
+{
+"no": "60",
+"name": "Tanner Rodriguez",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 280,
+"cap": false
+},
+{
+"no": "62",
+"name": "TyPatrick Bluford",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-1",
+"wt": 185,
+"cap": false
+},
+{
+"no": "65",
+"name": "Donta Barnes Jr.",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "6-0",
+"wt": 230,
+"cap": false
+},
+{
+"no": "70",
+"name": "Jesse Cortes",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 190,
+"cap": false
+},
+{
+"no": "72",
+"name": "Eulalio Carranza",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-9",
+"wt": 230,
+"cap": false
+},
+{
+"no": "74",
+"name": "Quen Holman",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-5",
+"wt": 250,
+"cap": false
+},
+{
+"no": "75",
+"name": "Tvantae Borders",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 145,
+"cap": false
+},
+{
+"no": "76",
+"name": "Jose Ocon",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-1",
+"wt": 300,
+"cap": false
+},
+{
+"no": "88",
+"name": "Juan Rubio",
+"pos": "WR, LB",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 125,
+"cap": false
+}
+],
+"coach": "Marty Murr",
+"staff": []
+},
+"2017": {
+"players": [
+{
+"no": "1",
+"name": "Gavin Murr",
+"pos": "QB, K",
+"cl": "Senior",
+"ht": "5-11",
+"wt": 185,
+"cap": false
+},
+{
+"no": "2",
+"name": "Tijayvian Thomas-Davis",
+"pos": "RB, DB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 143,
+"cap": false
+},
+{
+"no": "3/33",
+"name": "Kevorian Barnes",
+"pos": "RB, DB",
+"cl": "Freshman",
+"ht": "5-7",
+"wt": 145,
+"cap": false
+},
+{
+"no": "4",
+"name": "Cordell Teel",
+"pos": "WR, LB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 150,
+"cap": false
+},
+{
+"no": "5",
+"name": "Tyrandis Johnson",
+"pos": "WR, DL",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 163,
+"cap": false
+},
+{
+"no": "6",
+"name": "Justin Jenkins",
+"pos": "ATH, DB",
+"cl": "Sophomore",
+"ht": "5-5",
+"wt": 145,
+"cap": false
+},
+{
+"no": "7",
+"name": "DelMarquise Barnes",
+"pos": "ATH, DB",
+"cl": "Freshman",
+"ht": "5-8",
+"wt": 145,
+"cap": false
+},
+{
+"no": "8",
+"name": "DelKristoffer Wade",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 173,
+"cap": false
+},
+{
+"no": "10",
+"name": "SirMarion Cartwright",
+"pos": "DB",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 160,
+"cap": false
+},
+{
+"no": "11",
+"name": "Kenneth Davis Jr.",
+"pos": "RB, LB",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 190,
+"cap": false
+},
+{
+"no": "12",
+"name": "Cedric Thomas",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 168,
+"cap": false
+},
+{
+"no": "13",
+"name": "QuenTyvian Borders",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 180,
+"cap": false
+},
+{
+"no": "15",
+"name": "Christion Holman",
+"pos": "WR, LB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 147,
+"cap": false
+},
+{
+"no": "18",
+"name": "TyDerius McCoy",
+"pos": "WR, DL",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 200,
+"cap": false
+},
+{
+"no": "22",
+"name": "Tank Malone",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "6-1",
+"wt": 148,
+"cap": false
+},
+{
+"no": "24",
+"name": "JaVarius Miller",
+"pos": "WR, DL",
+"cl": "Sophomore",
+"ht": "6-2",
+"wt": 185,
+"cap": false
+},
+{
+"no": "28",
+"name": "JaBryson Crane",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "5-9",
+"wt": 155,
+"cap": false
+},
+{
+"no": "40",
+"name": "Carlos Acosta",
+"pos": "DL",
+"cl": "Freshman",
+"ht": "5-6",
+"wt": 195,
+"cap": false
+},
+{
+"no": "43",
+"name": "Quay Johnson",
+"pos": "ATH, LB",
+"cl": "Senior",
+"ht": "5-5",
+"wt": 168,
+"cap": false
+},
+{
+"no": "50",
+"name": "TyPatrick Bluford",
+"pos": "DL",
+"cl": "Junior",
+"ht": "6-1",
+"wt": 200,
+"cap": false
+},
+{
+"no": "52",
+"name": "Hunter Carpenter",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-6",
+"wt": 210,
+"cap": false
+},
+{
+"no": "53",
+"name": "JaDarius Holman",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-2",
+"wt": 195,
+"cap": false
+},
+{
+"no": "54",
+"name": "Alberto Bahena",
+"pos": "LB",
+"cl": "Junior",
+"ht": "5-4",
+"wt": 180,
+"cap": false
+},
+{
+"no": "55",
+"name": "Donta Barnes Jr.",
+"pos": "OL, LB",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 220,
+"cap": false
+},
+{
+"no": "60",
+"name": "Eduardo Lara",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 225,
+"cap": false
+},
+{
+"no": "62",
+"name": "Corey Clifton Jr.",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-10",
+"wt": 242,
+"cap": false
+},
+{
+"no": "65",
+"name": "Eulalio Carranza",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 220,
+"cap": false
+},
+{
+"no": "70",
+"name": "Kylar Hargrove",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-10",
+"wt": 255,
+"cap": false
+},
+{
+"no": "72",
+"name": "Kody Page",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-1",
+"wt": 305,
+"cap": false
+},
+{
+"no": "73",
+"name": "Quen Holman",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-5",
+"wt": 240,
+"cap": false
+},
+{
+"no": "74",
+"name": "Thomas Green",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 327,
+"cap": false
+},
+{
+"no": "75",
+"name": "Zay Harrison",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 275,
+"cap": false
+},
+{
+"no": "76",
+"name": "Jose Ocon",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 296,
+"cap": false
+},
+{
+"no": "99",
+"name": "Zack Garcia",
+"pos": "LB",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 165,
+"cap": false
+}
+],
+"coach": "Marty Murr",
+"staff": []
+},
+"2018": {
+"players": [
+{
+"no": "2",
+"name": "Tyrandis Johnson",
+"pos": "WR, LB",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 163,
+"cap": false
+},
+{
+"no": "3/6",
+"name": "Justin Jenkins",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 160,
+"cap": false
+},
+{
+"no": "3/6",
+"name": "Justin Jenkins",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 160,
+"cap": false
+},
+{
+"no": "4",
+"name": "Kevorian Barnes",
+"pos": "RB, LB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 170,
+"cap": false
+},
+{
+"no": "5",
+"name": "DelMarquise Barnes",
+"pos": "QB, DB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 155,
+"cap": false
+},
+{
+"no": "6",
+"name": "Jia'Kezz Davis",
+"pos": "WR, LB",
+"cl": "Senior",
+"ht": "5-11",
+"wt": 200,
+"cap": false
+},
+{
+"no": "6",
+"name": "Pedro Bahena",
+"pos": "LB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": null,
+"cap": false
+},
+{
+"no": "7",
+"name": "JaChristian Lovell",
+"pos": "CB",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 170,
+"cap": false
+},
+{
+"no": "8",
+"name": "Lamarrien Teagle",
+"pos": "RB, LB",
+"cl": "Freshman",
+"ht": "5-7",
+"wt": 165,
+"cap": false
+},
+{
+"no": "9/18",
+"name": "Tavoreion Lane",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-1",
+"wt": 145,
+"cap": false
+},
+{
+"no": "10",
+"name": "TyPatrick Bluford",
+"pos": "DE",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 225,
+"cap": false
+},
+{
+"no": "11",
+"name": "Tijayvian Thomas-Davis",
+"pos": "ATH, DB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 143,
+"cap": false
+},
+{
+"no": "12",
+"name": "Demetrice Martin",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 150,
+"cap": false
+},
+{
+"no": "13/54",
+"name": "Alberto Bahena",
+"pos": "WR, LB",
+"cl": "Senior",
+"ht": "5-4",
+"wt": 180,
+"cap": false
+},
+{
+"no": "15",
+"name": "Reco Burrell",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 145,
+"cap": false
+},
+{
+"no": "22",
+"name": "Tank Malone",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 170,
+"cap": false
+},
+{
+"no": "24",
+"name": "JaVarius Miller",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-2",
+"wt": 190,
+"cap": false
+},
+{
+"no": "25/52",
+"name": "Jeremiah Watts",
+"pos": "TE, DL",
+"cl": "Junior",
+"ht": "6-1",
+"wt": 210,
+"cap": false
+},
+{
+"no": "28",
+"name": "Tycorion Porter",
+"pos": "QB, DB",
+"cl": "Freshman",
+"ht": "5-7",
+"wt": 170,
+"cap": false
+},
+{
+"no": "29",
+"name": "Larry Clifton Jr.",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "5-3",
+"wt": 120,
+"cap": false
+},
+{
+"no": "50",
+"name": "Corey Clifton",
+"pos": "DL",
+"cl": "Sophomore",
+"ht": "5-10",
+"wt": 240,
+"cap": false
+},
+{
+"no": "52",
+"name": "Hunter Carpenter",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-6",
+"wt": 210,
+"cap": false
+},
+{
+"no": "53",
+"name": "JaDarius Holman",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 195,
+"cap": false
+},
+{
+"no": "54",
+"name": "TyDarius Booker",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 178,
+"cap": false
+},
+{
+"no": "55",
+"name": "Donta Barnes Jr.",
+"pos": "OL, LB",
+"cl": "Sophomore",
+"ht": "6-1",
+"wt": 220,
+"cap": false
+},
+{
+"no": "60",
+"name": "Eduardo Lara",
+"pos": "OL",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 230,
+"cap": false
+},
+{
+"no": "62",
+"name": "Dezz Watts",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 255,
+"cap": false
+},
+{
+"no": "65",
+"name": "Eulalio Carranza",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 235,
+"cap": false
+},
+{
+"no": "66/70",
+"name": "Tvantae Borders",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 160,
+"cap": false
+},
+{
+"no": "72",
+"name": "Kylar Hargrove",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-10",
+"wt": 265,
+"cap": false
+},
+{
+"no": "73",
+"name": "Michael Hightower",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-8",
+"wt": 208,
+"cap": false
+},
+{
+"no": "74",
+"name": "Seth Stephens",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-3",
+"wt": 310,
+"cap": false
+},
+{
+"no": "75",
+"name": "Kody Page",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-3",
+"wt": 320,
+"cap": false
+},
+{
+"no": "76",
+"name": "Braiden Ferguson",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-6",
+"wt": 180,
+"cap": false
+},
+{
+"no": "81",
+"name": "ZyAire Tanner",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "6-0",
+"wt": 160,
+"cap": false
+},
+{
+"no": "88",
+"name": "Michael Rodriguez",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 145,
+"cap": false
+},
+{
+"no": "99",
+"name": "Zack Garcia",
+"pos": "TE, LB",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 170,
+"cap": false
+}
+],
+"coach": "Marty Murr",
+"staff": []
+},
+"2019": {
+"players": [
+{
+"no": "1",
+"name": "Jayden Hicks",
+"pos": "QB, DB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 165,
+"cap": false
+},
+{
+"no": "2",
+"name": "Tyrandis Johnson",
+"pos": "WR, LB",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 163,
+"cap": false
+},
+{
+"no": "3",
+"name": "Justin Jenkins",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "5-6",
+"wt": 140,
+"cap": false
+},
+{
+"no": "3",
+"name": "Larry Clifton Jr",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-3",
+"wt": 115,
+"cap": false
+},
+{
+"no": "4",
+"name": "Kevorian Barnes",
+"pos": "RB, DB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 181,
+"cap": false
+},
+{
+"no": "5",
+"name": "Devon Moore",
+"pos": "WR, FS",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 135,
+"cap": false
+},
+{
+"no": "6",
+"name": "Pedro Bahena",
+"pos": "LB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 185,
+"cap": false
+},
+{
+"no": "7",
+"name": "DelMarquise Barnes",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 155,
+"cap": false
+},
+{
+"no": "8",
+"name": "ZyAire Tanner",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "6-1",
+"wt": 160,
+"cap": false
+},
+{
+"no": "9",
+"name": "Ezequiel Cabriales",
+"pos": "DB",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 131,
+"cap": false
+},
+{
+"no": "10",
+"name": "Donta Barnes Jr.",
+"pos": "TE, LB",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 235,
+"cap": false
+},
+{
+"no": "11",
+"name": "Tijayvian Thomas-Davis",
+"pos": "ATH, DB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 160,
+"cap": false
+},
+{
+"no": "12",
+"name": "Jairus Crane",
+"pos": "RB, LB",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 140,
+"cap": false
+},
+{
+"no": "13",
+"name": "Lamarrien Teagle",
+"pos": "RB, LB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 170,
+"cap": false
+},
+{
+"no": "18",
+"name": "Jsaul Landaverde",
+"pos": "K",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 135,
+"cap": false
+},
+{
+"no": "22",
+"name": "Tank Malone",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 175,
+"cap": false
+},
+{
+"no": "24",
+"name": "JaVarius Miller",
+"pos": "WR, DB, LB",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 204,
+"cap": false
+},
+{
+"no": "25/53",
+"name": "Jeremiah Watts",
+"pos": "TE, OL, DL",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 218,
+"cap": false
+},
+{
+"no": "28",
+"name": "Tycorion Porter",
+"pos": "QB, DB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 170,
+"cap": false
+},
+{
+"no": "33",
+"name": "Tyler Clardy",
+"pos": "RB, LB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 158,
+"cap": false
+},
+{
+"no": "40",
+"name": "Criston Simmons",
+"pos": "RB, LB",
+"cl": "Freshman",
+"ht": "5-10",
+"wt": 225,
+"cap": false
+},
+{
+"no": "50",
+"name": "Corey Clifton",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 280,
+"cap": false
+},
+{
+"no": "52",
+"name": "Michael Hightower",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 220,
+"cap": false
+},
+{
+"no": "53",
+"name": "Jolon Garner",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-6",
+"wt": 190,
+"cap": false
+},
+{
+"no": "54",
+"name": "TyDarius Booker",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 185,
+"cap": false
+},
+{
+"no": "55",
+"name": "Braylon Simmons",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 225,
+"cap": false
+},
+{
+"no": "60",
+"name": "Eduardo Lara",
+"pos": "OL, DL, P",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 245,
+"cap": false
+},
+{
+"no": "62",
+"name": "Dezz Watts",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 255,
+"cap": false
+},
+{
+"no": "65",
+"name": "Eulalio Carranza",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 235,
+"cap": false
+},
+{
+"no": "66",
+"name": "Dylan Caldwell",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "6-0",
+"wt": 175,
+"cap": false
+},
+{
+"no": "66",
+"name": "Carlos Acosta",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-6",
+"wt": 200,
+"cap": false
+},
+{
+"no": "70",
+"name": "Greg Martin",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "6-0",
+"wt": 245,
+"cap": false
+},
+{
+"no": "72",
+"name": "Kylar Hargrove",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 295,
+"cap": false
+},
+{
+"no": "74",
+"name": "Seth Stephens",
+"pos": "OL, DL, P",
+"cl": "Senior",
+"ht": "6-5",
+"wt": 340,
+"cap": false
+},
+{
+"no": "75",
+"name": "Kody Page",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-4",
+"wt": 330,
+"cap": false
+},
+{
+"no": "76",
+"name": "Braiden Ferguson",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-6",
+"wt": 180,
+"cap": false
+},
+{
+"no": "77",
+"name": "Decoreyun Clifton",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "6-1",
+"wt": 250,
+"cap": false
+},
+{
+"no": "81",
+"name": "Jacob Fletcher",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 140,
+"cap": false
+},
+{
+"no": "85",
+"name": "Gabriel Hoffman",
+"pos": "WR, DB, P",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 155,
+"cap": false
+},
+{
+"no": "88",
+"name": "Michael Rodriguez",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 145,
+"cap": false
+},
+{
+"no": "99",
+"name": "Zack Garcia",
+"pos": "TE, LB",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 190,
+"cap": false
+}
+],
+"coach": "Marty Murr",
+"staff": []
+},
+"2020": {
+"players": [
+{
+"no": "1",
+"name": "Tycorion Porter",
+"pos": "QB, DB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 180,
+"cap": false
+},
+{
+"no": "2",
+"name": "Dequincy Williams",
+"pos": "WR, DL",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 190,
+"cap": false
+},
+{
+"no": "3",
+"name": "Larry Clifton Jr.",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-4",
+"wt": 135,
+"cap": false
+},
+{
+"no": "4",
+"name": "Kevorian Barnes",
+"pos": "RB, LB",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 195,
+"cap": false
+},
+{
+"no": "5",
+"name": "Gabriel Hoffman",
+"pos": "WR, DB, P",
+"cl": "Junior",
+"ht": "6-1",
+"wt": 165,
+"cap": false
+},
+{
+"no": "6",
+"name": "Pedro Bahena",
+"pos": "LB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 185,
+"cap": false
+},
+{
+"no": "6",
+"name": "Jamorian Henderson",
+"pos": "ATH, DB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 140,
+"cap": false
+},
+{
+"no": "7",
+"name": "DelMarquise Barnes",
+"pos": "QB, WR, FS",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 160,
+"cap": false
+},
+{
+"no": "8",
+"name": "ZyAire Tanner",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-2",
+"wt": 170,
+"cap": false
+},
+{
+"no": "9",
+"name": "Lamarrien Teagle",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 170,
+"cap": false
+},
+{
+"no": "10",
+"name": "Criston Simmons",
+"pos": "RB, LB",
+"cl": "Sophomore",
+"ht": "5-10",
+"wt": 225,
+"cap": false
+},
+{
+"no": "11",
+"name": "Tyler Clardy",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 158,
+"cap": false
+},
+{
+"no": "12",
+"name": "Jairus Crane",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 170,
+"cap": false
+},
+{
+"no": "13",
+"name": "Jakerrick Stripling",
+"pos": "WR, LB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 175,
+"cap": false
+},
+{
+"no": "15",
+"name": "Michael Rodriguez",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 150,
+"cap": false
+},
+{
+"no": "18",
+"name": "Jsaul Landaverde",
+"pos": "K, WR, DB",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 140,
+"cap": false
+},
+{
+"no": "22",
+"name": "Hunter Hightower",
+"pos": "QB, LB",
+"cl": "Freshman",
+"ht": "6-0",
+"wt": 175,
+"cap": false
+},
+{
+"no": "24",
+"name": "DaGavin Hale",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-3",
+"wt": 170,
+"cap": false
+},
+{
+"no": "25",
+"name": "Kade Perry",
+"pos": "TE, DE",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 180,
+"cap": false
+},
+{
+"no": "28",
+"name": "Edwin Moreno",
+"pos": "K",
+"cl": "Freshman",
+"ht": "5-3",
+"wt": 115,
+"cap": false
+},
+{
+"no": "33",
+"name": "Demarion Teagle",
+"pos": "RB, DB",
+"cl": "Freshman",
+"ht": "5-7",
+"wt": 160,
+"cap": false
+},
+{
+"no": "40",
+"name": "Javien Black",
+"pos": "WR, LB",
+"cl": "Freshman",
+"ht": "6-2",
+"wt": 185,
+"cap": false
+},
+{
+"no": "50",
+"name": "Corey Clifton",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 245,
+"cap": false
+},
+{
+"no": "52",
+"name": "Braylon Simmons",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 235,
+"cap": false
+},
+{
+"no": "53",
+"name": "Jolon Garner",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 220,
+"cap": false
+},
+{
+"no": "54",
+"name": "Aidan Davis",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-11",
+"wt": 180,
+"cap": false
+},
+{
+"no": "55",
+"name": "Michael Hightower",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 220,
+"cap": false
+},
+{
+"no": "60",
+"name": "Nathaniel Taylor",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 215,
+"cap": false
+},
+{
+"no": "65",
+"name": "Charlie Carranza",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-9",
+"wt": 215,
+"cap": false
+},
+{
+"no": "66",
+"name": "Treyvion Jones",
+"pos": "DL",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 174,
+"cap": false
+},
+{
+"no": "66",
+"name": "Dylan Caldwell",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-1",
+"wt": 197,
+"cap": false
+},
+{
+"no": "72",
+"name": "Kylar Hargrove",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 295,
+"cap": false
+},
+{
+"no": "72",
+"name": "Jayce Williamson",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-8",
+"wt": 275,
+"cap": false
+},
+{
+"no": "73",
+"name": "Kevin Boyer",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 180,
+"cap": false
+},
+{
+"no": "75",
+"name": "Kurt Perry",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-4",
+"wt": 255,
+"cap": false
+},
+{
+"no": "76",
+"name": "Braiden Ferguson",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-6",
+"wt": 176,
+"cap": false
+},
+{
+"no": "77",
+"name": "Decoreyun Clifton",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-2",
+"wt": 270,
+"cap": false
+},
+{
+"no": "81",
+"name": "Jacob Carmichael",
+"pos": "WR, DL",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 140,
+"cap": false
+},
+{
+"no": "85",
+"name": "Javian Stewart",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-11",
+"wt": 150,
+"cap": false
+}
+],
+"coach": "Marty Murr",
+"staff": []
+},
+"2021": {
+"players": [
+{
+"no": "1",
+"name": "Tycorion Porter",
+"pos": "QB, DB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 180,
+"cap": false
+},
+{
+"no": "2",
+"name": "Talarrian Lister",
+"pos": "ATH, DB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 145,
+"cap": false
+},
+{
+"no": "2",
+"name": "Hunter Hightower",
+"pos": "QB, RB, DL",
+"cl": "Sophomore",
+"ht": "6-3",
+"wt": 215,
+"cap": false
+},
+{
+"no": "3",
+"name": "Larry Clifton Jr.",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "5-6",
+"wt": 135,
+"cap": false
+},
+{
+"no": "4",
+"name": "Tyler Clardy",
+"pos": "TE, LB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 158,
+"cap": false
+},
+{
+"no": "5",
+"name": "Gabriel Hoffman",
+"pos": "WR, DB, P",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 165,
+"cap": false
+},
+{
+"no": "6",
+"name": "Jamorian Henderson",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 140,
+"cap": false
+},
+{
+"no": "7",
+"name": "Jayden Jones",
+"pos": "WR, DL",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 182,
+"cap": false
+},
+{
+"no": "8",
+"name": "ZyAire Tanner",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 170,
+"cap": false
+},
+{
+"no": "9",
+"name": "Kymron Davis",
+"pos": "RB, DB",
+"cl": "Freshman",
+"ht": "5-6",
+"wt": 155,
+"cap": false
+},
+{
+"no": "10",
+"name": "Criston Simmons",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 245,
+"cap": false
+},
+{
+"no": "11",
+"name": "Tavion Davis",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 165,
+"cap": false
+},
+{
+"no": "12",
+"name": "Jairus Crane",
+"pos": "RB, LB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 180,
+"cap": false
+},
+{
+"no": "13",
+"name": "Jakerrick Stripling",
+"pos": "WR, LB",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 182,
+"cap": false
+},
+{
+"no": "15",
+"name": "Kadrian Williams",
+"pos": "QB, WR, DB",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 170,
+"cap": false
+},
+{
+"no": "18",
+"name": "Jerkeldrick Malone",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "5-11",
+"wt": 155,
+"cap": false
+},
+{
+"no": "22",
+"name": "Javian Stewart",
+"pos": "WR, DL",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 160,
+"cap": false
+},
+{
+"no": "22/99",
+"name": "TyCameron Jenkins",
+"pos": "TE, LB",
+"cl": "Junior",
+"ht": "5-11",
+"wt": 172,
+"cap": false
+},
+{
+"no": "24",
+"name": "Jarren Jenkins",
+"pos": "TE, LB",
+"cl": "Freshman",
+"ht": "5-10",
+"wt": 200,
+"cap": false
+},
+{
+"no": "25",
+"name": "Demarion Teagle",
+"pos": "RB, DB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 160,
+"cap": false
+},
+{
+"no": "28",
+"name": "Edwin Moreno",
+"pos": "K, WR",
+"cl": "Sophomore",
+"ht": "5-4",
+"wt": 145,
+"cap": false
+},
+{
+"no": "33",
+"name": "KeJaylon Mosby",
+"pos": "WR, LB",
+"cl": "Freshman",
+"ht": "6-0",
+"wt": 153,
+"cap": false
+},
+{
+"no": "40",
+"name": "Treyvion Jones",
+"pos": "DL",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 152,
+"cap": false
+},
+{
+"no": "50",
+"name": "Kevin Boyer",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 180,
+"cap": false
+},
+{
+"no": "52",
+"name": "Edgar Yanez",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 215,
+"cap": false
+},
+{
+"no": "53",
+"name": "Jolon Garner",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 225,
+"cap": false
+},
+{
+"no": "54",
+"name": "Aidan Davis",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 198,
+"cap": false
+},
+{
+"no": "55",
+"name": "Michael Hightower",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 235,
+"cap": false
+},
+{
+"no": "60",
+"name": "Leland Jenkins",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-9",
+"wt": 235,
+"cap": false
+},
+{
+"no": "62",
+"name": "Jaylon \"Skip\" Kirksey",
+"pos": "DL",
+"cl": "Freshman",
+"ht": "6-2",
+"wt": 280,
+"cap": false
+},
+{
+"no": "65",
+"name": "Charlie Carranza",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 220,
+"cap": false
+},
+{
+"no": "66",
+"name": "Jakameron Roberts",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-11",
+"wt": 215,
+"cap": false
+},
+{
+"no": "73",
+"name": "Christian Acosta",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 175,
+"cap": false
+},
+{
+"no": "75",
+"name": "Jayce Williamson",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 275,
+"cap": false
+},
+{
+"no": "77",
+"name": "Decoreyun Clifton",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-2",
+"wt": 280,
+"cap": false
+},
+{
+"no": "81",
+"name": "Jacob Carmichael",
+"pos": "WR, DL",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 140,
+"cap": false
+},
+{
+"no": "85",
+"name": "CerMydrick Kelley",
+"pos": "TE, DL",
+"cl": "Freshman",
+"ht": "5-10",
+"wt": 170,
+"cap": false
+},
+{
+"no": "99",
+"name": "Jason Bush",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-3",
+"wt": 280,
+"cap": false
+}
+],
+"coach": "Tory Barnes",
+"staff": []
+},
+"2022": {
+"players": [
+{
+"no": "1",
+"name": "Demarion Teagle",
+"pos": "ATH, DB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 170,
+"cap": false
+},
+{
+"no": "2",
+"name": "Hunter Hightower",
+"pos": "QB, DL",
+"cl": "Junior",
+"ht": "6-4",
+"wt": 245,
+"cap": false
+},
+{
+"no": "2",
+"name": "Jamarion Davis",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "5-8",
+"wt": 137,
+"cap": false
+},
+{
+"no": "3",
+"name": "Jerkeldrick Malone",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 155,
+"cap": false
+},
+{
+"no": "3",
+"name": "JaVarris Barnes",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "6-1",
+"wt": 160,
+"cap": false
+},
+{
+"no": "4",
+"name": "Alexander Moore-Haskins",
+"pos": "TE, LB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 170,
+"cap": false
+},
+{
+"no": "5",
+"name": "Jamorian Henderson",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 155,
+"cap": false
+},
+{
+"no": "6",
+"name": "CerMydrick Kelley",
+"pos": "TE, LB",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 170,
+"cap": false
+},
+{
+"no": "7",
+"name": "Jayden Jones",
+"pos": "WR, DL",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 170,
+"cap": false
+},
+{
+"no": "8",
+"name": "Kadrian Williams",
+"pos": "QB, DB",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 170,
+"cap": false
+},
+{
+"no": "9",
+"name": "Treyvion Jones",
+"pos": "DL",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 145,
+"cap": false
+},
+{
+"no": "10",
+"name": "TyCameron Jenkins",
+"pos": "TE, LB",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 190,
+"cap": false
+},
+{
+"no": "11",
+"name": "Kymron Davis",
+"pos": "RB, LB",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 165,
+"cap": false
+},
+{
+"no": "12",
+"name": "KeJaylon Mosby",
+"pos": "WR, LB",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 160,
+"cap": false
+},
+{
+"no": "13",
+"name": "Jayden Clifton",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "6-1",
+"wt": 150,
+"cap": false
+},
+{
+"no": "15",
+"name": "Tymorian Cartwright",
+"pos": "QB, DB",
+"cl": "Freshman",
+"ht": "5-8",
+"wt": 148,
+"cap": false
+},
+{
+"no": "18",
+"name": "Ja'Don Clifton",
+"pos": "RB, LB",
+"cl": "Freshman",
+"ht": "5-6",
+"wt": 145,
+"cap": false
+},
+{
+"no": "22",
+"name": "Javian Stewart",
+"pos": "WR, LB",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 160,
+"cap": false
+},
+{
+"no": "25",
+"name": "Hunter Rodriguez",
+"pos": "WR, DB, P",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 142,
+"cap": false
+},
+{
+"no": "28",
+"name": "Andrew Nash",
+"pos": "RB, LB",
+"cl": "Freshman",
+"ht": "5-9",
+"wt": 180,
+"cap": false
+},
+{
+"no": "40",
+"name": "Adrian Carranza",
+"pos": "LB",
+"cl": "Freshman",
+"ht": "5-9",
+"wt": 165,
+"cap": false
+},
+{
+"no": "50",
+"name": "Kevin Boyer",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 185,
+"cap": false
+},
+{
+"no": "52",
+"name": "Edgar Yanez",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 215,
+"cap": false
+},
+{
+"no": "53",
+"name": "Jolon Garner",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 205,
+"cap": false
+},
+{
+"no": "54",
+"name": "Aidan Davis",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 195,
+"cap": false
+},
+{
+"no": "54",
+"name": "Treyvonte Holman",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-11",
+"wt": 205,
+"cap": false
+},
+{
+"no": "55",
+"name": "Anthony Jackson",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 185,
+"cap": false
+},
+{
+"no": "60",
+"name": "Courtney Davis",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 190,
+"cap": false
+},
+{
+"no": "62",
+"name": "Jaylon \"Skip\" Kirksey",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-3",
+"wt": 320,
+"cap": false
+},
+{
+"no": "65",
+"name": "Charlie Carranza",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 225,
+"cap": false
+},
+{
+"no": "65",
+"name": "Jonathan Rivera",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-10",
+"wt": 214,
+"cap": false
+},
+{
+"no": "66",
+"name": "Jakameron Roberts",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 235,
+"cap": false
+},
+{
+"no": "72",
+"name": "Jayce Williamson",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 320,
+"cap": false
+},
+{
+"no": "77",
+"name": "Decoreyun Clifton",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 280,
+"cap": false
+},
+{
+"no": "81",
+"name": "Daniel Palacios",
+"pos": "K",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 135,
+"cap": false
+},
+{
+"no": "99",
+"name": "Cristian Acosta",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 210,
+"cap": false
+}
+],
+"coach": "Tory Barnes",
+"staff": []
+},
+"2023": {
+"players": [
+{
+"no": "1",
+"name": "Demarion Teagle",
+"pos": "ATH, DB",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 175,
+"cap": false
+},
+{
+"no": "2",
+"name": "D'Adrian Renfro",
+"pos": "ATH, DB",
+"cl": "Freshman",
+"ht": "6-3",
+"wt": 190,
+"cap": false
+},
+{
+"no": "3",
+"name": "Jerkeldrick Malone",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-1",
+"wt": 175,
+"cap": false
+},
+{
+"no": "4",
+"name": "Alexander Moore-Haskins",
+"pos": "TE, LB",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 180,
+"cap": false
+},
+{
+"no": "5",
+"name": "JaVarris Barnes",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "6-2",
+"wt": 165,
+"cap": false
+},
+{
+"no": "6",
+"name": "CerMydrick Kelley",
+"pos": "TE, LB",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 175,
+"cap": false
+},
+{
+"no": "7",
+"name": "Kejaylon Mosby",
+"pos": "TE, LB",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 183,
+"cap": false
+},
+{
+"no": "8",
+"name": "Jayden Clifton",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-2",
+"wt": 150,
+"cap": false
+},
+{
+"no": "9",
+"name": "Ja'Don Clifton",
+"pos": "RB, LB",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 145,
+"cap": false
+},
+{
+"no": "12",
+"name": "Kerrick Burrell",
+"pos": "RB, DB",
+"cl": "Sophomore",
+"ht": "5-5",
+"wt": 135,
+"cap": false
+},
+{
+"no": "13",
+"name": "Trey Richardson",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 148,
+"cap": false
+},
+{
+"no": "15",
+"name": "Tymorian Cartwright",
+"pos": "QB, DB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 160,
+"cap": false
+},
+{
+"no": "18",
+"name": "Hunter Rodriguez",
+"pos": "WR, DB, P",
+"cl": "Junior",
+"ht": "6-3",
+"wt": 165,
+"cap": false
+},
+{
+"no": "22",
+"name": "Andrew Nash",
+"pos": "RB, LB",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 180,
+"cap": false
+},
+{
+"no": "24",
+"name": "Ti'Javian Burrell",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 145,
+"cap": false
+},
+{
+"no": "28",
+"name": "Diego Covarrubius",
+"pos": "K",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 137,
+"cap": false
+},
+{
+"no": "33",
+"name": "Jaylan Jackson",
+"pos": "WR, LB",
+"cl": "Freshman",
+"ht": "5-10",
+"wt": 150,
+"cap": false
+},
+{
+"no": "40",
+"name": "Joe Barrios",
+"pos": "K, LB",
+"cl": "Freshman",
+"ht": "5-7",
+"wt": 163,
+"cap": false
+},
+{
+"no": "50",
+"name": "Anthony Jackson",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 185,
+"cap": false
+},
+{
+"no": "52",
+"name": "David Rivera",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 195,
+"cap": false
+},
+{
+"no": "53",
+"name": "Treyvonte Holman",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-11",
+"wt": 205,
+"cap": false
+},
+{
+"no": "54",
+"name": "Josh Amburn",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-11",
+"wt": 170,
+"cap": false
+},
+{
+"no": "55",
+"name": "Courtney Davis",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 190,
+"cap": false
+},
+{
+"no": "60",
+"name": "Konner Miller",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-10",
+"wt": 281,
+"cap": false
+},
+{
+"no": "62",
+"name": "Jaylon \"Skip\" Kirksey",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-3",
+"wt": 320,
+"cap": false
+},
+{
+"no": "65",
+"name": "Omarion \"Boosie\" Jenkins",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-11",
+"wt": 220,
+"cap": false
+},
+{
+"no": "65",
+"name": "Jonathan Rivera",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 217,
+"cap": false
+},
+{
+"no": "66",
+"name": "Jakameron Roberts",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 239,
+"cap": false
+},
+{
+"no": "76",
+"name": "Quenstavian Holman",
+"pos": "OL, DL",
+"cl": "Freshman",
+"ht": "5-7",
+"wt": 210,
+"cap": false
+},
+{
+"no": "81",
+"name": "Cole Currey",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "6-3",
+"wt": 170,
+"cap": false
+},
+{
+"no": "88",
+"name": "ReKaden Davis",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "6-2",
+"wt": 150,
+"cap": false
+}
+],
+"coach": "Tory Barnes",
+"staff": []
+},
+"2024": {
+"players": [
+{
+"no": "1",
+"name": "Tymorian Cartwright",
+"pos": "QB, WR, DB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 150,
+"cap": false
+},
+{
+"no": "2",
+"name": "D'Adrian Renfro",
+"pos": "ATH, LB",
+"cl": "Sophomore",
+"ht": "6-3",
+"wt": 197,
+"cap": false
+},
+{
+"no": "3",
+"name": "Ja'Corryan Lacy",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 170,
+"cap": false
+},
+{
+"no": "4",
+"name": "Jaylan Jackson",
+"pos": "TE, LB",
+"cl": "Sophomore",
+"ht": "5-11",
+"wt": 153,
+"cap": false
+},
+{
+"no": "5",
+"name": "Jaidevion Robinson",
+"pos": "QB, DB",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 180,
+"cap": false
+},
+{
+"no": "6",
+"name": "Hunter Rodriguez",
+"pos": "WR, CB, P",
+"cl": "Senior",
+"ht": "6-3",
+"wt": 165,
+"cap": false
+},
+{
+"no": "7",
+"name": "Kejaylon Mosby",
+"pos": "WR, LB",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 182,
+"cap": false
+},
+{
+"no": "8",
+"name": "Jayden Clifton",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-2",
+"wt": 160,
+"cap": false
+},
+{
+"no": "9",
+"name": "Ti'Javian Burrell",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 148,
+"cap": false
+},
+{
+"no": "10",
+"name": "Joe Barrios",
+"pos": "K",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 163,
+"cap": false
+},
+{
+"no": "12",
+"name": "Kerrick Burrell",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 145,
+"cap": false
+},
+{
+"no": "13",
+"name": "DeMarcus Porter",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 160,
+"cap": false
+},
+{
+"no": "13",
+"name": "Trey Richardson",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 148,
+"cap": false
+},
+{
+"no": "15",
+"name": "Michael \"Max\" Renfro",
+"pos": "QB, WR, DB",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 155,
+"cap": false
+},
+{
+"no": "18",
+"name": "Jeremiah Dupree",
+"pos": "WR, LB",
+"cl": "Freshman",
+"ht": "6-0",
+"wt": 170,
+"cap": false
+},
+{
+"no": "22",
+"name": "Andrew Nash",
+"pos": "RB, LB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 180,
+"cap": false
+},
+{
+"no": "24",
+"name": "Ahkee Watts",
+"pos": "RB, LB",
+"cl": "Sophomore",
+"ht": "5-10",
+"wt": 170,
+"cap": false
+},
+{
+"no": "28",
+"name": "KaMarion Kelley",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-5",
+"wt": 145,
+"cap": false
+},
+{
+"no": "52",
+"name": "David Rivera",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 195,
+"cap": false
+},
+{
+"no": "52",
+"name": "Terry Cooper",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 205,
+"cap": false
+},
+{
+"no": "53",
+"name": "Treyvonte Davis",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 235,
+"cap": false
+},
+{
+"no": "54",
+"name": "Joshua Amburn",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 180,
+"cap": false
+},
+{
+"no": "55",
+"name": "Courtney Davis",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 195,
+"cap": false
+},
+{
+"no": "60",
+"name": "Konner Miller",
+"pos": "OL, DL",
+"cl": "Sophomore",
+"ht": "5-10",
+"wt": 281,
+"cap": false
+},
+{
+"no": "62",
+"name": "Jaylon \"Skip\" Kirksey",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-3",
+"wt": 320,
+"cap": false
+},
+{
+"no": "65",
+"name": "Jonathan Rivera",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 225,
+"cap": false
+},
+{
+"no": "66",
+"name": "Jakameron Roberts",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 244,
+"cap": false
+},
+{
+"no": "85",
+"name": "DeCaden Williams",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "5-6",
+"wt": 145,
+"cap": false
+},
+{
+"no": "88",
+"name": "JaVarris Barnes",
+"pos": "WR, LB",
+"cl": "Junior",
+"ht": "6-1",
+"wt": 170,
+"cap": false
+},
+{
+"no": "99",
+"name": "Cole Currey",
+"pos": "TE, DL",
+"cl": "Sophomore",
+"ht": "6-4",
+"wt": 195,
+"cap": false
+}
+],
+"coach": "Tory Barnes",
+"staff": []
+},
+"2025": {
+"players": [
+{
+"no": "1",
+"name": "Tymorian Cartwright",
+"pos": "ATH, DB",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 160,
+"cap": false
+},
+{
+"no": "2",
+"name": "D'Adrian Renfro",
+"pos": "WR, LB",
+"cl": "Junior",
+"ht": "6-3",
+"wt": 205,
+"cap": false
+},
+{
+"no": "3",
+"name": "Ja'Corryan Lacy",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 170,
+"cap": false
+},
+{
+"no": "4",
+"name": "Jaylan Jackson",
+"pos": "TE, LB",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 175,
+"cap": false
+},
+{
+"no": "5",
+"name": "Andrew Nash",
+"pos": "RB, DL, LB",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 180,
+"cap": false
+},
+{
+"no": "6",
+"name": "Ja'Kendrick Burrell",
+"pos": "WR, LB",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 175,
+"cap": false
+},
+{
+"no": "7",
+"name": "Michael \"Max\" Renfro",
+"pos": "QB, DB",
+"cl": "Junior",
+"ht": "6-2",
+"wt": 165,
+"cap": false
+},
+{
+"no": "9",
+"name": "Ti'Javian Burrell",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 155,
+"cap": false
+},
+{
+"no": "10",
+"name": "DeMarcus Porter",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 160,
+"cap": false
+},
+{
+"no": "11/18",
+"name": "Jamarion Davis",
+"pos": "WR, DB",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 170,
+"cap": false
+},
+{
+"no": "12",
+"name": "Kerrick Burrell",
+"pos": "RB, LB",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 155,
+"cap": false
+},
+{
+"no": "13",
+"name": "KaMareion Kelley",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-6",
+"wt": 150,
+"cap": false
+},
+{
+"no": "15",
+"name": "ReKaden Davis",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "6-3",
+"wt": 170,
+"cap": false
+},
+{
+"no": "18",
+"name": "J'vion Kirksey",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "6-0",
+"wt": 160,
+"cap": false
+},
+{
+"no": "18",
+"name": "Key'Darius Bluford",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-11",
+"wt": 165,
+"cap": false
+},
+{
+"no": "24",
+"name": "Ahkee Watts",
+"pos": "TE, LB",
+"cl": "Junior",
+"ht": "5-10",
+"wt": 170,
+"cap": false
+},
+{
+"no": "28",
+"name": "Joe Barrios",
+"pos": "K, DL",
+"cl": "Junior",
+"ht": "5-7",
+"wt": 163,
+"cap": false
+},
+{
+"no": "33",
+"name": "Angel \"Danny\" Mendoza-Moreno",
+"pos": "K, LB",
+"cl": "Junior",
+"ht": "5-5",
+"wt": 145,
+"cap": false
+},
+{
+"no": "40",
+"name": "Caleb Harden",
+"pos": "DL",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 210,
+"cap": false
+},
+{
+"no": "50",
+"name": "Xa'Twaan Sheperd",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 235,
+"cap": false
+},
+{
+"no": "52",
+"name": "David Rivera",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 195,
+"cap": false
+},
+{
+"no": "53",
+"name": "JaDavian Garner",
+"pos": "DL",
+"cl": "Sophomore",
+"ht": "6-1",
+"wt": 195,
+"cap": false
+},
+{
+"no": "54",
+"name": "Joshua Amburn",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 195,
+"cap": false
+},
+{
+"no": "55",
+"name": "Omarion \"Boosie\" Jenkins",
+"pos": "DL",
+"cl": "Senior",
+"ht": "5-11",
+"wt": 235,
+"cap": false
+},
+{
+"no": "65",
+"name": "Joseph Holman",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "6-1",
+"wt": 220,
+"cap": false
+},
+{
+"no": "66",
+"name": "Cole Currey",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-5",
+"wt": 215,
+"cap": false
+},
+{
+"no": "70",
+"name": "Ka'Mauryan Osby",
+"pos": "OL, DL",
+"cl": "Junior",
+"ht": "",
+"wt": null,
+"cap": false
+},
+{
+"no": "76",
+"name": "Matthew Lara",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-0",
+"wt": 215,
+"cap": false
+},
+{
+"no": "77",
+"name": "Ely Corbello",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 274,
+"cap": false
+},
+{
+"no": "85",
+"name": "Jer'Kylon Holman",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-8",
+"wt": 145,
+"cap": false
+},
+{
+"no": "88",
+"name": "Jackson",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "5-7",
+"wt": 150,
+"cap": false
+}
+],
+"coach": "Tory Barnes",
+"staff": [
+{
+"role": "Head Coach",
+"name": "Tory Barnes"
+},
+{
+"role": "Offensive Coordinator",
+"name": "Andrew Perez"
+},
+{
+"role": "Defensive Coordinator",
+"name": "Alex Cloudy"
+},
+{
+"role": "Lineman",
+"name": "Reggie Parks"
+},
+{
+"role": "Assistant coach",
+"name": "Jeremiah Jeffery"
+},
+{
+"role": "Assistant coach",
+"name": "Wes Little"
+},
+{
+"role": "Assistant coach",
+"name": "Marlon \"Deuce\" Garrett"
+}
+]
+},
+"2026": {
+"players": [
+{
+"no": "0/24",
+"name": "Ahkee Watts",
+"pos": "HB, ILB",
+"cl": "Senior",
+"ht": "5-11",
+"wt": 205,
+"cap": false
+},
+{
+"no": "1",
+"name": "Jeremy Bluford",
+"pos": "RB, CB",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 180,
+"cap": false
+},
+{
+"no": "2",
+"name": "D'Adrian Renfro",
+"pos": "ATH, OLB",
+"cl": "Senior",
+"ht": "6-4",
+"wt": 210,
+"cap": false
+},
+{
+"no": "3",
+"name": "KaMareion Kelley",
+"pos": "WR, CB",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 165,
+"cap": false
+},
+{
+"no": "4",
+"name": "Jaylan Jackson",
+"pos": "WR, ILB",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 185,
+"cap": true
+},
+{
+"no": "5",
+"name": "Rhai'Kehrin Jones-Barnes",
+"pos": "WR, CB",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 160,
+"cap": false
+},
+{
+"no": "6",
+"name": "Cam'ron Johnson",
+"pos": "WR, CB",
+"cl": "Junior",
+"ht": "6-2",
+"wt": 175,
+"cap": false
+},
+{
+"no": "7",
+"name": "Michael \"Max\" Renfro",
+"pos": "QB, FS",
+"cl": "Senior",
+"ht": "6-3",
+"wt": 185,
+"cap": true
+},
+{
+"no": "9",
+"name": "Key'Darius Bluford",
+"pos": "RB, OLB",
+"cl": "Junior",
+"ht": "5-11",
+"wt": 165,
+"cap": false
+},
+{
+"no": "10",
+"name": "Darion Brown",
+"pos": "ATH, S",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 175,
+"cap": false
+},
+{
+"no": "11",
+"name": "Jer'Kylon \"Jo\" Holman",
+"pos": "WR, DB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 150,
+"cap": false
+},
+{
+"no": "12",
+"name": "Ja'Kendrick Burrell",
+"pos": "WR, OLB",
+"cl": "Junior",
+"ht": "5-9",
+"wt": 175,
+"cap": false
+},
+{
+"no": "13/53",
+"name": "JaDavian Garner",
+"pos": "OL, DE, OLB",
+"cl": "Junior",
+"ht": "6-2",
+"wt": 195,
+"cap": false
+},
+{
+"no": "15",
+"name": "Cooper Fussell",
+"pos": "QB",
+"cl": "Freshman",
+"ht": "",
+"wt": null,
+"cap": false
+},
+{
+"no": "18/99",
+"name": "J'vion Kirksey",
+"pos": "WR, DE",
+"cl": "Junior",
+"ht": "6-0",
+"wt": 175,
+"cap": false
+},
+{
+"no": "20/22",
+"name": "Laidyn Behan",
+"pos": "WR, SS",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 148,
+"cap": false
+},
+{
+"no": "21",
+"name": "Jatavian Mosby",
+"pos": "WR, S",
+"cl": "Junior",
+"ht": "5-8",
+"wt": 150,
+"cap": false
+},
+{
+"no": "22",
+"name": "Kayden Russell",
+"pos": "QB, DB",
+"cl": "Freshman",
+"ht": "5-8",
+"wt": 150,
+"cap": false
+},
+{
+"no": "23/25",
+"name": "James Parrish",
+"pos": "QB, ILB",
+"cl": "Senior",
+"ht": "5-10",
+"wt": 180,
+"cap": false
+},
+{
+"no": "24/85",
+"name": "JaMari Porter",
+"pos": "WR, CB",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 155,
+"cap": false
+},
+{
+"no": "25",
+"name": "Patrick Jackson Jr.",
+"pos": "ILB",
+"cl": "Freshman",
+"ht": "5-11",
+"wt": 175,
+"cap": false
+},
+{
+"no": "33",
+"name": "John \"J2\" Jones",
+"pos": "WR, FS",
+"cl": "Freshman",
+"ht": "5-6",
+"wt": 115,
+"cap": false
+},
+{
+"no": "40",
+"name": "King Haskins",
+"pos": "OLB",
+"cl": "Sophomore",
+"ht": "5-9",
+"wt": 150,
+"cap": false
+},
+{
+"no": "50",
+"name": "Ka'Mauryan Osby",
+"pos": "OL, DL",
+"cl": "Senior",
+"ht": "5-9",
+"wt": 185,
+"cap": false
+},
+{
+"no": "52/56/72",
+"name": "Joe Barrios",
+"pos": "C, DL, K",
+"cl": "Senior",
+"ht": "5-7",
+"wt": 190,
+"cap": false
+},
+{
+"no": "54",
+"name": "Joshua Amburn",
+"pos": "LT, DE",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 220,
+"cap": true
+},
+{
+"no": "55",
+"name": "Shun Holman",
+"pos": "OG, C, DE",
+"cl": "Senior",
+"ht": "5-8",
+"wt": 195,
+"cap": false
+},
+{
+"no": "58/70",
+"name": "Jamarios Canton",
+"pos": "RT, DT",
+"cl": "Junior",
+"ht": "6-5",
+"wt": 315,
+"cap": false
+},
+{
+"no": "60",
+"name": "Ardyss \"AJ\" Mosby",
+"pos": "OG, DT",
+"cl": "Freshman",
+"ht": "6-3",
+"wt": 250,
+"cap": false
+},
+{
+"no": "62/99",
+"name": "Kellyn Husband",
+"pos": "FB, OT, DE",
+"cl": "Senior",
+"ht": "5-11",
+"wt": 238,
+"cap": true
+},
+{
+"no": "65",
+"name": "Joseph Holman",
+"pos": "OL, DT",
+"cl": "Senior",
+"ht": "6-1",
+"wt": 220,
+"cap": false
+},
+{
+"no": "66",
+"name": "Tymarion Wade",
+"pos": "OL, DT",
+"cl": "Junior",
+"ht": "5-11",
+"wt": 255,
+"cap": false
+},
+{
+"no": "76",
+"name": "Jordan Davis",
+"pos": "DL",
+"cl": "Freshman",
+"ht": "5-8",
+"wt": 160,
+"cap": false
+},
+{
+"no": "77",
+"name": "Xaden Shepherd",
+"pos": "DE",
+"cl": "Freshman",
+"ht": "5-8",
+"wt": 145,
+"cap": false
+},
+{
+"no": "81",
+"name": "Ben Holman",
+"pos": "WR, DB",
+"cl": "Freshman",
+"ht": "5-9",
+"wt": 160,
+"cap": false
+},
+{
+"no": "88",
+"name": "Bryce Parrish",
+"pos": "WR, DB",
+"cl": "Sophomore",
+"ht": "",
+"wt": null,
+"cap": false
+}
+],
+"coach": "Tory Barnes",
+"staff": [
+{
+"role": "Athletic Director / Head Coach",
+"name": "Tory Barnes"
+},
+{
+"role": "Assistant Athletic Director / Defensive Coordinator",
+"name": "Alex Cloudy"
+},
+{
+"role": "Offensive Coordinator",
+"name": "Andrew Perez"
+},
+{
+"role": "Offensive Line",
+"name": "Reggie Parks"
+},
+{
+"role": "Defensive Line / Tight End & H",
+"name": "Shon Husband"
+},
+{
+"role": "Assistant coach",
+"name": "Wes Little"
+},
+{
+"role": "Safety / Running Back",
+"name": "Ja'Mon Moore Sr."
+},
+{
+"role": "Receivers / Defensive Back",
+"name": "Kyle Parks"
+}
+]
+}
+}
+}

@@ -144,19 +144,31 @@
     place();
     target = hover && prefs.pauseOnHover ? SPEED(prefs.speed) * .12 : SPEED(prefs.speed);
     if (!v) v = target;
+    measure();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    if (!bar._io && 'IntersectionObserver' in window) {
+      bar._io = new IntersectionObserver(es => { onScreen = es[0].isIntersecting; if (onScreen) run(); });
+      bar._io.observe(bar);
+    }
+    run();
   }
 
+  // Scroll loop. The track's width is measured only when its content or the window size changes, and the loop
+  // stops while the ticker is hidden or off screen, so it costs nothing when nobody can see it.
+  let half = 0, running = false, onScreen = true;
+  const measure = () => { half = track ? track.scrollWidth / 2 : 0; };
+  addEventListener('resize', () => { measure(); });
   function loop(t) {
+    if (!bar || !bar.isConnected || !onScreen || document.hidden) { running = false; return; }
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
-    if (track && !reduce) {
-      v += (target - v) * (1 - Math.exp(-dt / .25));
-      x -= v * dt;
-      const half = track.scrollWidth / 2;
-      if (half > 0 && -x >= half) x += half;
-      track.style.transform = `translateX(${x}px)`;
-    }
+    v += (target - v) * (1 - Math.exp(-dt / .25));
+    x -= v * dt;
+    if (half > 0 && -x >= half) x += half;
+    track.style.transform = `translate3d(${x}px,0,0)`;
     requestAnimationFrame(loop);
   }
+  function run() { if (reduce || running || !bar || !bar.isConnected) return; running = true; last = performance.now(); requestAnimationFrame(loop); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
 
   function hide() {
     try { sessionStorage.setItem('lrt-hidden', '1'); } catch {}
@@ -297,6 +309,10 @@
   }
 
   window.LRTicker = { open: openSettings, reload: load };
-  const start = () => { load(); if (!reduce) requestAnimationFrame(loop); };
+  const start = () => { load(); };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
+  // Admin mode: only loaded for admins (hint cookie set at sign-in; the server checks every action)
+  if (/(?:^|;\s*)lr_admin=1/.test(document.cookie) && !/^\/admin(\/|$)/.test(location.pathname)) {
+    const s = document.createElement('script'); s.src = '/admin/mode.js'; s.defer = true; document.head.appendChild(s);
+  }
 })();

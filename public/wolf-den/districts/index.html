@@ -3,69 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Texas High School Football District Lookup | The Wolf Den</title>
-<meta name="description" content="Every UIL football district in Texas: who is in it, where they play, and which region it sits in.">
+<title>San Augustine Wolves District History | The Wolf Den</title>
+<meta name="description" content="San Augustine Wolves district standings, results and titles every season since 2000, plus today's District 12-2A Division I.">
 <link rel="canonical" href="https://loveridden.com/wolf-den/districts/">
 <meta property="og:site_name" content="Love Ridden">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Texas High School Football District Lookup | The Wolf Den">
-<meta property="og:description" content="Every UIL football district in Texas: who is in it, where they play, and which region it sits in.">
+<meta property="og:title" content="San Augustine Wolves District History | The Wolf Den">
+<meta property="og:description" content="District standings, results and titles every season since 2000.">
 <meta property="og:url" content="https://loveridden.com/wolf-den/districts/">
-<meta property="og:image" content="https://loveridden.com/home/courthouse.jpg">
+<meta property="og:image" content="https://loveridden.com/wolf-den/stadium/img/ws-1.webp">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Texas High School Football District Lookup | The Wolf Den">
-<meta name="twitter:description" content="Every UIL football district in Texas: who is in it, where they play, and which region it sits in.">
-<meta name="twitter:image" content="https://loveridden.com/home/courthouse.jpg">
 <link rel="icon" href="/tools/football/logos/san-augustine-wolves.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/wolf-den/wolfden.css">
-<style>
-  .page { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
-  .crumbs { font-size: .85rem; color: var(--muted); margin-bottom: 1rem; }
-  .crumbs a { text-decoration: none; font-weight: 600; color: var(--text); }
-  .crumbs a:hover { text-decoration: underline; }
-  h1.title { font-size: 1.6rem; letter-spacing: -.01em; margin-bottom: .25rem; }
-  .lede { color: var(--muted); margin-bottom: 1.25rem; }
-
-  .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.75rem; }
-  .chips a {
-    padding: .4rem .85rem; border-radius: 999px; background: var(--pill); color: var(--text);
-    text-decoration: none; font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums;
-  }
-  .chips a:hover { background: var(--pill-hover); }
-  .chips a[aria-current="page"] { background: var(--accent); color: var(--accent-text); }
-
-  .region + .region { margin-top: 2rem; }
-  .dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .9rem; }
-  .dcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: .9rem 1rem; }
-  .dcard h3 { font-size: 1rem; display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .4rem; }
-  .dcard h3 a { text-decoration: none; }
-  .dcard h3 a:hover { text-decoration: underline; }
-  .dcard h3 small { font-weight: 400; font-size: .78rem; color: var(--muted); }
-  .dcard ul { list-style: none; }
-  .dcard li a { display: flex; align-items: center; gap: .5rem; padding: .2rem 0; text-decoration: none; font-size: .88rem; }
-  .dcard li a:hover span { text-decoration: underline; }
-  .dcard .sr-logo, .roster .sr-logo { width: 22px; height: 22px; }
-  .dcard .ini, .roster .ini { font-size: .5rem; border-radius: 5px; }
-  .hl { background: color-mix(in srgb, var(--wolf) 14%, transparent); border-radius: 6px; margin: 0 -.35rem; padding: 0 .35rem; }
-
-  /* One district */
-  .dhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; margin-bottom: 1rem; }
-  .dhead .pager { margin-left: auto; display: flex; gap: .4rem; }
-  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
-  table.roster { width: 100%; border-collapse: collapse; font-size: .9rem; }
-  .roster th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: .7rem 1rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  .roster td { padding: .65rem 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
-  .roster tr:last-child td { border-bottom: 0; }
-  .roster td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .roster th.num { text-align: right; }
-  .roster .school { display: flex; align-items: center; gap: .6rem; text-decoration: none; font-weight: 600; white-space: nowrap; }
-  .roster .school:hover span { text-decoration: underline; }
-  .roster small { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; }
-  .roster tr.hl td { background: color-mix(in srgb, var(--wolf) 10%, transparent); }
-  @media (max-width: 640px) { .roster .opt { display: none; } }
-  .others { margin-top: 2rem; }
-  .missing { padding: 1.25rem; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); margin-bottom: 1.5rem; }
-</style>
 <script>
   (function () {
     var s = null; try { s = localStorage.getItem('theme'); } catch (e) {}
@@ -73,120 +25,157 @@
     document.documentElement.dataset.theme = s;
   })();
 </script>
+<script src="/wolf-den/header.js" defer></script>
 <link rel="stylesheet" href="/ticker/ticker.css">
 <script src="/ticker/ticker.js" data-site="wolfden" defer></script>
+<style>
+  :root { --disp: 'Big Shoulders Display', 'Anton', Impact, sans-serif; }
+  .dh-head { background: #0f0f0f; color: #fff; position: relative; isolation: isolate; overflow: hidden; }
+  .dh-head::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(110deg, rgba(215,38,30,.5), transparent 65%); }
+  .dh-head .in { max-width: 1100px; margin: 0 auto; padding: 2.4rem 1rem 2rem; }
+  .dh-head .kick { font-size: .75rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; opacity: .8; }
+  .dh-head h1 { font: 900 clamp(2.6rem, 8vw, 4.6rem)/.92 var(--disp); text-transform: uppercase; margin: .3rem 0 .5rem; }
+  .dh-head p { opacity: .85; max-width: 640px; }
+  .dh-titles { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
+  .dh-titles span { padding: .3rem .7rem; border-radius: 999px; background: rgba(255,255,255,.12); font-weight: 700; font-size: .85rem; }
+  .dh-titles span.solo { background: var(--wolf); }
+  main { padding-top: 2rem; }
+  .dh h2.big { font: 900 clamp(1.7rem, 4vw, 2.3rem)/1 var(--disp); text-transform: uppercase; color: var(--text); letter-spacing: .01em; margin: 0 0 .9rem; }
+  .dh-now { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: .5rem; margin-bottom: 2.5rem; }
+  .dh-now a { display: flex; align-items: center; gap: .6rem; padding: .7rem .8rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); text-decoration: none; font-weight: 600; }
+  .dh-now a.me { border-color: var(--wolf); box-shadow: inset 3px 0 0 var(--wolf); }
+  .dh-now img { width: 34px; height: 34px; object-fit: contain; flex: none; }
+  .dh-now small { display: block; font-weight: 400; font-size: .78rem; color: var(--muted); }
+  .dh-years { display: flex; gap: .35rem; overflow-x: auto; padding-bottom: .5rem; margin-bottom: 1rem; scrollbar-width: thin; }
+  .dh-years button { flex: none; min-width: 64px; min-height: 44px; padding: 0 .8rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: 700 .95rem var(--font); cursor: pointer; position: relative; }
+  .dh-years button.champ::after { content: ''; position: absolute; top: 6px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--wolf); }
+  .dh-years button[aria-pressed=true] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .dh-season { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; margin-bottom: 2.5rem; }
+  @media (max-width: 820px) { .dh-season { grid-template-columns: 1fr; } }
+  .dh-sum { font-size: 1.05rem; margin-bottom: .8rem; }
+  .dh-sum b { font-weight: 800; }
+  table.dh-t { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; font-variant-numeric: tabular-nums; }
+  .dh-t th { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--border); }
+  .dh-t td { padding: .6rem .8rem; border-bottom: 1px solid var(--border); }
+  .dh-t tr:last-child td { border-bottom: 0; }
+  .dh-t tr.me td { background: color-mix(in srgb, var(--wolf) 10%, transparent); font-weight: 700; }
+  .dh-t td.pl { font: 900 1.25rem/1 var(--disp); width: 2.5rem; }
+  .dh-t .tm { display: flex; align-items: center; gap: .55rem; }
+  .dh-t img { width: 26px; height: 26px; object-fit: contain; flex: none; }
+  .dh-t a { text-decoration: none; }
+  .dh-t a:hover { text-decoration: underline; }
+  .dh-games { list-style: none; display: grid; gap: .4rem; }
+  .dh-games li { display: grid; grid-template-columns: 4.5rem 1fr auto; gap: .6rem; align-items: center; padding: .6rem .8rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: .95rem; }
+  .dh-games .dt { color: var(--muted); font-size: .85rem; }
+  .dh-games .r { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .dh-games .r.w { color: var(--wolf); }
+  .dh-games .r.l { color: var(--muted); }
+  .dh-note { font-size: .82rem; color: var(--muted); margin: -1rem 0 2.5rem; }
+</style>
 </head>
-<body>
+<body class="dh">
 <script>var t=document.documentElement.dataset.theme; if (t==='dark'||t==='amoled') document.body.classList.add(t);</script>
-  <header class="top">
-    <a class="pill home" href="/wolf-den/" aria-label="Back to The Wolf Den"><span aria-hidden="true">←</span><span class="txt">Wolf Den</span></a>
-    <a href="/" aria-label="Love Ridden home">
-      <img class="mark light-only" src="/wordmark-black.PNG" alt="Love Ridden">
-      <img class="mark dark-only" src="/wordmark-white.PNG" alt="Love Ridden">
-    </a>
-    <button class="pill theme" id="theme" type="button" title="Switch theme"><span id="themeIcon">🌙</span></button>
+  <header class="wdh">
+    <div class="wdh-bar">
+      <a class="wdh-logo" href="/" aria-label="Love Ridden home"><img src="/wolf-den/img/wm-white.webp" alt="Love Ridden" width="91" height="26"></a>
+      <a class="wdh-den" href="/wolf-den/">The Wolf <b>Den</b></a>
+      <nav class="wdh-nav" aria-label="The Wolf Den">
+        <a href="/wolf-den/">Home</a><a href="/wolf-den/stadium/">Wolf Stadium</a><a href="/wolf-den/districts/">District history</a><a href="https://pines.loveridden.com/schools/san-augustine-wolves/">Season by season</a><a href="/tools/football/">Scorer</a><a href="/wolf-den/writeup/">Writeup</a>
+      </nav>
+      <div class="wdh-tools">
+        <button class="wdh-ico" id="theme" type="button" aria-label="Switch theme"><span id="themeIcon" aria-hidden="true"></span></button>
+        <a class="wdh-ico" id="wdAcct" href="/account/" aria-label="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
+        <button class="wdh-ico" id="wdMenu" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+    </div>
   </header>
+  <dialog class="wdh-dlg" id="wdMenuDlg" aria-label="Menu">
+    <div class="in">
+      <button class="x" type="button" data-close aria-label="Close menu">✕</button>
+      <nav class="wdh-menu" aria-label="The Wolf Den">
+        <a href="/wolf-den/">Home</a><a href="/wolf-den/stadium/">Wolf Stadium</a><a href="/wolf-den/districts/">District history</a><a href="https://pines.loveridden.com/schools/san-augustine-wolves/">Season by season</a><a href="/tools/football/">Live scorer</a><a href="/wolf-den/writeup/">Game writeup</a>
+        <small>Part of <a href="/">Love Ridden</a>. Stories on <a href="https://pines.loveridden.com/">PINES</a>.</small>
+      </nav>
+    </div>
+  </dialog>
 
-  <div class="page">
-    <nav class="crumbs" id="crumbs"><a href="/wolf-den/">The Wolf Den</a> / <a href="/wolf-den/districts/">Districts</a></nav>
-    <div id="view" aria-live="polite"></div>
+  <div class="dh-head">
+    <div class="in">
+      <p class="kick">San Augustine Wolves</p>
+      <h1>District history</h1>
+      <p id="dh-intro">Every district race San Augustine has run since 2000: final standings, each district game and how the season ended.</p>
+      <div class="dh-titles" id="dh-titles" aria-label="District titles"></div>
+    </div>
   </div>
 
-  <footer>The Wolf Den is part of <a href="/">Love Ridden</a>.</footer>
+  <main>
+    <section>
+      <h2 class="big" id="dh-now-h">The district today</h2>
+      <div class="dh-now" id="dh-now"></div>
+    </section>
+
+    <section>
+      <h2 class="big">Season by season</h2>
+      <div class="dh-years" id="dh-years" role="group" aria-label="Pick a season"></div>
+      <div id="dh-season" aria-live="polite"></div>
+      <p class="dh-note">District games are marked from pigskinprep.com schedules (2000 on). Ties in the standings aren't broken, since each district sets its own tiebreakers. Full records for every opponent are on <a href="https://pines.loveridden.com/">PINES</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    The Wolf Den is part of <a href="/">Love Ridden</a>.
+  </footer>
 
 <script>
   (function () {
-    var cycle = ['light', 'dark', 'amoled'], icons = { light: '☀️', dark: '🌙', amoled: '⬛' };
-    var icon = document.getElementById('themeIcon');
-    function apply(t) {
-      document.body.classList.remove('dark', 'amoled');
-      if (t !== 'light') document.body.classList.add(t);
-      icon.textContent = icons[t] || '🌙';
-      try { localStorage.setItem('theme', t); } catch (e) {}
-    }
-    apply(cycle.indexOf(document.documentElement.dataset.theme) >= 0 ? document.documentElement.dataset.theme : 'light');
-    document.getElementById('theme').addEventListener('click', function () {
-      var cur = cycle.find(function (c) { return document.body.classList.contains(c); }) || 'light';
-      apply(cycle[(cycle.indexOf(cur) + 1) % 3]);
+
+    var ME = 'san-augustine-wolves', PINES = 'https://pines.loveridden.com';
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function ord(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
+    function logo(f) { return f ? '<img src="/logos/schools/' + esc(f) + '" alt="" loading="lazy" onerror="this.remove()">' : ''; }
+    function team(id, name, f) { return id ? '<a class="tm" href="' + PINES + '/schools/' + esc(id) + '/">' + logo(f) + esc(name) + '</a>' : '<span class="tm">' + esc(name) + '</span>'; }
+    function wl(w, l, t) { return w + '–' + l + (t ? '–' + t : ''); }
+    function label(cl, d) { var p = cl.split('-'); return 'District ' + d + '-' + p[0] + (p[1] ? (p[1] === '1' ? ' Division I' : ' Division II') : ''); }
+
+    fetch('/wolf-den/data/san-augustine.json').then(function (r) { return r.json(); }).then(function (data) {
+      var D = data.district;
+      document.getElementById('dh-now-h').textContent = label(D.cl, D.d) + ' today';
+      document.getElementById('dh-now').innerHTML = D.current.slice().sort(function (a, b) { return a.id === ME ? -1 : b.id === ME ? 1 : a.name.localeCompare(b.name); }).map(function (t) {
+        return '<a class="' + (t.id === ME ? 'me' : '') + '" href="' + PINES + '/schools/' + esc(t.id) + '/">' + logo(t.logo) + '<span>' + esc(t.name) + '<small>' + esc(t.city) + '</small></span></a>';
+      }).join('');
+      document.getElementById('dh-titles').innerHTML = data.districtTitles.map(function (t) {
+        return '<span class="' + (t.shared ? '' : 'solo') + '">' + t.y + (t.shared ? ' (shared)' : '') + '</span>';
+      }).join('') || '';
+      if (data.districtTitles.length) document.getElementById('dh-intro').textContent += ' District titles since 2000:';
+
+      var seasons = data.districts, years = document.getElementById('dh-years'), box = document.getElementById('dh-season');
+      years.innerHTML = seasons.map(function (s, i) {
+        return '<button type="button" data-i="' + i + '" class="' + (s.place === 1 ? 'champ' : '') + '" aria-pressed="' + (i === 0) + '"' + (s.place === 1 ? ' title="District title"' : '') + '>' + s.y + '</button>';
+      }).join('');
+      function show(i) {
+        var s = seasons[i];
+        years.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.i === i); });
+        var head = '<p class="dh-sum"><b>' + s.y + ':</b> ' + (s.place ? ord(s.place) + (s.tied ? ' (tie)' : '') + ' in district at ' + s.w + '–' + s.l : 'District results') + (s.playoffs ? '. ' + esc(s.playoffs) + '.' : '. Missed the playoffs.') + '</p>';
+        var table = '<table class="dh-t"><thead><tr><th></th><th>Team</th><th>District</th><th>Overall</th></tr></thead><tbody>' + (function () {
+          var rows = '', place = 0, prev = null;
+          s.table.forEach(function (t, k) {
+            var key = t.dw + '-' + t.dl + '-' + t.dt; if (key !== prev) { place = k + 1; prev = key; }
+            rows += '<tr class="' + (t.id === ME ? 'me' : '') + '"><td class="pl">' + place + '</td><td>' + team(t.id, t.name, t.logo) + '</td><td>' + wl(t.dw, t.dl, t.dt) + '</td><td>' + wl(t.w, t.l, t.t) + '</td></tr>';
+          });
+          return rows;
+        })() + '</tbody></table>';
+        var games = '<ul class="dh-games">' + s.games.map(function (g) {
+          var dt = g.date ? new Date(g.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+          return '<li><span class="dt">' + dt + '</span><span>' + (g.opp ? '<a href="' + PINES + '/schools/' + esc(g.opp) + '/">' + esc(g.name) + '</a>' : esc(g.name)) + '</span><span class="r ' + g.res + '">' + g.res.toUpperCase() + ' ' + g.pf + '–' + g.pa + '</span></li>';
+        }).join('') + '</ul>';
+        box.innerHTML = head + '<div class="dh-season"><div>' + table + '</div><div>' + games + '</div></div>';
+      }
+      years.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) show(+b.dataset.i); });
+      if (seasons.length) show(0);
+    }).catch(function () {
+      document.getElementById('dh-season').innerHTML = '<p>District history couldn’t load. Refresh to try again.</p>';
     });
   })();
-</script>
-<script type="module">
-  import { schoolsReady, schoolUrl, logoHtml } from '/wolf-den/search.js';
-  import { districtUrl, classOrder, groupDistricts } from '/wolf-den/districts.js';
-
-  const view = document.getElementById('view');
-  const crumbs = document.getElementById('crumbs');
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const params = new URLSearchParams(location.search);
-
-  const chips = (classes, cur) => `<nav class="chips" aria-label="Classification">${classes.map((c) =>
-    `<a href="${districtUrl(c)}"${c === cur ? ' aria-current="page"' : ''}>${esc(c)}</a>`).join('')}</nav>`;
-
-  function classView(g, cl, hlTeam) {
-    const regions = new Map();
-    for (const [d, list] of g.get(cl)) {
-      const r = list[0].region || '—';
-      (regions.get(r) || regions.set(r, []).get(r)).push([d, list]);
-    }
-    const total = [...g.get(cl).values()].reduce((s, l) => s + l.length, 0);
-    document.title = `${cl} Districts · The Wolf Den`;
-    crumbs.insertAdjacentHTML('beforeend', ` / <span>${esc(cl)}</span>`);
-    view.innerHTML = `
-      <h1 class="title">District Lookup</h1>
-      <p class="lede">${esc(cl)}: ${total} schools in ${g.get(cl).size} districts. Tap a district for stadiums and details.</p>
-      ${chips([...g.keys()], cl)}
-      ${[...regions.entries()].sort((a, b) => (+a[0] || 99) - (+b[0] || 99)).map(([r, ds]) => `
-        <section class="region"><h2>Region ${esc(r)}</h2><div class="dgrid">
-          ${ds.map(([d, list]) => `<div class="dcard">
-            <h3><a href="${districtUrl(cl, d)}">District ${esc(d)}</a><small>${list.length} teams</small></h3>
-            <ul>${list.map((t) => `<li><a href="${schoolUrl(t.id)}"${t.id === hlTeam ? ' class="hl"' : ''}>${logoHtml(t, 'sr-logo')}<span>${esc(t.name)}</span></a></li>`).join('')}</ul>
-          </div>`).join('')}
-        </div></section>`).join('')}`;
-  }
-
-  function districtView(g, cl, d, hlTeam) {
-    const list = g.get(cl).get(d);
-    const keys = [...g.get(cl).keys()];
-    const i = keys.indexOf(d), prev = keys[i - 1], next = keys[i + 1];
-    const region = list[0].region;
-    document.title = `${cl} District ${d} · The Wolf Den`;
-    crumbs.insertAdjacentHTML('beforeend', ` / <a href="${districtUrl(cl)}">${esc(cl)}</a> / <span>District ${esc(d)}</span>`);
-    const seats = list.reduce((s, t) => s + (t.capacity || 0), 0);
-    const turf = list.filter((t) => /turf/i.test(t.surface || '')).length;
-    const sameRegion = keys.filter((k) => k !== d && g.get(cl).get(k)[0].region === region);
-    view.innerHTML = `
-      <div class="dhead">
-        <div><h1 class="title">${esc(cl)} · District ${esc(d)}</h1>
-        <p class="lede" style="margin:0">${region ? `Region ${esc(region)} · ` : ''}${list.length} teams${seats ? ` · ${seats.toLocaleString()} seats` : ''}${list.some((t) => t.surface) ? ` · ${turf} on turf` : ''}</p></div>
-        <div class="pager">
-          ${prev ? `<a class="pill" href="${districtUrl(cl, prev)}">← ${esc(prev)}</a>` : ''}
-          ${next ? `<a class="pill" href="${districtUrl(cl, next)}">${esc(next)} →</a>` : ''}
-        </div>
-      </div>
-      <div class="table-wrap"><table class="roster">
-        <thead><tr><th>School</th><th class="opt">Town</th><th>Stadium</th><th class="num">Capacity</th><th class="opt">Surface</th></tr></thead>
-        <tbody>${list.map((t) => `<tr${t.id === hlTeam ? ' class="hl"' : ''}>
-          <td><a class="school" href="${schoolUrl(t.id)}">${logoHtml(t, 'sr-logo')}<span>${esc(t.city)}<small>${esc(t.mascot)}</small></span></a></td>
-          <td class="opt">${esc(t.town || '')}</td>
-          <td>${esc(t.stadium || '—')}</td>
-          <td class="num">${t.capacity ? t.capacity.toLocaleString() : '—'}</td>
-          <td class="opt">${esc(t.surface || '—')}</td></tr>`).join('')}</tbody>
-      </table></div>
-      ${sameRegion.length ? `<section class="others"><h2>Also in ${esc(cl)} Region ${esc(region)}</h2>
-        <nav class="chips">${sameRegion.map((k) => `<a href="${districtUrl(cl, k)}">District ${esc(k)}</a>`).join('')}</nav></section>` : ''}`;
-  }
-
-  schoolsReady.then((themes) => {
-    const g = groupDistricts(themes);
-    const classes = [...g.keys()];
-    let cl = params.get('cl'), d = params.get('d');
-    const team = params.get('team') && themes.find((t) => t.id === params.get('team'));
-    if (team) { cl = team.classification; d = team.district; }
-    if (cl && g.has(cl) && d && g.get(cl).has(d)) return districtView(g, cl, d, team && team.id);
-    if (cl && g.has(cl)) return classView(g, cl);
-    classView(g, classes.includes('2A-1') ? '2A-1' : classes[0]);
-  }).catch(() => { view.innerHTML = '<p class="missing">The school list couldn’t load. Check your connection and refresh.</p>'; });
 </script>
 </body>
 </html>

@@ -195,6 +195,19 @@ nav.main a:hover{color:#fff}
 .card.cut:is(:hover,:focus-visible,.lit) .label{transform:translate(calc(var(--mx)*-5px),calc(var(--my)*-3px - 4px)) rotate(0deg)}
 .card.cut:is(:hover,:focus-visible,.lit) .label img{width:56%}
 .card.cut:is(:hover,:focus-visible,.lit) .more{max-height:190px}
+/* Phones and tablets: same reveal, lighter work. Shadows stay put while the color fades in, so the torn-paper
+   texture (an SVG filter) isn't redrawn every frame; the fading layers get their own GPU layer. */
+@media (hover:none){
+  .card,.card:is(:focus-visible,.lit){filter:drop-shadow(0 4px 4px rgba(40,30,15,.25)) drop-shadow(0 16px 18px rgba(40,30,15,.3));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+  .card .art,.card .tint{will-change:filter,transform,opacity}
+  .card .art{transition:filter .7s cubic-bezier(.3,.6,.3,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+  .card .tint{transition:opacity .7s}
+  .card.cut,.card.cut:is(:focus-visible,.lit){filter:none}
+  .card.cut .collage,.card.cut:is(:focus-visible,.lit) .collage{will-change:filter,transform}
+  .card.cut .collage{filter:grayscale(1) saturate(1) contrast(1.06) brightness(.98) drop-shadow(0 14px 14px rgba(40,30,15,.25));transition:filter .7s cubic-bezier(.3,.6,.3,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+  .card.cut:is(:focus-visible,.lit) .collage{filter:grayscale(0) saturate(1.06) contrast(1.02) brightness(1) drop-shadow(0 14px 14px rgba(40,30,15,.25))}
+  .tape{backdrop-filter:none}
+}
 </style>
 <div class="sheet" id="sheet">
   <div class="fray"><div class="fiber" id="sheetFiber"></div></div>

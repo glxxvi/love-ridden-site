@@ -1,0 +1,42 @@
+{{- /* Page frame for stories published from the online editor (src/articles.js fills in the lr-head and lr-main spots) */ -}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="lr-head-start"><title>PINES Network</title><meta name="robots" content="noindex"><meta name="lr-head-end">
+<meta name="theme-color" content="#1f4231">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-96x96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/icons/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="PINES">
+<link rel="alternate" type="application/rss+xml" href="/index.xml" title="PINES Network">
+<script>try{var t=localStorage.getItem('pines-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+{{ $css := slice (resources.Get "pines.css") (resources.Get "team-themes.css") | resources.Concat "pines-all.css" | minify | fingerprint }}<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+<link rel="stylesheet" href="/ticker/ticker.css">
+<script src="/ticker/ticker.js" data-site="pines" defer></script>
+</head>
+<body>
+{{ partial "header.html" . }}
+<main><div id="lr-main"></div></main>
+{{ partial "footer.html" . }}
+<script>
+{
+  const root=document.documentElement;
+  document.getElementById('theme').addEventListener('click',()=>{const t=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('pines-theme',t)}catch(e){}});
+  // Team chips filter the stories on the page
+  const chips=[...document.querySelectorAll('.chip')];
+  chips.forEach(c=>c.addEventListener('click',()=>{
+    chips.forEach(x=>x.setAttribute('aria-pressed',x===c));
+    const id=c.dataset.team;
+    document.querySelectorAll('[data-teams]').forEach(el=>el.classList.toggle('hide',!!id&&!el.dataset.teams.split(' ').includes(id)));
+    const none=document.getElementById('nomatch');if(none)none.hidden=[...document.querySelectorAll('[data-teams]')].some(el=>!el.classList.contains('hide'));
+  }));
+}
+</script>
+</body>
+</html>

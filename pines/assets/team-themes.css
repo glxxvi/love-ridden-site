@@ -1,0 +1,23 @@
+/* Made by scripts/pines-data.mjs from src/team-theme.js. Edit those, not this. */
+html[data-tt=red]{--accent:#b01e23;--green:#8c1519;--logo-tree:#b01e23}
+html[data-tt=red][data-theme=dark]{--accent:#ff7b72;--green:#8c1519;--logo-tree:#ff7b72}
+html[data-tt=maroon]{--accent:#7d2230;--green:#5c1621;--logo-tree:#7d2230}
+html[data-tt=maroon][data-theme=dark]{--accent:#e3919c;--green:#5c1621;--logo-tree:#e3919c}
+html[data-tt=orange]{--accent:#b04e0a;--green:#8a3c06;--logo-tree:#b04e0a}
+html[data-tt=orange][data-theme=dark]{--accent:#ffa15c;--green:#8a3c06;--logo-tree:#ffa15c}
+html[data-tt=gold]{--accent:#866400;--green:#5a4300;--logo-tree:#866400}
+html[data-tt=gold][data-theme=dark]{--accent:#f0c537;--green:#5a4300;--logo-tree:#f0c537}
+html[data-tt=green]{--accent:#1d6b3b;--green:#17462d;--logo-tree:#1d6b3b}
+html[data-tt=green][data-theme=dark]{--accent:#71cf91;--green:#17462d;--logo-tree:#71cf91}
+html[data-tt=teal]{--accent:#0a6c6c;--green:#0a4848;--logo-tree:#0a6c6c}
+html[data-tt=teal][data-theme=dark]{--accent:#4fd0c4;--green:#0a4848;--logo-tree:#4fd0c4}
+html[data-tt=lightblue]{--accent:#1f6aa0;--green:#174b70;--logo-tree:#1f6aa0}
+html[data-tt=lightblue][data-theme=dark]{--accent:#7cc3f0;--green:#174b70;--logo-tree:#7cc3f0}
+html[data-tt=royal]{--accent:#2149b8;--green:#1a3584;--logo-tree:#2149b8}
+html[data-tt=royal][data-theme=dark]{--accent:#8ea9ff;--green:#1a3584;--logo-tree:#8ea9ff}
+html[data-tt=navy]{--accent:#1f3563;--green:#16264a;--logo-tree:#1f3563}
+html[data-tt=navy][data-theme=dark]{--accent:#a0b5e6;--green:#16264a;--logo-tree:#a0b5e6}
+html[data-tt=purple]{--accent:#5c2b8e;--green:#3f1d61;--logo-tree:#5c2b8e}
+html[data-tt=purple][data-theme=dark]{--accent:#c39df3;--green:#3f1d61;--logo-tree:#c39df3}
+html[data-tt=black]{--accent:#2b2b2b;--green:#1c1c1c;--logo-tree:#2b2b2b}
+html[data-tt=black][data-theme=dark]{--accent:#d9d5cd;--green:#1c1c1c;--logo-tree:#d9d5cd}

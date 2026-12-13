@@ -2,6 +2,10 @@
 // Builds the items for each viewer from their saved settings: news and pinned messages,
 // live scores sent from the scorer, PINES headlines, final scores, history and stats.
 
+import { liveRows, draftFromFinal } from './edits.js';
+import { recentArticles } from './articles.js';
+import { hiddenUrls } from './hidden.js';
+
 export const SEGMENTS = ['news', 'live', 'headlines', 'finals', 'history', 'stats'];
 export const SEGMENT_NAMES = { news: 'Love Ridden', live: 'Live', headlines: 'PINES', finals: 'Final scores', history: 'On this day', stats: 'By the numbers' };
 const SITES = ['main', 'pines', 'wolfden'];
@@ -87,8 +91,15 @@ async function schools(env) {
   if (!list.byId) Object.defineProperty(list, 'byId', { value: new Map(list.map(s => [s.id, s])) });
   return list;
 }
-const games = async (env, id) => ((await asset(env, `/wolf-den/data/games/${id}.json`, 3600000)) || {}).g || [];
-const stories = async env => ((await asset(env, '/pines/feeds/stories.json', 60000)) || {}).stories || [];
+const games = async (env, id) => liveRows(env, id, ((await asset(env, `/wolf-den/data/games/${id}.json`, 3600000)) || {}).g || []);
+// PINES stories: the built feed plus anything published from the editor since the last build
+const stories = async env => {
+  const built = ((await asset(env, '/pines/feeds/stories.json', 60000)) || {}).stories || [];
+  const fresh = await recentArticles(env, { unsyncedOnly: true }).catch(() => []);
+  const seen = new Set(built.map(s => s.url));
+  const hidden = new Set(await hiddenUrls(env).catch(() => []));
+  return [...fresh.filter(s => !seen.has(s.url)).map(s => ({ title: s.title, url: s.url, date: s.date, label: s.label, teams: s.teams })), ...built].filter(s => !hidden.has(s.url));
+};
 
 export async function teamList(env) {
   return (await schools(env)).map(s => [s.id, s.n, s.m, s.cl, s.d, s.p || null, s.s || null]);
@@ -294,6 +305,17 @@ export async function tickerApi(path, m, req, env, url, ctx) {
     return json({ prefs, custom, site, focus: SITE_FOCUS[site] && (prefs.focus || {})[site] !== false ? SITE_FOCUS[site] : null, signedIn: !!user, admin, ...t, refresh: t.hasLive ? 20 : 120 });
   }
 
+  // The Wolf Den shows PINES' San Augustine stories as headline + excerpt + link (PINES publishes, The Wolf Den links)
+  if (path === '/api/wolfden/stories' && m === 'GET') {
+    const feed = await asset(env, '/pines/feeds/san-augustine.json', 120000);
+    const fresh = (await recentArticles(env, { unsyncedOnly: true }).catch(() => [])).filter(a => a.teams.includes('san-augustine-wolves'));
+    const built = (feed && feed.stories) || [];
+    const seen = new Set(built.map(x => x.url));
+    const hiddenSet = new Set(await hiddenUrls(env).catch(() => []));
+    const stories = [...fresh.filter(x => !seen.has(x.url)), ...built].filter(x => !hiddenSet.has(x.url)).slice(0, 6).map(x => ({ title: x.title, url: x.url, date: x.date, label: x.label, excerpt: x.excerpt, image: x.image || '', credit: x.credit || '', game: x.game || null }));
+    return json({ stories }, 200, { 'cache-control': 'public, max-age=300' });
+  }
+
   if (path === '/api/ticker/teams' && m === 'GET') {
     return json({ teams: await teamList(env) }, 200, { 'cache-control': 'public, max-age=3600' });
   }
@@ -473,7 +495,10 @@ async function scheduleApi(path, m, req, env, ctx) {
       const hs = parseInt(b.homeScore, 10), as = parseInt(b.awayScore, 10);
       if (!(hs >= 0 && hs < 256 && as >= 0 && as < 256)) return fail(400, 'Enter both scores as numbers.');
       await env.DB.prepare(`UPDATE schedule_games SET home_score = ?, away_score = ?, status = 'final', scored_at = ?, scored_by = ? WHERE id = ?`).bind(hs, as, now(), user.id, g.id).run();
-      return json({ ok: true });
+      // The final also joins the History batch so it reaches the game files once submitted
+      let history = null;
+      try { history = await draftFromFinal(env, user, now, g, hs, as); } catch (e) { console.error('final -> history', e); }
+      return json({ ok: true, history: history && !history.error ? history.summary : null });
     }
     // Reschedule / edit details
     const k = b.date ? kickoffFrom(b.date, b.time) : g.kickoff;

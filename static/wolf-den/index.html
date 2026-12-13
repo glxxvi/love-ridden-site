@@ -3,20 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>The Wolf Den | San Augustine Wolves Football History &amp; Tools</title>
-<meta name="description" content="San Augustine Wolves football history, records and game-day tools from Love Ridden, plus a Texas high school football school database, district lookup and stadium map.">
+<title>The Wolf Den | San Augustine Wolves Football History, Records &amp; Wolf Stadium</title>
+<meta name="description" content="The Wolf Den is home base for San Augustine Wolves football: the program's record, district history, Wolf Stadium, PINES coverage and game-day tools from Love Ridden.">
 <link rel="canonical" href="https://loveridden.com/wolf-den/">
 <meta property="og:site_name" content="Love Ridden">
 <meta property="og:type" content="website">
-<meta property="og:title" content="The Wolf Den | San Augustine Wolves Football History &amp; Tools">
-<meta property="og:description" content="San Augustine Wolves football history, records and game-day tools from Love Ridden, plus a Texas high school football school database, district lookup and stadium map.">
+<meta property="og:title" content="The Wolf Den | San Augustine Wolves Football">
+<meta property="og:description" content="The San Augustine Wolves' record, district history, Wolf Stadium, PINES coverage and game-day tools.">
 <meta property="og:url" content="https://loveridden.com/wolf-den/">
-<meta property="og:image" content="https://loveridden.com/tools/football/logos/san-augustine-wolves.png">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="The Wolf Den | San Augustine Wolves Football History &amp; Tools">
-<meta name="twitter:description" content="San Augustine Wolves football history, records and game-day tools from Love Ridden, plus a Texas high school football school database, district lookup and stadium map.">
-<meta name="twitter:image" content="https://loveridden.com/tools/football/logos/san-augustine-wolves.png">
+<meta property="og:image" content="https://loveridden.com/wolf-den/stadium/img/ws-3.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Wolf Den | San Augustine Wolves Football">
+<meta name="twitter:description" content="The San Augustine Wolves' record, district history, Wolf Stadium, PINES coverage and game-day tools.">
+<meta name="twitter:image" content="https://loveridden.com/wolf-den/stadium/img/ws-3.webp">
 <link rel="icon" href="/tools/football/logos/san-augustine-wolves.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/wolf-den/img/wolfden-white.webp" type="image/webp">
 <link rel="stylesheet" href="/wolf-den/wolfden.css">
 <script>
   // Same theme setting as the Love Ridden home page.
@@ -26,38 +30,146 @@
     document.documentElement.dataset.theme = s;
   })();
 </script>
+<script src="/wolf-den/header.js" defer></script>
 <link rel="stylesheet" href="/ticker/ticker.css">
 <script src="/ticker/ticker.js" data-site="wolfden" defer></script>
-</head>
-<body>
-<script>var t=document.documentElement.dataset.theme; if (t==='dark'||t==='amoled') document.body.classList.add(t);</script>
-  <header class="top">
-    <a class="pill home" href="/" aria-label="Back to Love Ridden"><span aria-hidden="true">←</span><span class="txt">Love Ridden</span></a>
-    <a href="/" aria-label="Love Ridden home">
-      <img class="mark light-only" src="/wordmark-black.PNG" alt="Love Ridden">
-      <img class="mark dark-only" src="/wordmark-white.PNG" alt="Love Ridden">
-    </a>
-    <button class="pill theme" id="theme" type="button" title="Switch theme"><span id="themeIcon">🌙</span></button>
-  </header>
+<style>
+  .wd { --disp: 'Big Shoulders Display', 'Anton', Impact, sans-serif; }
+  .wd-hero { position: relative; isolation: isolate; color: #fff; overflow: hidden; background: #0b0b0b; }
+  .wd-hero::before { content: ''; position: absolute; inset: 0; z-index: -2; background: url('/wolf-den/img/wolfden-bg.webp') center 40% / cover no-repeat; filter: grayscale(1) contrast(1.1); opacity: .55; }
+  .wd-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(120% 90% at 50% 0, transparent 30%, rgba(0,0,0,.65)), linear-gradient(180deg, transparent 55%, var(--bg)); }
+  .wd-hero .in { max-width: 1100px; margin: 0 auto; padding: 3.2rem 1rem 3.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; justify-items: center; text-align: center; }
+  .wd-hero h1 img { width: min(400px, 76vw); height: auto; display: block; filter: drop-shadow(0 6px 24px rgba(0,0,0,.6)); }
+  .wd-hero p { max-width: 540px; color: rgba(255,255,255,.86); font-size: 1.05rem; }
+  .wd-find { display: flex; gap: .4rem; width: 100%; max-width: 520px; }
+  .wd-find input { flex: 1; min-width: 0; min-height: 46px; padding: 0 1rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; font: 500 1rem var(--font); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .wd-find input::placeholder { color: rgba(255,255,255,.6); }
+  .wd-find button { min-height: 46px; padding: 0 1.1rem; border: 0; border-radius: 999px; background: var(--wolf); color: #fff; font: 700 .95rem var(--font); cursor: pointer; }
 
-  <div class="hero">
-    <div>
-      <h1><img src="/wolfden-wordmark-white.png" alt="The Wolf Den" width="420" height="164"></h1>
-      <p>Tools for keeping the record of Texas high school football, built for the press box and the archive.</p>
-      <form class="search" id="search" role="search" autocomplete="off">
-        <input type="search" placeholder="Search 1,100+ Texas schools" aria-label="Search schools" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" enterkeyhint="go">
-        <div role="listbox" id="search-results" hidden></div>
+  .wd-rec { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: -1.6rem 0 2.75rem; position: relative; z-index: 3; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-hover); overflow: hidden; }
+  .wd-rec div { padding: 1rem .75rem; text-align: center; }
+  .wd-rec div + div { border-left: 1px solid var(--border); }
+  .wd-rec b { display: block; font: 900 clamp(1.6rem, 3.4vw, 2.3rem)/1 var(--disp); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+  .wd-rec span { display: block; margin-top: .3rem; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .wd-rec .loading b { color: transparent; background: var(--pill); border-radius: 6px; width: 3ch; margin: 0 auto; }
+  @media (max-width: 720px) { .wd-rec { grid-template-columns: repeat(2, 1fr); } .wd-rec div + div { border-left: 0; } .wd-rec div { border-top: 1px solid var(--border); } .wd-rec div:nth-child(-n+2) { border-top: 0; } .wd-rec div:nth-child(even) { border-left: 1px solid var(--border); } .wd-rec div:last-child { grid-column: 1 / -1; } }
+
+  .wd h2.big { font: 900 clamp(1.9rem, 4.5vw, 2.6rem)/1 var(--disp); text-transform: uppercase; letter-spacing: .01em; color: var(--text); margin: 0 0 1rem; }
+  .wd-season { text-decoration: none; display: grid; grid-template-columns: auto 1fr auto; gap: 1rem 1.5rem; align-items: center; background: #0f0f0f; color: #fff; border-radius: var(--radius); padding: 1.4rem 1.5rem; margin-bottom: 2.75rem; position: relative; overflow: hidden; isolation: isolate; }
+  .wd-season::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(110deg, rgba(215,38,30,.55), transparent 60%); }
+  .wd-season .yr { font: 900 3.4rem/.9 var(--disp); }
+  .wd-season .yr small { display: block; font: 700 .75rem var(--font); letter-spacing: .14em; text-transform: uppercase; opacity: .7; margin-top: .3rem; }
+  .wd-season .run { font-weight: 800; font-size: 1.15rem; }
+  .wd-season .sub { opacity: .75; font-size: .92rem; margin-top: .15rem; }
+  .ladder { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; max-width: 420px; margin-top: .7rem; }
+  .ladder span { display: grid; gap: 3px; font-size: .6rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-align: center; opacity: .55; }
+  .ladder i { display: block; height: 7px; border-radius: 2px; background: rgba(255,255,255,.18); }
+  .ladder .w { opacity: 1; } .ladder .w i { background: var(--wolf); }
+  .ladder .l { opacity: 1; } .ladder .l i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--wolf); }
+  .wd-season .go { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+  .wd-season:hover .run { text-decoration: underline; }
+  @media (max-width: 640px) { .wd-season { grid-template-columns: 1fr; } }
+
+  .wd-news { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 1rem; margin-bottom: .6rem; }
+  .wd-story { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; text-decoration: none; box-shadow: var(--shadow); transition: box-shadow .2s, transform .2s; }
+  .wd-story:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+  .wd-story .pic { aspect-ratio: 16 / 9; background: var(--pill); overflow: hidden; }
+  .wd-story img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .wd-story .txt { padding: 1rem 1.1rem 1.15rem; display: grid; gap: .35rem; }
+  .wd-story .kick { font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--wolf); }
+  .wd-story h3 { font-size: 1.15rem; line-height: 1.25; }
+  .wd-story p { font-size: .92rem; color: var(--muted); }
+  .wd-story .src { font-size: .78rem; color: var(--muted); margin-top: .25rem; }
+  .wd-note { font-size: .82rem; color: var(--muted); margin-bottom: 2.75rem; }
+
+  .wd-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 1rem; margin-bottom: 2.75rem; }
+  .place { position: relative; display: block; min-height: 220px; border-radius: var(--radius); overflow: hidden; color: #fff; text-decoration: none; isolation: isolate; background: #111; }
+  .place img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); transition: filter .5s ease; }
+  .place::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0,0,0,.05) 30%, rgba(0,0,0,.82)); }
+  .place:is(:hover, :focus-visible, .lit) img { filter: grayscale(0); }
+  .place .txt { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.1rem 1.2rem; }
+  .place h3 { font: 900 2rem/1 var(--disp); text-transform: uppercase; letter-spacing: .01em; }
+  .place p { font-size: .9rem; opacity: .85; margin-top: .3rem; }
+  .place.dark { background: linear-gradient(135deg, #1b1b1b, #0b0b0b); }
+  .place.dark .big { position: absolute; right: -.1em; top: -.15em; z-index: -1; font: 900 9rem/1 var(--disp); color: rgba(215,38,30,.35); }
+  @media (prefers-reduced-motion: reduce) { .place img, .wd-story { transition: none; } }
+</style>
+</head>
+<body class="wd">
+<script>var t=document.documentElement.dataset.theme; if (t==='dark'||t==='amoled') document.body.classList.add(t);</script>
+  <header class="wdh">
+    <div class="wdh-bar">
+      <a class="wdh-logo" href="/" aria-label="Love Ridden home"><img src="/wolf-den/img/wm-white.webp" alt="Love Ridden" width="91" height="26"></a>
+      <a class="wdh-den" href="/wolf-den/">The Wolf <b>Den</b></a>
+      <nav class="wdh-nav" aria-label="The Wolf Den">
+        <a href="/wolf-den/">Home</a><a href="/wolf-den/stadium/">Wolf Stadium</a><a href="/wolf-den/districts/">District history</a><a href="https://pines.loveridden.com/schools/san-augustine-wolves/">Season by season</a><a href="/tools/football/">Scorer</a><a href="/wolf-den/writeup/">Writeup</a>
+      </nav>
+      <div class="wdh-tools">
+        <button class="wdh-ico" id="theme" type="button" aria-label="Switch theme"><span id="themeIcon" aria-hidden="true"></span></button>
+        <a class="wdh-ico" id="wdAcct" href="/account/" aria-label="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></a>
+        <button class="wdh-ico" id="wdMenu" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <dialog class="wdh-dlg" id="wdMenuDlg" aria-label="Menu">
+    <div class="in">
+      <button class="x" type="button" data-close aria-label="Close menu">✕</button>
+      <nav class="wdh-menu" aria-label="The Wolf Den">
+        <a href="/wolf-den/">Home</a><a href="/wolf-den/stadium/">Wolf Stadium</a><a href="/wolf-den/districts/">District history</a><a href="https://pines.loveridden.com/schools/san-augustine-wolves/">Season by season</a><a href="/tools/football/">Live scorer</a><a href="/wolf-den/writeup/">Game writeup</a>
+        <small>Part of <a href="/">Love Ridden</a>. Stories on <a href="https://pines.loveridden.com/">PINES</a>.</small>
+      </nav>
+    </div>
+  </dialog>
+
+  <div class="wd-hero">
+    <div class="in">
+      <h1><img src="/wolf-den/img/wolfden-white.webp" alt="The Wolf Den" width="400" height="157"></h1>
+      <p>Home base for San Augustine Wolves football: the record, the district, Wolf Stadium and the tools for game night.</p>
+      <form class="wd-find" action="https://pines.loveridden.com/schools/" method="get" role="search">
+        <label class="sr-only" for="wd-q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Look up any Texas school on PINES</label>
+        <input id="wd-q" name="q" type="search" placeholder="Search any Texas school" autocomplete="off">
+        <button>Search</button>
       </form>
     </div>
   </div>
 
   <main>
-    <div class="stats loading" id="stats" aria-live="polite">
-      <div class="stat"><b data-k="schools">0</b><span>Schools</span></div>
-      <div class="stat"><b data-k="districts">0</b><span>Districts</span></div>
-      <div class="stat"><b data-k="stadiums">0</b><span>Stadiums</span></div>
-      <div class="stat"><b data-k="seats">0</b><span>Stadium seats</span></div>
+    <div class="wd-rec" id="wd-rec" aria-live="polite">
+      <div class="loading"><b data-k="all">0</b><span>All-time record</span></div>
+      <div class="loading"><b data-k="po">0</b><span>Playoff trips</span></div>
+      <div class="loading"><b data-k="state">0</b><span>State title</span></div>
+      <div class="loading"><b data-k="region">0</b><span>Region titles</span></div>
+      <div class="loading"><b data-k="dist">0</b><span>District titles since 2000</span></div>
     </div>
+
+    <section id="wd-season-wrap" hidden>
+      <h2 class="big">This season</h2>
+      <a class="wd-season" id="wd-season" href="https://pines.loveridden.com/schools/san-augustine-wolves/"></a>
+    </section>
+
+    <section id="wd-news-wrap" hidden>
+      <h2 class="big">From PINES</h2>
+      <div class="wd-news" id="wd-news"></div>
+      <p class="wd-note">Stories are published on PINES Network, Love Ridden's Deep East Texas football publication.</p>
+    </section>
+
+    <section>
+      <h2 class="big">The Den</h2>
+      <div class="wd-places">
+        <a class="place" href="/wolf-den/stadium/">
+          <img src="/wolf-den/stadium/img/ws-3-640.webp" alt="" loading="lazy">
+          <div class="txt"><h3>Wolf Stadium</h3><p>The home field: photos, a flyover video and what to look for.</p></div>
+        </a>
+        <a class="place" href="https://pines.loveridden.com/schools/san-augustine-wolves/">
+          <img src="/wolf-den/stadium/img/ws-1-640.webp" alt="" loading="lazy">
+          <div class="txt"><h3>Season by season</h3><p>Every Wolves season on PINES: records, playoff runs, rosters and coaches.</p></div>
+        </a>
+        <a class="place dark" href="/wolf-den/districts/">
+          <span class="big" aria-hidden="true">12</span>
+          <div class="txt"><h3>District history</h3><p>San Augustine's district standings and results every season since 2000.</p></div>
+        </a>
+      </div>
+    </section>
 
     <section>
       <h2>Tools</h2>
@@ -66,29 +178,8 @@
           <span class="tag">Live</span>
           <span class="icon" aria-hidden="true">🏈</span>
           <h3>Live Stat Scorer</h3>
-          <p>Score a game play by play from the sideline. UIL rules, running clock, timeouts, full box score and play-by-play. Works offline once loaded.</p>
+          <p>Score a game play by play from the sideline. UIL rules, running clock, timeouts, full box score and play-by-play. Works offline once loaded, and can send the score to the ticker.</p>
           <span class="go">Open scorer →</span>
-        </a>
-        <a class="tool live" href="/wolf-den/schools/">
-          <span class="tag">New</span>
-          <span class="icon" aria-hidden="true">🏫</span>
-          <h3>School Database</h3>
-          <p>Every UIL football program by classification and district, with stadium, capacity, surface and colors. Full team pages are on the way.</p>
-          <span class="go">Browse schools →</span>
-        </a>
-        <a class="tool live" href="/wolf-den/districts/">
-          <span class="tag">New</span>
-          <span class="icon" aria-hidden="true">🗺️</span>
-          <h3>District Lookup</h3>
-          <p>Every district in every classification, grouped by region, with each team's stadium, seating and surface.</p>
-          <span class="go">Find a district →</span>
-        </a>
-        <a class="tool live" href="/wolf-den/map/">
-          <span class="tag">New</span>
-          <span class="icon" aria-hidden="true">🏟️</span>
-          <h3>Stadium Map</h3>
-          <p>Every Texas high school stadium on one satellite map. Search a school, town or stadium and fly straight to the field, with seating, surface and directions.</p>
-          <span class="go">Open the map →</span>
         </a>
         <a class="tool live" href="/wolf-den/writeup/">
           <span class="tag">Preview</span>
@@ -96,6 +187,20 @@
           <h3>Game Writeup</h3>
           <p>Pick both teams, fill in the matchup and get the forum preview post with a live preview beside it. Anything unconfirmed gets a red box.</p>
           <span class="go">Start a writeup →</span>
+        </a>
+        <a class="tool" href="https://pines.loveridden.com/map/">
+          <span class="tag">Moved</span>
+          <span class="icon" aria-hidden="true">🏟️</span>
+          <h3>Stadium Map</h3>
+          <p>Every Texas high school stadium on one map now lives on PINES. Old map links still work.</p>
+          <span class="go">Open the map →</span>
+        </a>
+        <a class="tool" href="https://pines.loveridden.com/schools/">
+          <span class="tag">Moved</span>
+          <span class="icon" aria-hidden="true">🏫</span>
+          <h3>Every Texas Program</h3>
+          <p>All 1,105 UIL football programs and 160 districts, with records and playoff history, are on PINES.</p>
+          <span class="go">Browse schools →</span>
         </a>
       </div>
     </section>
@@ -114,41 +219,47 @@
   </main>
 
   <footer>
-    The Wolf Den is part of <a href="/">Love Ridden</a>.
+    The Wolf Den is part of <a href="/">Love Ridden</a>. Stories and statewide records live on <a href="https://pines.loveridden.com/">PINES Network</a>.
   </footer>
 
 <script>
   (function () {
-    var cycle = ['light', 'dark', 'amoled'], icons = { light: '☀️', dark: '🌙', amoled: '⬛' };
-    var btn = document.getElementById('theme'), icon = document.getElementById('themeIcon');
-    function apply(t) {
-      document.body.classList.remove('dark', 'amoled');
-      if (t !== 'light') document.body.classList.add(t);
-      icon.textContent = icons[t] || '🌙';
-      try { localStorage.setItem('theme', t); } catch (e) {}
-    }
-    apply(cycle.indexOf(document.documentElement.dataset.theme) >= 0 ? document.documentElement.dataset.theme : 'light');
-    btn.addEventListener('click', function () {
-      var cur = cycle.find(function (c) { return document.body.classList.contains(c); }) || 'light';
-      apply(cycle[(cycle.indexOf(cur) + 1) % 3]);
-    });
 
-    // Live numbers from the same school list the scorer uses.
-    fetch('/tools/football/schools.json').then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (list) {
-      var districts = new Set(), stadiums = new Set(), seats = 0;
-      list.forEach(function (s) {
-        if (s.cl && s.d) districts.add(s.cl.replace(/-\d$/, '') + '|' + s.cl + '|' + s.d);
-        if (s.st) { var key = s.st + '|' + s.c; if (!stadiums.has(key)) { stadiums.add(key); seats += s.cap || 0; } }
-      });
-      var v = { schools: list.length, districts: districts.size, stadiums: stadiums.size, seats: seats };
-      document.querySelectorAll('#stats b').forEach(function (b) { b.textContent = v[b.dataset.k].toLocaleString(); });
-      document.getElementById('stats').classList.remove('loading');
-    }).catch(function () { document.getElementById('stats').hidden = true; });
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function rec(r) { return r[0] + '–' + r[1] + (r[2] ? '–' + r[2] : ''); }
+    var ROUNDS = ['Bi-D', 'Area', 'Reg', 'Reg F', 'Semi', 'State'];
+    function ord(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }
+
+    // Program numbers and this season, from the file the build writes
+    fetch('/wolf-den/data/san-augustine.json').then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (d) {
+      var vals = { all: rec(d.all), po: d.playoffs.apps, state: d.playoffs.titles.join(', ') || '0', region: d.regionTitles.length, dist: d.districtTitles.length };
+      document.querySelectorAll('#wd-rec [data-k]').forEach(function (b) { b.textContent = vals[b.dataset.k]; b.parentNode.classList.remove('loading'); });
+      var s = d.recent && d.recent[0];
+      if (s) {
+        var lad = s.ladder.some(Boolean) ? '<div class="ladder" aria-hidden="true">' + s.ladder.map(function (x, i) { return '<span class="' + x + '"><i></i>' + ROUNDS[i] + '</span>'; }).join('') + '</div>' : '';
+        var dist = s.dist ? ord(s.dist.place) + (s.dist.tied ? ' (tie)' : '') + ' in district, ' + s.dist.w + '–' + s.dist.l : '';
+        document.getElementById('wd-season').innerHTML = '<div class="yr">' + s.y + '<small>' + s.w + '–' + s.l + (s.t ? '–' + s.t : '') + '</small></div><div><div class="run">' + esc(s.run || 'Missed the playoffs') + '</div><div class="sub">' + esc(dist) + '</div>' + lad + '</div><span class="go">Season by season →</span>';
+        document.getElementById('wd-season-wrap').hidden = false;
+      }
+    }).catch(function () { document.getElementById('wd-rec').hidden = true; });
+
+    // Latest San Augustine stories from PINES
+    fetch('/api/wolfden/stories').then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (d) {
+      if (!d.stories || !d.stories.length) return;
+      document.getElementById('wd-news').innerHTML = d.stories.slice(0, 3).map(function (s) {
+        var date = s.date ? new Date(s.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+        var pic = s.image ? '<div class="pic"><img src="' + esc(s.image.replace(/(\.\w+)$/, '-800$1')) + '" alt="" loading="lazy" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'' + esc(s.image) + '\'}else{this.parentNode.remove()}"></div>' : '';
+        return '<a class="wd-story" href="' + esc(s.url) + '">' + pic + '<div class="txt">' + (s.label ? '<span class="kick">' + esc(s.label) + '</span>' : '') + '<h3>' + esc(s.title) + '</h3><p>' + esc(s.excerpt) + '</p><span class="src">PINES Network' + (date ? ' · ' + date : '') + '</span></div></a>';
+      }).join('');
+      document.getElementById('wd-news-wrap').hidden = false;
+    }).catch(function () {});
+
+    // On touch screens, photos come into color as they scroll into view
+    if (matchMedia('(hover: none)').matches && 'IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('lit', e.isIntersecting); }); }, { rootMargin: '-35% 0px -35% 0px' });
+      document.querySelectorAll('.place').forEach(function (p) { io.observe(p); });
+    }
   })();
-</script>
-<script type="module">
-  import { attachSearch } from '/wolf-den/search.js';
-  attachSearch(document.getElementById('search'));
 </script>
 </body>
 </html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story editor | Love Ridden</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=Inter:wght@400;600;800&family=Anton&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/home/ui.css">
+<link rel="stylesheet" href="/admin/editor/editor.css">
+<script src="/admin/editor/templates.js" defer></script>
+<script src="/admin/editor/editor.js" defer></script>
+</head>
+<body>
+<header class="ed-top">
+  <a class="ed-back" href="/admin/" aria-label="Back to admin">&larr; Admin</a>
+  <button class="ed-btn ghost" id="listBtn" aria-expanded="false" aria-controls="side">Stories</button>
+  <span class="ed-state" id="state" aria-live="polite"></span>
+  <span class="ed-spacer"></span>
+  <span class="ed-count" id="count"></span>
+  <div class="ed-menu">
+    <button class="ed-btn ghost" id="moreBtn" aria-haspopup="true" aria-expanded="false">More</button>
+    <div class="ed-pop" id="morePop" hidden>
+      <button data-act="new">New story</button>
+      <button data-act="versions">Versions</button>
+      <button data-act="saveVersion">Save a version now</button>
+      <button data-act="template">Save as template</button>
+      <button data-act="duplicate">Duplicate</button>
+      <button data-act="open">Open on PINES</button>
+      <button data-act="discard">Discard changes to the live story</button>
+      <button data-act="unpublish">Take down</button>
+      <button data-act="delete" class="bad">Delete</button>
+    </div>
+  </div>
+  <button class="ed-btn ghost" id="saveBtn" title="Ctrl+S">Save</button>
+  <button class="ed-btn" id="pubBtn">Publish</button>
+</header>
+
+<div class="ed-shell" id="shell">
+  <aside class="ed-side" id="side" hidden>
+    <div class="side-head"><input id="find" type="search" placeholder="Find a story" aria-label="Find a story"><button class="ed-btn" id="newBtn">New</button></div>
+    <div class="side-filter" role="group" aria-label="Show">
+      <button aria-pressed="true" data-f="">All</button><button aria-pressed="false" data-f="draft">Drafts</button><button aria-pressed="false" data-f="published">Live</button><button aria-pressed="false" data-f="scheduled">Scheduled</button>
+    </div>
+    <ul id="stories" class="side-list"></ul>
+  </aside>
+
+  <section class="ed-main" id="main">
+    <div class="ed-empty" id="empty" hidden>
+      <h1>Story editor</h1>
+      <p>Write for PINES here. Published stories go live on pines.loveridden.com right away and show up on the PINES front page, The Wolf Den and the ticker.</p>
+      <button class="ed-btn" id="emptyNew">Start a story</button>
+    </div>
+
+    <div id="editor" hidden>
+      <div class="ed-tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="write">Write</button>
+        <button role="tab" aria-selected="false" data-tab="details">Details</button>
+        <button role="tab" aria-selected="false" data-tab="look">Look</button>
+        <button role="tab" aria-selected="false" data-tab="html">HTML</button>
+        <button role="tab" aria-selected="false" data-tab="css">CSS</button>
+        <button role="tab" aria-selected="false" data-tab="preview" class="only-narrow">Preview</button>
+      </div>
+
+      <!-- Write -->
+      <div class="tabp" data-p="write">
+        <textarea id="title" class="w-title" rows="1" placeholder="Headline" aria-label="Headline" maxlength="160"></textarea>
+        <textarea id="summary" class="w-dek" rows="1" placeholder="Summary: one or two sentences under the headline" aria-label="Summary" maxlength="400"></textarea>
+        <div class="tb" role="toolbar" aria-label="Formatting">
+          <select id="blockFmt" aria-label="Text style"><option value="p">Paragraph</option><option value="h2">Heading</option><option value="h3">Subheading</option><option value="blockquote">Quote</option></select>
+          <button data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+          <button data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+          <button data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+          <button data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+          <button data-cmd="link" title="Link (Ctrl+K)">Link</button>
+          <button data-cmd="unlink" title="Remove link">Unlink</button>
+          <button data-cmd="insertUnorderedList" title="Bulleted list">&bull; List</button>
+          <button data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+          <button data-cmd="removeFormat" title="Clear formatting">Clear</button>
+          <span class="tb-sep"></span>
+          <div class="ed-menu"><button id="insBtn" aria-haspopup="true" aria-expanded="false">Insert</button>
+            <div class="ed-pop" id="insPop" hidden>
+              <button data-ins="photo">Photo</button>
+              <button data-ins="gallery">Photo gallery</button>
+              <button data-ins="stats">Stat boxes</button>
+              <button data-ins="pullquote">Pull quote</button>
+              <button data-ins="linescore">Line score</button>
+              <button data-ins="callout">Callout box</button>
+              <button data-ins="table">Table</button>
+              <button data-ins="video">Video or map</button>
+              <button data-ins="button">Button link</button>
+              <button data-ins="divider">Divider</button>
+              <button data-ins="html">HTML snippet</button>
+            </div>
+          </div>
+          <button data-cmd="undo" title="Undo (Ctrl+Z)">Undo</button>
+          <button data-cmd="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+        </div>
+        <div class="vis-wrap">
+          <div id="vis" class="vis" contenteditable="true" spellcheck="true" aria-label="Story text" aria-multiline="true"></div>
+          <div class="blockbar" id="blockbar" hidden>
+            <span id="bbName"></span>
+            <button data-b="up" title="Move up">&uarr;</button><button data-b="down" title="Move down">&darr;</button>
+            <select data-b="size" aria-label="Photo size" hidden><option value="">Column width</option><option value="wide">Wide</option><option value="left">Left, text wraps</option><option value="right">Right, text wraps</option></select>
+            <button data-b="edit">Edit</button><button data-b="remove" class="bad">Remove</button>
+          </div>
+        </div>
+        <p class="hint">Text in [square brackets] is a prompt from the template; the publish check flags any that are left. Paste keeps bold, italics, links, headings and lists and drops the rest.</p>
+      </div>
+
+      <!-- Details -->
+      <div class="tabp" data-p="details" hidden>
+        <div class="grid2">
+          <label>Label (above the headline)<input id="label" list="labels" maxlength="40" placeholder="Recap"></label>
+          <datalist id="labels"><option>Recap</option><option>Preview</option><option>Playoffs</option><option>Feature</option><option>Column</option><option>Photos</option><option>Notebook</option><option>Recruiting</option><option>News</option><option>Season preview</option></datalist>
+          <label>District or event line<input id="district" maxlength="80" placeholder="Region III final"></label>
+          <label>Author<input id="author" maxlength="80" placeholder="PINES staff"></label>
+          <label>Web address<span class="slugrow"><span class="muted">pines.loveridden.com/</span><input id="slug" maxlength="90" pattern="[a-z0-9-]+"></span><small id="slugNote" class="muted"></small></label>
+          <label>Search and share title (optional)<input id="seoTitle" maxlength="90" placeholder="Shorter headline for Google and links"></label>
+          <label class="check"><input type="checkbox" id="featured"> Lead story on the PINES front page</label>
+          <label class="check"><input type="checkbox" id="hideDate"> Hide the date on the story</label>
+        </div>
+
+        <h3>Teams</h3>
+        <p class="muted">Tag every school in the story. Tagged stories show on that school's page, in the team filter, and in followers' tickers.</p>
+        <div class="chips" id="teamChips"></div>
+        <input id="teamFind" list="schools" placeholder="Add a school" aria-label="Add a school">
+        <datalist id="schools"></datalist>
+
+        <h3>Game</h3>
+        <label class="check"><input type="checkbox" id="hasGame"> This story is about one game (shows the matchup banner)</label>
+        <div class="grid3" id="gameBox" hidden>
+          <label>Home or first team<input id="gA" list="schools"></label>
+          <label>Score<input id="sA" inputmode="numeric" maxlength="3"></label>
+          <label>Other team<input id="gB" list="schools"></label>
+          <label>Score<input id="sB" inputmode="numeric" maxlength="3"></label>
+          <label>Status<input id="gStatus" maxlength="30" placeholder="Final, Final/OT, Fri 7:00 PM"></label>
+          <label class="check"><input type="checkbox" id="noScore"> Not played yet (no score)</label>
+        </div>
+
+        <h3>Lead photo</h3>
+        <div class="lead" id="leadBox">
+          <img id="leadImg" alt="" hidden>
+          <div>
+            <button class="ed-btn ghost" id="leadPick">Choose photo</button> <button class="ed-btn ghost" id="leadClear" hidden>Remove</button>
+            <label>Describe the photo (for screen readers)<input id="leadAlt" maxlength="300"></label>
+            <label>Caption<input id="leadCap" maxlength="400"></label>
+            <label>Photographer<input id="leadCredit" maxlength="120" list="credits"></label>
+            <label>Crop focus<select id="leadFocus"><option value="">Center</option><option value="center top">Top</option><option value="center 30%">Upper third</option><option value="center bottom">Bottom</option><option value="left center">Left</option><option value="right center">Right</option></select></label>
+          </div>
+        </div>
+        <datalist id="credits"></datalist>
+      </div>
+
+      <!-- Look -->
+      <div class="tabp" data-p="look" hidden>
+        <div class="grid2">
+          <label>Page colors (header logo, footer, links and buttons)<select id="stTeam"><option value="">Automatic: first team</option></select><small class="muted" id="stTeamNote"></small></label>
+          <label>Text column<select id="stWidth"><option value="normal">Standard</option><option value="wide">Wide</option></select></label>
+          <label>Headline<select id="stHead"><option value="standard">Standard</option><option value="big">Big and tight</option><option value="serif">Serif</option></select></label>
+          <label>Lead photo<select id="stPhoto"><option value="standard">Standard</option><option value="full">Edge to edge</option></select></label>
+          <label class="check"><input type="checkbox" id="stDrop"> Drop cap on the first paragraph</label>
+          <label>Accent color (links, buttons, callouts, drop cap)<span class="slugrow"><input type="color" id="stAccent" value="#1f4231"><label class="check"><input type="checkbox" id="stAccentOn"> Use it</label></span></label>
+          <label>Team colors<select id="stTeamColor"><option value="">Pick a tagged team's color</option></select></label>
+        </div>
+        <p class="muted">For anything else, the CSS tab styles this story only.</p>
+      </div>
+
+      <!-- HTML -->
+      <div class="tabp" data-p="html" hidden>
+        <p class="muted">The story body as HTML. Changes here show in Write when you switch back. Scripts, forms and embeds from sites other than YouTube, Vimeo, Hudl, Spotify, SoundCloud and Google Maps are removed when it's saved.</p>
+        <textarea id="htmlSrc" class="code" spellcheck="false" aria-label="Story HTML"></textarea>
+      </div>
+
+      <!-- CSS -->
+      <div class="tabp" data-p="css" hidden>
+        <p class="muted">Styles for this story only. Write selectors as usual (<code>h2</code>, <code>.callout</code>, <code>p:first-of-type</code>); they're limited to this story when published. Use <code>body</code> to style the whole story area. PINES colors: <code>var(--accent)</code>, <code>var(--ink)</code>, <code>var(--mute)</code>, <code>var(--card)</code>, <code>var(--line)</code>.</p>
+        <div class="snips">Add: <button data-css="h2{color:var(--accent)}">Colored headings</button><button data-css=".prose p{font-family:Georgia,serif}">Serif body</button><button data-css=".prose{font-size:21px}">Bigger text</button><button data-css=".pullquote{color:var(--accent)}">Colored quotes</button><button data-css=".story-hero{filter:saturate(1.3)}">Brighter banner</button></div>
+        <textarea id="cssSrc" class="code" spellcheck="false" aria-label="Story CSS"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="ed-prev" id="prev" hidden>
+    <div class="prev-bar">
+      <div role="group" aria-label="Preview size"><button aria-pressed="true" data-w="phone">Phone</button><button aria-pressed="false" data-w="desk">Desktop</button></div>
+      <div role="group" aria-label="Preview theme"><button aria-pressed="true" data-th="light">Light</button><button aria-pressed="false" data-th="dark">Dark</button></div>
+      <span class="muted" id="prevNote"></span>
+      <button class="only-narrow" id="prevBack" style="margin-left:auto">Back to editing</button>
+    </div>
+    <div class="prev-frame" id="prevFrame"><iframe id="pv" title="Preview" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe></div>
+  </section>
+</div>
+
+<!-- dialogs -->
+<dialog id="dlg" class="ed-dlg"><form method="dialog" id="dlgForm"><h2 id="dlgTitle"></h2><div id="dlgBody"></div><p class="msg" id="dlgMsg"></p><div class="dlg-acts" id="dlgActs"></div></form></dialog>
+<input type="file" id="fileIn" accept="image/*" hidden multiple>
+<div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
