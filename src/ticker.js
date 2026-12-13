@@ -13,13 +13,16 @@ export const SITE_LINEUPS = {
   pines: LINEUP(['live', 'headlines', 'finals', 'stats', 'history'], ['live', 'headlines', 'finals', 'stats', 'history', 'news']),
   wolfden: LINEUP(['live', 'finals', 'history', 'stats', 'headlines'], ['live', 'finals', 'history', 'stats', 'headlines', 'news']),
 };
-// The Wolf Den is San Augustine's home: its ticker always follows the Wolves
-const SITE_FOCUS = { wolfden: { teams: ['san-augustine-wolves'], districts: ['12-2a-1'] } };
+// The Wolf Den is San Augustine's home: by default its ticker follows the Wolves
+const SITE_FOCUS = { wolfden: { main: ['san-augustine-wolves'], teams: ['san-augustine-wolves'], districts: ['12-2a-1'] } };
+export const MAX_MAIN = 3;
 
 export const DEFAULT_PREFS = {
   enabled: true,
   lineups: JSON.parse(JSON.stringify(SITE_LINEUPS)),
-  follow: { teams: ['san-augustine-wolves'], districts: ['12-2a-1'] },
+  // main: up to 3 teams that lead the ticker and set its team color (empty = no main team)
+  follow: { main: ['san-augustine-wolves'], teams: ['san-augustine-wolves'], districts: ['12-2a-1'] },
+  colorTeam: '',       // team whose colors the "team" theme uses; '' = first main team
   speed: 5,            // 1 (crawl) – 10 (fast)
   size: 'regular',     // compact | regular | large
   position: 'top',     // top | bottom
@@ -50,12 +53,16 @@ export function cleanPrefs(p, base = DEFAULT_PREFS) {
   if (Array.isArray(p.segments)) for (const site of SITES) out.lineups[site] = lineup(p.segments); // older one-lineup settings
   if (p.follow && typeof p.follow === 'object') {
     if (Array.isArray(p.follow.teams)) out.follow.teams = [...new Set(p.follow.teams.filter(t => typeof t === 'string' && idRe.test(t)))].slice(0, 30);
+    if (Array.isArray(p.follow.main)) out.follow.main = [...new Set(p.follow.main.filter(t => typeof t === 'string' && idRe.test(t)))].slice(0, MAX_MAIN);
+    else if (Array.isArray(p.follow.teams)) out.follow.main = out.follow.teams.slice(0, 1); // settings saved before main teams existed
+    out.follow.teams = [...new Set([...out.follow.main, ...out.follow.teams])].slice(0, 30);
     if (Array.isArray(p.follow.districts)) out.follow.districts = [...new Set(p.follow.districts.filter(t => typeof t === 'string' && /^\d{1,2}-[1-6]a(-[12])?$/.test(t)))].slice(0, 10);
   }
   if (Number.isFinite(+p.speed)) out.speed = clamp(Math.round(+p.speed), 1, 10);
   if (['compact', 'regular', 'large'].includes(p.size)) out.size = p.size;
   if (['top', 'bottom'].includes(p.position)) out.position = p.position;
   if (['dark', 'light', 'pines', 'team'].includes(p.theme)) out.theme = p.theme;
+  if (p.colorTeam === '' || (typeof p.colorTeam === 'string' && idRe.test(p.colorTeam))) out.colorTeam = p.colorTeam;
   if (p.sites && typeof p.sites === 'object') for (const s of SITES) if (typeof p.sites[s] === 'boolean') out.sites[s] = p.sites[s];
   for (const k of ['logos', 'pauseOnHover', 'scoreAlerts']) if (typeof p[k] === 'boolean') out[k] = p[k];
   return out;
@@ -84,7 +91,7 @@ const games = async (env, id) => ((await asset(env, `/wolf-den/data/games/${id}.
 const stories = async env => ((await asset(env, '/pines/feeds/stories.json', 60000)) || {}).stories || [];
 
 export async function teamList(env) {
-  return (await schools(env)).map(s => [s.id, s.n, s.m, s.cl, s.d]);
+  return (await schools(env)).map(s => [s.id, s.n, s.m, s.cl, s.d, s.p || null, s.s || null]);
 }
 
 const districtOf = s => `${s.d}-${String(s.cl).toLowerCase()}`;
@@ -230,6 +237,7 @@ async function pins(env, site) {
 export async function buildTicker(env, prefs, site, newsItems) {
   const want = (prefs.lineups[site] || SITE_LINEUPS[site]).filter(s => s.on).map(s => s.id);
   const focused = !!SITE_FOCUS[site] && (prefs.focus || {})[site] !== false;
+  const mine = prefs.follow;
   if (focused) prefs = { ...prefs, follow: SITE_FOCUS[site] };
   const { all, ids } = await followedTeams(env, prefs);
   const parts = {};
@@ -252,8 +260,12 @@ export async function buildTicker(env, prefs, site, newsItems) {
     const pinned = await pins(env, site).catch(() => []);
     if (pinned.length) segments.unshift({ id: 'news', name: SEGMENT_NAMES.news, items: pinned });
   }
-  const colors = ids.length ? (all.byId.get(prefs.follow.teams[0] || ids[0])?.p || null) : null;
-  return { segments, teamColor: colors, hasLive: (parts.live || []).some(x => x.live) };
+  // Team color: the viewer's pick, else the first main team, else the first team they follow
+  const main = prefs.follow.main || [];
+  const pickId = [prefs.colorTeam, main[0], mine.main && mine.main[0], prefs.follow.teams[0], ids[0]].find(id => id && all.byId.has(id));
+  const pick = pickId ? all.byId.get(pickId) : null;
+  const teamColors = pick ? { id: pick.id, name: pick.n, p: pick.p || null, s: pick.s || null } : null;
+  return { segments, main, teamColors, teamColor: teamColors ? teamColors.p : null, hasLive: (parts.live || []).some(x => x.live) };
 }
 
 // ---------- API ----------
