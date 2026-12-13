@@ -1,7 +1,28 @@
 {
   "name": "love-ridden-site",
   "compatibility_date": "2026-06-04",
+  // The worker runs before the static files so it can check sign-ins and page locks.
+  "main": "src/worker.js",
   "assets": {
-    "directory": "public"
+    "directory": "public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "love-ridden",
+      "database_id": "f5dcb0c2-c449-43e7-80fc-3330fa4bcbc3",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Sign-ins carry across loveridden.com and any subdomain
+    "COOKIE_DOMAIN": "loveridden.com",
+    "SESSION_DAYS": "30",
+    // Subdomain → folder. Example: {"pines.loveridden.com": "/pines"} (add the custom domain in Cloudflare first)
+    "HOST_ROUTES": "{}",
+    // "true" sends loveridden.com/pines/... to pines.loveridden.com/... once a route above is live
+    "REDIRECT_TO_SUBDOMAINS": "false"
   }
 }

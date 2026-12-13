@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin | Love Ridden</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=Big+Shoulders+Display:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/home/ui.css">
+</head>
+<body>
+<header class="top">
+  <a href="/" aria-label="Love Ridden home"><img src="/home/wm-white.png" alt="Love Ridden"></a>
+  <nav><a href="/">Home</a><a href="/account/">Account</a><a href="/admin/" aria-current="page">Admin</a></nav>
+</header>
+<main>
+  <h1>Admin</h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-users" aria-controls="p-users" aria-selected="true">Users</button>
+    <button role="tab" id="tab-locks" aria-controls="p-locks" aria-selected="false">Locked pages</button>
+    <button role="tab" id="tab-home" aria-controls="p-home" aria-selected="false">Homepage</button>
+  </div>
+
+  <!-- Users -->
+  <section id="p-users" role="tabpanel" aria-labelledby="tab-users">
+    <div class="panel">
+      <h2>Add an account</h2>
+      <p class="muted">They get a temporary password to sign in with, then choose their own. Members can see pages locked to "anyone signed in"; admins can see everything, including this panel.</p>
+      <form id="f-add" class="grid2">
+        <div><label for="u-email">Email</label><input id="u-email" type="email" required></div>
+        <div><label for="u-name">Name</label><input id="u-name"></div>
+        <div><label for="u-role">Role</label><select id="u-role"><option value="member">Member</option><option value="admin">Admin</option></select></div>
+        <div style="align-self:end"><button class="btn solid" style="width:100%;margin-top:14px">Add account</button></div>
+      </form>
+      <p class="msg" id="u-msg"></p>
+    </div>
+    <div class="panel scroll">
+      <h2>Accounts</h2>
+      <table class="stack"><thead><tr><th>Person</th><th>Role</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody id="users"></tbody></table>
+    </div>
+  </section>
+
+  <!-- Locks -->
+  <section id="p-locks" role="tabpanel" aria-labelledby="tab-locks" hidden>
+    <div class="panel">
+      <h2>Lock a page or section</h2>
+      <p class="muted">A lock covers the path and everything under it. Locking <b>/pines/drafts</b> also locks /pines/drafts/any-story.</p>
+      <form id="f-lock" class="grid2">
+        <div><label for="l-path">Path</label><input id="l-path" placeholder="/pines/drafts" required></div>
+        <div><label for="l-level">Who can see it</label><select id="l-level"><option value="member">Anyone signed in</option><option value="admin">Admins only</option></select></div>
+        <div><label for="l-note">Note (optional)</label><input id="l-note" placeholder="Unpublished stories"></div>
+        <div style="align-self:end"><button class="btn solid" style="width:100%;margin-top:14px">Lock it</button></div>
+      </form>
+      <p class="msg" id="l-msg"></p>
+    </div>
+    <div class="panel scroll">
+      <h2>Locked now</h2>
+      <table class="stack"><thead><tr><th>Path</th><th>Who can see it</th><th>Note</th><th></th></tr></thead><tbody id="locks"></tbody></table>
+    </div>
+  </section>
+
+  <!-- Homepage -->
+  <section id="p-home" role="tabpanel" aria-labelledby="tab-home" hidden>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2>Ticker</h2><div class="row"><button class="btn small" id="t-add">Add item</button><button class="btn small" id="t-reset">Reset to default</button><button class="btn small solid" id="t-save">Save ticker</button></div></div>
+      <p class="muted">Runs across the top of the homepage. Links are optional; use /path for pages on this site.</p>
+      <div id="ticker"></div><p class="msg" id="t-msg"></p>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><h2>Cards</h2><div class="row"><button class="btn small" id="c-reset">Reset to default</button><button class="btn small solid" id="c-save">Save cards</button></div></div>
+      <p class="muted">Text on the four cards in The work. Leave a link empty to show "coming soon" instead.</p>
+      <div id="cards"></div><p class="msg" id="c-msg"></p>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><h3 id="dlg-title"></h3><div id="dlg-body" style="margin:12px 0 20px"></div><div class="row" id="dlg-actions"></div></dialog>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const api = async (path, method = 'GET', data) => {
+  const res = await fetch(path, { method, credentials: 'same-origin', headers: data ? { 'content-type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined });
+  let body = {}; try { body = await res.json(); } catch {}
+  if (res.status === 401) { location.href = '/account/?next=/admin/'; throw new Error('Signed out.'); }
+  if (!res.ok) throw new Error(body.error || `Request failed (${res.status}).`);
+  return body;
+};
+const say = (el, text, ok) => { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'bad'); };
+const when = t => t ? new Date(t * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Never';
+
+// tabs (kept in the #hash so a reload lands on the same tab)
+const tabs = ['users', 'locks', 'home'];
+const pick = t => { tabs.forEach(x => { $('#tab-' + x).setAttribute('aria-selected', x === t); $('#p-' + x).hidden = x !== t; }); if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t); };
+tabs.forEach(t => $('#tab-' + t).onclick = () => pick(t));
+pick(tabs.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'users');
+
+// dialog helper: confirm(), or show a temp password with a copy button
+const dlg = $('#dlg');
+function ask(title, html, actions) {
+  return new Promise(done => {
+    $('#dlg-title').textContent = title; $('#dlg-body').innerHTML = html;
+    const row = $('#dlg-actions'); row.replaceChildren();
+    for (const [label, value, cls] of actions) { const b = document.createElement('button'); b.className = 'btn small ' + (cls || ''); b.textContent = label; b.onclick = () => { dlg.close(); done(value); }; row.append(b); }
+    dlg.onclose = () => done(null);
+    dlg.showModal();
+  });
+}
+function showTemp(email, pw) {
+  const html = `<p>Give this temporary password to <b>${esc(email)}</b>. It's shown only once. They'll be asked to choose their own after signing in.</p><p><span class="secret" id="tp">${esc(pw)}</span></p><button class="btn small" id="copy">Copy</button> <span class="muted" id="copied"></span>`;
+  const p = ask('Temporary password', html, [['Done', true, 'solid']]);
+  $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(pw); $('#copied').textContent = 'Copied.'; } catch { $('#copied').textContent = 'Select it and copy by hand.'; } };
+  return p;
+}
+
+// ---- users ----
+let me = null;
+async function loadUsers() {
+  const { users, me: myId } = await api('/api/admin/users'); me = myId;
+  $('#users').innerHTML = users.map(u => `<tr data-id="${u.id}">
+    <td><b>${esc(u.name || '(no name)')}</b><br><span class="muted">${esc(u.email)}</span>${u.id === me ? ' <span class="muted">(you)</span>' : ''}</td>
+    <td><span class="pill ${u.role === 'admin' ? 'admin' : ''}">${u.role === 'admin' ? 'Admin' : 'Member'}</span></td>
+    <td>${u.disabled ? '<span class="pill off">Turned off</span>' : u.mustChange ? '<span class="pill">Temporary password</span>' : '<span class="pill">Active</span>'}</td>
+    <td>${esc(when(u.lastLogin))}</td>
+    <td><div class="row">
+      <button class="btn small" data-act="role">${u.role === 'admin' ? 'Make member' : 'Make admin'}</button>
+      <button class="btn small" data-act="reset">Reset password</button>
+      ${u.id === me ? '' : `<button class="btn small" data-act="toggle">${u.disabled ? 'Turn on' : 'Turn off'}</button><button class="btn small danger" data-act="delete">Delete</button>`}
+    </div></td></tr>`).join('');
+  $('#users').onclick = async e => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const id = +b.closest('tr').dataset.id, u = users.find(x => x.id === id), act = b.dataset.act;
+    try {
+      if (act === 'role') {
+        const role = u.role === 'admin' ? 'member' : 'admin';
+        if (id === me && !await ask('Give up admin?', '<p>You\'ll lose access to this panel right away.</p>', [['Cancel', false], ['Make me a member', true, 'danger']])) return;
+        await api('/api/admin/users/' + id, 'PATCH', { role });
+        if (id === me) { location.href = '/account/'; return; }
+      }
+      if (act === 'toggle') await api('/api/admin/users/' + id, 'PATCH', { disabled: !u.disabled });
+      if (act === 'reset') {
+        if (!await ask('Reset password?', `<p>${esc(u.email)} gets a new temporary password and is signed out everywhere.</p>`, [['Cancel', false], ['Reset password', true, 'solid']])) return;
+        const r = await api('/api/admin/users/' + id, 'PATCH', { resetPassword: true });
+        if (id === me) { await showTemp(u.email, r.tempPassword); location.href = '/account/'; return; }
+        await showTemp(u.email, r.tempPassword);
+      }
+      if (act === 'delete') {
+        if (!await ask('Delete this account?', `<p>${esc(u.email)} will be removed for good. This can't be undone.</p>`, [['Cancel', false], ['Delete account', true, 'danger']])) return;
+        await api('/api/admin/users/' + id, 'DELETE', {});
+      }
+      loadUsers();
+    } catch (err) { ask('That didn\'t work', `<p>${esc(err.message)}</p>`, [['OK', true]]); }
+  };
+}
+$('#f-add').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const email = $('#u-email').value;
+    const r = await api('/api/admin/users', 'POST', { email, name: $('#u-name').value, role: $('#u-role').value });
+    e.target.reset(); say($('#u-msg'), 'Account added.', true);
+    await showTemp(email, r.tempPassword); loadUsers();
+  } catch (err) { say($('#u-msg'), err.message); }
+};
+
+// ---- locks ----
+async function loadLocks() {
+  const { locks, builtIn } = await api('/api/admin/locks');
+  const lvl = l => l === 'admin' ? 'Admins only' : 'Anyone signed in';
+  $('#locks').innerHTML = [...builtIn.map(l => ({ ...l, fixed: true })), ...locks].map(l => `<tr>
+    <td><a href="${esc(l.path)}/">${esc(l.path)}</a></td><td>${lvl(l.level)}</td><td class="muted">${esc(l.note || '')}</td>
+    <td>${l.fixed ? '<span class="muted">Always locked</span>' : `<button class="btn small" data-path="${esc(l.path)}">Unlock</button>`}</td></tr>`).join('');
+  $('#locks').onclick = async e => {
+    const b = e.target.closest('button[data-path]'); if (!b) return;
+    try { await api('/api/admin/locks', 'DELETE', { path: b.dataset.path }); loadLocks(); }
+    catch (err) { say($('#l-msg'), err.message); }
+  };
+}
+$('#f-lock').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const r = await api('/api/admin/locks', 'POST', { path: $('#l-path').value, level: $('#l-level').value, note: $('#l-note').value });
+    e.target.reset(); say($('#l-msg'), `${r.path} is locked. Changes reach every visitor within about 15 seconds.`, true); loadLocks();
+  } catch (err) { say($('#l-msg'), err.message); }
+};
+
+// ---- homepage content ----
+let ticker = [], cards = [];
+function drawTicker() {
+  $('#ticker').innerHTML = ticker.map((t, i) => `<div class="item" data-i="${i}"><div class="grid2">
+    <div><label for="tl${i}">Label</label><input id="tl${i}" data-k="label" value="${esc(t.label)}" maxlength="40"></div>
+    <div><label for="tt${i}">Text</label><input id="tt${i}" data-k="text" value="${esc(t.text)}" maxlength="140"></div>
+    <div><label for="tk${i}">Link</label><input id="tk${i}" data-k="link" value="${esc(t.link)}" placeholder="/pines/"></div></div>
+    <div class="row" style="margin-top:10px"><button class="btn small" data-m="-1" ${i ? '' : 'disabled'}>Move up</button><button class="btn small" data-m="1" ${i < ticker.length - 1 ? '' : 'disabled'}>Move down</button><button class="btn small danger" data-m="x">Remove</button></div></div>`).join('') || '<p class="muted">No items. The ticker hides when it\'s empty.</p>';
+}
+$('#ticker').oninput = e => { const i = +e.target.closest('.item').dataset.i; ticker[i][e.target.dataset.k] = e.target.value; };
+$('#ticker').onclick = e => {
+  const b = e.target.closest('button[data-m]'); if (!b) return;
+  const i = +b.closest('.item').dataset.i, m = b.dataset.m;
+  if (m === 'x') ticker.splice(i, 1); else { const j = i + +m; [ticker[i], ticker[j]] = [ticker[j], ticker[i]]; }
+  drawTicker();
+};
+$('#t-add').onclick = () => { if (ticker.length >= 20) return say($('#t-msg'), 'The ticker takes up to 20 items.'); ticker.push({ label: '', text: '', link: '' }); drawTicker(); $(`#tl${ticker.length - 1}`).focus(); };
+$('#t-save').onclick = async () => { try { ticker = (await api('/api/admin/content/ticker', 'PUT', { value: ticker })).value; drawTicker(); say($('#t-msg'), 'Ticker saved. The homepage shows it within a minute.', true); } catch (err) { say($('#t-msg'), err.message); } };
+$('#t-reset').onclick = async () => { if (!await ask('Reset the ticker?', '<p>Your items are replaced with the original ones.</p>', [['Cancel', false], ['Reset', true, 'danger']])) return; ticker = (await api('/api/admin/content/ticker', 'DELETE', {})).value; drawTicker(); say($('#t-msg'), 'Ticker reset.', true); };
+
+function drawCards() {
+  $('#cards').innerHTML = cards.map((c, i) => `<div class="item" data-i="${i}"><h3>${esc(c.name)}</h3><div class="grid2">
+    <div><label for="cn${i}">Name</label><input id="cn${i}" data-k="name" value="${esc(c.name)}" maxlength="40"></div>
+    <div><label for="cg${i}">Sticker</label><input id="cg${i}" data-k="tag" value="${esc(c.tag)}" maxlength="24"></div>
+    <div><label for="cl${i}">Link</label><input id="cl${i}" data-k="link" value="${esc(c.link)}" placeholder="Empty = coming soon"></div>
+    <div><label for="co${i}">Button text</label><input id="co${i}" data-k="go" value="${esc(c.go)}" maxlength="40"></div></div>
+    <label for="cd${i}">Description</label><textarea id="cd${i}" data-k="desc" maxlength="300">${esc(c.desc)}</textarea></div>`).join('');
+}
+$('#cards').oninput = e => { const i = +e.target.closest('.item').dataset.i; cards[i][e.target.dataset.k] = e.target.value; };
+$('#c-save').onclick = async () => { try { cards = (await api('/api/admin/content/cards', 'PUT', { value: cards })).value; drawCards(); say($('#c-msg'), 'Cards saved. The homepage shows them within a minute.', true); } catch (err) { say($('#c-msg'), err.message); } };
+$('#c-reset').onclick = async () => { if (!await ask('Reset the cards?', '<p>Card text goes back to the original wording.</p>', [['Cancel', false], ['Reset', true, 'danger']])) return; cards = (await api('/api/admin/content/cards', 'DELETE', {})).value; drawCards(); say($('#c-msg'), 'Cards reset.', true); };
+
+async function loadContent() { const c = await api('/api/admin/content'); ticker = c.ticker; cards = c.cards; drawTicker(); drawCards(); }
+
+Promise.all([loadUsers(), loadLocks(), loadContent()]).catch(err => { document.querySelector('main').insertAdjacentHTML('beforeend', `<p class="msg bad">${esc(err.message)}</p>`); });
+}
+</script>
+</body>
+</html>

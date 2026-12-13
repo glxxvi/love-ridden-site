@@ -1,727 +1,440 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta charset="UTF-8">
 	<meta name="generator" content="Hugo 0.162.1">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Love Ridden</title>
-    <style>
-        :root {
-            --bg-body: #faf9f6;
-            --text-primary: #1a1a1a;
-            --text-secondary: #5a5a5a;
-            --surface: #ffffff;
-            --surface-border: #e0dbd2;
-            --surface-hover-border: #b0a99e;
-            --surface-shadow: 0 2px 8px rgba(0,0,0,0.04), 0 0 0 1px rgba(0,0,0,0.02);
-            --surface-hover-shadow: 0 8px 24px rgba(0,0,0,0.07);
-            --pill-bg: #ece7df;
-            --pill-hover: #dcd6cc;
-            --accent: #1a1a1a;
-            --accent-text: #ffffff;
-            --footer-bg: #f5f3ef;
-            --footer-text: #6a6a6a;
-            --footer-border: #e0dbd2;
-            --detail-bg: #fdfcf9;
-            --card-active-border: #1a1a1a;
-            --card-active-shadow: 0 0 0 3px rgba(26,26,26,0.08);
-            --overlay-bg: #faf9f6;
-            --progress-bg: #d2ccc2;
-            --progress-fill: #1a1a1a;
-            --radius: 10px;
-            --space-sm: 0.75rem;
-            --space-md: 1.25rem;
-            --font-stack: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
-            --fallback-red: rgba(255, 179, 186, 0.8);
-        }
-        body.dark {
-            --bg-body: #121212;
-            --text-primary: #e0e0e0;
-            --text-secondary: #a8a8a8;
-            --surface: #1c1c1c;
-            --surface-border: #2e2e2e;
-            --surface-hover-border: #444;
-            --surface-shadow: 0 2px 8px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.03);
-            --surface-hover-shadow: 0 8px 24px rgba(0,0,0,0.5);
-            --pill-bg: #2a2a2a;
-            --pill-hover: #3a3a3a;
-            --accent: #e0e0e0;
-            --accent-text: #121212;
-            --footer-bg: #181818;
-            --footer-text: #888;
-            --footer-border: #2e2e2e;
-            --detail-bg: #1a1a1a;
-            --card-active-border: #e0e0e0;
-            --card-active-shadow: 0 0 0 3px rgba(224,224,224,0.1);
-            --overlay-bg: #121212;
-            --progress-bg: #2e2e2e;
-            --progress-fill: #e0e0e0;
-            --fallback-red: rgba(255, 138, 128, 0.8);
-        }
-        body.amoled {
-            --bg-body: #000000;
-            --text-primary: #ffffff;
-            --text-secondary: #cccccc;
-            --surface: #0a0a0a;
-            --surface-border: #1a1a1a;
-            --surface-hover-border: #333;
-            --surface-shadow: 0 2px 8px rgba(0,0,0,0.8);
-            --surface-hover-shadow: 0 8px 24px rgba(255,255,255,0.05);
-            --pill-bg: #141414;
-            --pill-hover: #222;
-            --accent: #ffffff;
-            --accent-text: #000000;
-            --footer-bg: #050505;
-            --footer-text: #999;
-            --footer-border: #1a1a1a;
-            --detail-bg: #080808;
-            --card-active-border: #ffffff;
-            --card-active-shadow: 0 0 0 3px rgba(255,255,255,0.15);
-            --overlay-bg: #000000;
-            --progress-bg: #1a1a1a;
-            --progress-fill: #ffffff;
-            --fallback-red: rgba(255, 82, 82, 0.8);
-        }
-
-        *,
-        *::before,
-        *::after {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        html {
-            scroll-behavior: smooth;
-            -webkit-font-smoothing: antialiased;
-        }
-        body {
-            font-family: var(--font-stack);
-            background: var(--bg-body);
-            color: var(--text-primary);
-            line-height: 1.6;
-            transition: background 0.3s, color 0.3s;
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
-        body.splash-active {
-            overflow: hidden;
-            height: 100vh;
-        }
-
-        :focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
-            border-radius: 4px;
-        }
-        .category-card:focus-visible { outline-offset: 5px; }
-        button:focus-visible, a:focus-visible { outline-offset: 2px; }
-
-         
-        .splash-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 1000;
-            background: var(--overlay-bg) url('courthouse-bg.JPEG') center/cover no-repeat;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            transition: opacity 0.5s cubic-bezier(0.4,0,0.2,1), visibility 0.5s;
-            opacity: 1;
-            visibility: visible;
-            cursor: pointer;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            padding: var(--space-md);
-        }
-        .splash-overlay::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: var(--overlay-bg);
-            opacity: 0.35;
-            z-index: 0;
-        }
-        .splash-overlay.dismissed {
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-        }
-        .splash-logo-wrap {
-            position: relative;
-            z-index: 1;
-            width: min(70vw, 70vh, 620px);
-            max-width: 90vw;
-            transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.4s;
-            animation: logoPulse 3s ease-in-out infinite;
-        }
-        @keyframes logoPulse {
-            0%,100% { transform: scale(1); }
-            50% { transform: scale(1.03); }
-        }
-        .splash-overlay.dismissing .splash-logo-wrap {
-            transform: scale(0.92);
-            opacity: 0;
-        }
-        .splash-logo { width: 100%; height: auto; display: block; }
-        .logo-splash-light { display: block; }
-        .logo-splash-dark { display: none; }
-        body.dark .logo-splash-light, body.amoled .logo-splash-light { display: none; }
-        body.dark .logo-splash-dark, body.amoled .logo-splash-dark { display: block; }
-        .splash-hint {
-            position: absolute;
-            bottom: 8vh;
-            font-size: 0.85rem;
-            color: var(--text-secondary);
-            letter-spacing: 0.03em;
-            opacity: 0;
-            transition: opacity 0.6s;
-            pointer-events: none;
-            z-index: 1;
-        }
-        .splash-hint.visible { opacity: 0.7; animation: hintPulse 0.8s ease-in-out infinite; }
-        @keyframes hintPulse { 0%,100% { opacity:0.5; } 50% { opacity:0.9; } }
-        .splash-progress {
-            position: absolute; bottom: 0; left: 0; right: 0;
-            height: 3px; background: var(--progress-bg); z-index: 1;
-        }
-        .splash-progress-bar {
-            height: 100%; background: var(--progress-fill);
-            width: 0%; transition: width 0.05s linear; border-radius: 0 2px 2px 0;
-        }
-
-         
-        .main-layout { opacity: 0; transition: opacity 0.5s ease 0.15s; }
-        .main-layout.revealed { opacity: 1; }
-        body.splash-active .main-layout { opacity: 0; pointer-events: none; }
-
-         
-        .site-header {
-            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-            padding: var(--space-sm) var(--space-md);
-            max-width: 1200px; margin: 0 auto;
-            position: sticky; top: 0; z-index: 100;
-            background: transparent; backdrop-filter: blur(0px);
-            transition: background 0.3s, backdrop-filter 0.3s, box-shadow 0.3s;
-            border-radius: 0 0 var(--radius) var(--radius);
-        }
-        .site-header.scrolled-header {
-            background: var(--bg-body); backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px); box-shadow: 0 1px 0 var(--surface-border);
-        }
-        .header-left, .header-right { display: flex; align-items: center; gap: var(--space-sm); }
-        .header-right { justify-self: end; }
-        .header-center { display: flex; justify-content: center; align-items: center; }
-        .header-logo { height: 28px; width: auto; display: block; transition: height 0.3s; }
-        .logo-header-light { display: block; }
-        .logo-header-dark { display: none; }
-        body.dark .logo-header-light, body.amoled .logo-header-light { display: none; }
-        body.dark .logo-header-dark, body.amoled .logo-header-dark { display: block; }
-
-        .pill-btn {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: var(--space-sm) var(--space-md); border-radius: var(--radius);
-            background: var(--pill-bg); border: none; cursor: pointer;
-            font-size: 0.875rem; font-weight: 500; color: var(--text-primary);
-            letter-spacing: 0.01em; transition: background 0.2s, transform 0.2s, color 0.3s;
-            white-space: nowrap; text-decoration: none;
-            -webkit-tap-highlight-color: transparent; font-family: inherit;
-        }
-        .pill-btn:hover { background: var(--pill-hover); transform: translateY(-1px); }
-        .pill-btn:active { transform: scale(0.96); }
-        .pill-btn .icon { font-size: 1.1rem; line-height: 1; }
-        .pill-btn.disabled { opacity: 0.5; pointer-events: none; cursor: not-allowed; }
-        .theme-toggle-pill {
-            display: inline-flex; align-items: center; justify-content: center;
-            width: 38px; height: 38px; border-radius: var(--radius);
-            background: var(--pill-bg); border: none; cursor: pointer;
-            font-size: 1.1rem; transition: background 0.2s, transform 0.2s, color 0.3s;
-            color: var(--text-primary); flex-shrink: 0;
-        }
-        .theme-toggle-pill:hover { background: var(--pill-hover); transform: scale(1.05); }
-        .theme-toggle-pill:active { transform: scale(0.95); }
-
-        @media (max-width: 640px) {
-            .pill-btn .btn-text { display: none; }
-            .pill-btn { padding: var(--space-sm); gap: 0; }
-            .site-header { padding: var(--space-sm); }
-            .header-logo { height: 22px; }
-            .theme-toggle-pill { width: 32px; height: 32px; font-size: 1rem; }
-        }
-
-         
-        .brand-intro {
-            max-width: 900px; margin: 0 auto; padding: 2rem var(--space-md) 1rem;
-            text-align: center; font-size: 1.1rem; color: var(--text-secondary);
-            line-height: 1.8; transition: opacity 0.3s ease, max-height 0.3s ease, padding 0.3s ease, margin 0.3s ease;
-            overflow: hidden; max-height: 300px; opacity: 1;
-        }
-        .brand-intro.collapsed {
-            max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0;
-            margin-top: 0; margin-bottom: 0; pointer-events: none;
-        }
-
-         
-        .main-content { max-width: 1100px; margin: 0 auto; padding: 1rem var(--space-md) 2rem; }
-        .cards-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 1.5rem;
-        }
-        @media (max-width: 640px) {
-            .cards-grid { grid-template-columns: 1fr; gap: 1rem; }
-            .main-content { padding: 1rem var(--space-sm) 1.5rem; }
-            .brand-intro { padding: 1.5rem var(--space-sm) 0.5rem; font-size: 1rem; }
-        }
-
-         
-        .category-card {
-            position: relative; background: var(--surface);
-            border: 1.5px solid var(--surface-border); border-radius: var(--radius);
-            box-shadow: var(--surface-shadow); cursor: pointer;
-            -webkit-tap-highlight-color: transparent; user-select: none;
-            display: flex; flex-direction: column;
-            transition: opacity 0.55s cubic-bezier(0.2,0.9,0.4,1), transform 0.55s;
-            padding: 0;
-        }
-        .cards-grid.reveal-complete .category-card {
-            transition: border-color 0.2s, box-shadow 0.2s, background 0.3s, transform 0.2s;
-        }
-        .category-card:hover { transform: translateY(-3px); box-shadow: var(--surface-hover-shadow); border-color: var(--surface-hover-border); }
-        .category-card:active { transform: scale(0.975); }
-        .category-card.active {
-            border-color: var(--card-active-border); box-shadow: var(--card-active-shadow);
-            background: var(--detail-bg);
-        }
-        .category-card.active:hover { transform: none; }
-
-        .card-close-btn {
-            position: absolute; top: var(--space-sm); right: var(--space-sm);
-            background: var(--pill-bg); border: none; border-radius: var(--radius);
-            cursor: pointer; font-size: 1rem; padding: 0.4rem 0.6rem; line-height: 1;
-            color: var(--text-primary); transition: background 0.2s, color 0.3s;
-            display: none; z-index: 5;
-        }
-        .category-card.active .card-close-btn { display: flex; align-items: center; gap: 4px; }
-        .card-close-btn:hover { background: var(--pill-hover); }
-        .card-close-btn .close-text { font-size: 0.8rem; }
-        @media (max-width: 640px) { .card-close-btn .close-text { display: none; } }
-
-        .card-header {
-            background: transparent; background-size: cover; background-position: center;
-            padding: var(--space-md); border-radius: var(--radius) var(--radius) 0 0;
-            transition: background 0.3s; flex-shrink: 0; position: relative;
-        }
-        .category-card.active .card-header {
-            padding-right: 3.5rem;
-            background-color: var(--fallback-red);
-        }
-        .card-header-content {
-            position: relative; z-index: 1; display: flex; flex-direction: column; gap: 0.75rem;
-        }
-        .card-icon-wrap {
-            width: 52px; height: 52px; border-radius: calc(var(--radius)*0.8);
-            background: var(--pill-bg); display: flex; align-items: center; justify-content: center;
-            font-size: 1.6rem; flex-shrink: 0; transition: background 0.3s, color 0.3s;
-            overflow: hidden;
-        }
-        .card-icon-wrap img { max-width: 70%; max-height: 70%; object-fit: contain; }
-        .category-card.active .card-icon-wrap { background: var(--accent); color: var(--accent-text); }
-        .card-name { font-size: 1.25rem; font-weight: 600; }
-        .card-horizontal-logo {
-            display: none; height: 30px; max-width: 200px; align-items: center;
-            align-self: center;
-        }
-        .category-card.active .card-horizontal-logo { display: flex; }
-        .category-card.active .card-name { display: none; }
-        .card-horizontal-logo img { height: 100%; width: auto; object-fit: contain; }
-        .logo-card-light { display: block; }
-        .logo-card-dark { display: none; }
-        body.dark .logo-card-light, body.amoled .logo-card-light { display: none; }
-        body.dark .logo-card-dark, body.amoled .logo-card-dark { display: block; }
-
-        .icon-light { display: block; }
-        .icon-dark { display: none; }
-        body.dark .icon-light, body.amoled .icon-light { display: none; }
-        body.dark .icon-dark, body.amoled .icon-dark { display: block; }
-
-        .card-desc { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
-        .card-controller {
-            font-size: 0.78rem; color: var(--text-secondary); text-transform: uppercase;
-            opacity: 0.7; font-weight: 500; transition: opacity 0.2s, max-height 0.3s, margin 0.3s;
-            overflow: hidden;
-        }
-        .card-controller span { font-weight: 600; color: var(--text-primary); opacity: 0.9; }
-        .category-card.active .card-desc,
-        .category-card.active .card-controller {
-            opacity: 0; max-height: 0; margin: 0; padding: 0; pointer-events: none;
-        }
-
-         
-        .card-detail {
-            max-height: 0; opacity: 0; overflow: hidden;
-            transition: max-height 0.4s cubic-bezier(0.2,0.9,0.4,1), opacity 0.35s, padding 0.4s;
-            border-top: 1px solid transparent; padding: 0 var(--space-md);
-        }
-        .category-card.active .card-detail {
-            opacity: 1; border-top-color: var(--surface-border);
-            padding-top: 1rem; padding-bottom: var(--space-md);
-        }
-        .detail-body { font-size: 0.95rem; color: var(--text-secondary); line-height: 1.7; margin-bottom: 0.75rem; }
-        .detail-credits {
-            font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase;
-            opacity: 0.7; font-weight: 500; margin-bottom: 0.75rem;
-        }
-        .detail-credits strong { color: var(--text-primary); font-weight: 600; }
-        .detail-enter-link {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: var(--space-sm) var(--space-md); border-radius: var(--radius);
-            background: var(--accent); color: var(--accent-text);
-            text-decoration: none; font-weight: 600; font-size: 0.9rem;
-            transition: background 0.2s, transform 0.2s, filter 0.2s;
-        }
-        .detail-enter-link:hover { transform: translateY(-2px); filter: brightness(1.1); }
-
-         
-        .site-footer {
-            background: var(--footer-bg); border-top: 1px solid var(--footer-border);
-            margin-top: 3rem; padding: 2.5rem var(--space-md) 2rem;
-            transition: background 0.3s, border-color 0.3s;
-        }
-        .footer-inner {
-            max-width: 1100px; margin: 0 auto;
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
-            gap: 2rem;
-        }
-        .footer-col h4 {
-            font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em;
-            color: var(--footer-text); margin-bottom: 0.75rem; font-weight: 600;
-        }
-        .footer-col p, .footer-col a {
-            font-size: 0.85rem; color: var(--footer-text); text-decoration: none;
-            line-height: 1.8; display: block; transition: color 0.2s;
-        }
-        .footer-col a:hover { color: var(--text-primary); text-decoration: underline; }
-        .footer-bottom {
-            max-width: 1100px; margin: 2rem auto 0; padding-top: 1.5rem;
-            border-top: 1px solid var(--footer-border); text-align: center;
-            font-size: 0.78rem; color: var(--footer-text); transition: border-color 0.3s;
-        }
-        .footer-bottom strong { font-weight: 600; color: var(--text-primary); opacity: 0.8; }
-
-         
-        .category-card { opacity: 0; transform: translateY(28px); }
-        .category-card.card-revealed { opacity: 1; transform: translateY(0); }
-        .category-card:nth-child(1){ transition-delay:0.05s; }
-        .category-card:nth-child(2){ transition-delay:0.12s; }
-        .category-card:nth-child(3){ transition-delay:0.19s; }
-        .category-card:nth-child(4){ transition-delay:0.26s; }
-        .category-card:nth-child(5){ transition-delay:0.33s; }
-        .category-card:nth-child(6){ transition-delay:0.4s; }
-    </style>
-    <script>
-        (function(){
-            const saved = localStorage.getItem('theme');
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if(saved === 'dark' || saved === 'amoled' || (!saved && prefersDark)){
-                document.documentElement.classList.add(saved === 'amoled' ? 'amoled' : 'dark');
-            }
-        })();
-    </script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Love Ridden</title>
+<meta name="description" content="Love Ridden: independent record label and creative studio from East Texas, home of Love Ridden Records, The Wolf Den, PINES and Hotseat.">
+<meta property="og:title" content="Love Ridden">
+<meta property="og:description" content="Seeking the truth in artistic creation. Independent label and creative studio from East Texas, since 2018.">
+<meta property="og:image" content="https://loveridden.com/home/courthouse.jpg">
+<link rel="icon" href="/LRA%20ANGEL.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=Big+Shoulders+Display:wght@700;900&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+/* Plan: black ink and aged paper; the only colour on the page is the work. Gallery-black page, one torn paper sheet for the work. */
+:root{--bg:#000;--ink:#ede9e2;--mute:#8d8981;--line:#2a2a2a;--paper:#ddd6c8;--fiber:#f2eee5;--disp:'Big Shoulders Display',Impact,sans-serif;--body:'Archivo',system-ui,sans-serif;--hand:'Permanent Marker',cursive}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:90;opacity:.1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:overlay}
+h1,h2,h3{font-family:var(--disp);font-weight:900;line-height:1.02;margin:0;letter-spacing:.005em}
+h2{font-size:clamp(40px,6vw,76px)}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border:1.5px solid var(--ink);background:transparent;border-radius:2px;font-weight:700;text-decoration:none;transition:background .2s,color .2s}
+.btn:hover{background:var(--ink);color:#000}
+.btn.solid{background:var(--ink);color:#000}
+.btn.solid:hover{background:transparent;color:var(--ink)}
+.sec{padding:clamp(72px,10vw,128px) 0}
+.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px 32px;margin-bottom:44px}
+.sec-head p{max-width:44ch;color:var(--mute);margin:0}
+.sample{font-size:13px;color:var(--mute);margin-top:22px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
 </head>
-<body class="splash-active">
-    <div class="splash-overlay" id="splashOverlay" aria-hidden="false">
-        <div class="splash-logo-wrap">
-            <img class="splash-logo logo-splash-light" src="wordmark-black.PNG" alt="Love Ridden" draggable="false">
-            <img class="splash-logo logo-splash-dark" src="wordmark-white.PNG" alt="Love Ridden" draggable="false">
-        </div>
-        <p class="splash-hint" id="splashHint">click or scroll to continue</p>
-        <div class="splash-progress"><div class="splash-progress-bar" id="splashProgressBar"></div></div>
+<body>
+<!-- Fray filters: fuzz torn edges into paper fibers -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="fray" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="fray-s" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
+</svg>
+
+<!-- Intro (first visit only) -->
+<style>
+#intro{position:fixed;inset:0;z-index:200;background:#000 url(/home/courthouse.jpg) center/cover;display:grid;place-items:center;cursor:pointer;transition:opacity .7s,visibility .7s}
+#intro[hidden]{display:none}
+#intro::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,.15),rgba(0,0,0,.85))}
+#intro img{position:relative;width:min(78vw,760px);animation:burn 1.8s cubic-bezier(.2,.8,.2,1) both}
+#intro small{position:absolute;bottom:6vh;color:#bbb;font-size:13px}
+#intro.out{opacity:0;visibility:hidden}
+@keyframes burn{0%{opacity:0;filter:blur(14px) contrast(3);transform:scale(1.12)}40%{opacity:1}100%{opacity:1;filter:blur(0);transform:scale(1)}}
+</style>
+<div id="intro" hidden><img src="/home/wm-white.png" alt="Love Ridden"><small>Click to enter</small></div>
+
+<!-- Header -->
+<style>
+header{position:sticky;top:0;z-index:50;background:rgba(0,0,0,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #222}
+.bar{display:flex;align-items:center;gap:24px;height:68px}
+.logo img{height:30px;width:auto;display:block}
+nav.main{display:flex;gap:4px;margin-inline:auto}
+nav.main a{padding:10px 14px;text-decoration:none;font-weight:500;color:#9a968e;transition:color .2s}
+nav.main a:hover{color:#fff}
+.tools{display:flex;gap:8px;align-items:center}
+.ico{width:44px;height:44px;display:grid;place-items:center;border:1px solid #333;background:transparent;border-radius:2px;position:relative}
+.ico:hover{border-color:currentColor}
+.ico svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7}
+#cartN{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#ede9e2;color:#000;font-size:12px;font-weight:700;display:grid;place-items:center}
+#cartN:empty{display:none}
+#menuBtn{display:none}
+#acctBtn.in svg{display:none}
+#acctBtn .ini{font:900 20px/1 var(--disp)}
+@media(max-width:900px){nav.main{display:none}#menuBtn{display:grid}.tools{margin-left:auto}.bar{gap:12px}}
+</style>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#top" aria-label="Love Ridden home"><img src="/home/wm-white.png" alt="Love Ridden"></a>
+    <nav class="main" aria-label="Main"><a href="#work">Work</a><a href="#services">Services</a><a href="#" data-soon="The shop">Shop</a><a href="#about">About</a></nav>
+    <div class="tools">
+      <button class="ico" id="acctBtn" aria-label="Sign in"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button>
+      <button class="ico" id="cartBtn" aria-label="Cart"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.5 13h-11z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span id="cartN"></span></button>
+      <button class="ico" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
+  </div>
+</header>
 
-    <div class="main-layout" id="mainLayout">
-        <header class="site-header" id="siteHeader">
-            <div class="header-left">
-                <button class="pill-btn menu-btn" id="menuBtn" title="Scroll to categories">
-                    <span class="icon">☰</span> <span class="btn-text">Explore</span>
-                </button>
-            </div>
-            <div class="header-center">
-                <img class="header-logo logo-header-light" src="wordmark-black.PNG" alt="Love Ridden" draggable="false">
-                <img class="header-logo logo-header-dark" src="wordmark-white.PNG" alt="Love Ridden" draggable="false">
-            </div>
-            <div class="header-right">
-                <button class="pill-btn account-btn disabled" id="accountBtn" title="Account coming soon" aria-disabled="true">
-                    <span class="icon">👤</span> <span class="btn-text">Account</span>
-                </button>
-                <button class="theme-toggle-pill" id="themeToggle" title="Switch theme">
-                    <span id="themeToggleIcon">🌙</span>
-                </button>
-            </div>
-        </header>
+<!-- Hero with sticky ticker -->
+<style>
+.hero{position:relative;min-height:calc(100vh - 68px);display:grid;grid-template-rows:auto 1fr;overflow:clip;color:#fff}
+.hero-img{position:absolute;inset:0;background:url(/home/courthouse.jpg) center 30%/cover;filter:grayscale(1) contrast(1.15) brightness(.72);transform:scale(1.04);z-index:0}
+.hero::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(to top,#000 3%,rgba(0,0,0,.2) 55%,rgba(0,0,0,.45))}
+.ticker{position:sticky;top:68px;z-index:40;display:flex;overflow:hidden;white-space:nowrap;height:40px;align-items:center;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}
+.ticker div{flex:none;display:inline-flex;gap:56px;padding-left:56px;will-change:transform}
+.ticker b{font-family:var(--disp);font-size:17px;margin-right:10px;letter-spacing:.02em}
+@media (prefers-reduced-motion:reduce){.ticker{overflow-x:auto}}
+.hero .wrap{position:relative;z-index:1;width:100%;align-self:end;padding-top:56px;padding-bottom:clamp(96px,11vw,150px)}
+.hero h1{font-size:clamp(46px,8.4vw,120px);max-width:12ch;text-shadow:0 4px 40px rgba(0,0,0,.6)}
+.hero p{max-width:46ch;color:#ddd;font-size:18px;margin:20px 0 28px}
+.hero .btn{border-color:#fff;color:#fff}.hero .btn:hover{background:#fff;color:#000}
+.hero .btn.solid{background:#fff;color:#000}.hero .btn.solid:hover{background:transparent;color:#fff}
+</style>
+<section class="hero" id="top">
+  <div class="hero-img" role="img" aria-label="The courthouse with the LRA flag"></div>
+  <div class="ticker" id="ticker" aria-label="Latest news"><div id="tick"></div></div>
+  <div class="wrap">
+    <h1>Seeking the truth in artistic creation.</h1>
+    <p>Independent record label and creative studio from East Texas, since 2018. Music, sports media, film, photography and design.</p>
+    <div class="row"><a class="btn solid" href="#work">See the work</a><a class="btn" href="#services" id="heroBook">Book a session</a></div>
+  </div>
+</section>
 
-        <main class="main-content" id="mainContent">
-            <section class="brand-intro" id="brandIntro">
-                <p>Founded in 2018 as a survival pact between two young creators, Love Ridden has grown into multiple arenas. Not only are we home to the foremost independent record label in East Texas, we provide services such as Photography, Videography, Studio Sessions, Mixing and Mastering, as well as Graphic Design. Love is dedicated to every project we undertake.</p>
-            </section>
-            <div class="cards-grid" id="cardsGrid"></div>
-        </main>
+<!-- Work: torn paper sheet with torn photo cards -->
+<style>
+.sheet{position:relative;z-index:2;margin-top:-46px}
+.sheet .fray{position:absolute;inset:0;filter:url(#fray);pointer-events:none}
+.sheet .fiber{position:absolute;inset:0;background:var(--fiber)}
+#work{position:relative;padding:clamp(110px,13vw,160px) 0;color:#141311;--mute:#5d584e;
+ background-color:var(--paper);
+ background-image:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='4'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .27 0 0 0 0 .2 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='600'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .36 0 0 0 0 .2 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E"),
+  linear-gradient(to bottom,rgba(120,92,48,.22),transparent 90px,transparent calc(100% - 90px),rgba(120,92,48,.22)),
+  radial-gradient(ellipse at 50% 50%,rgba(255,252,242,.35),transparent 70%)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:48px 34px;perspective:1100px;padding-top:16px}
+.card{--rx:0deg;--ry:0deg;--gx:50%;--gy:50%;--rot:0deg;position:relative;display:block;aspect-ratio:3/4;text-decoration:none;color:#fff;transform:rotate(var(--rot)) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .5s cubic-bezier(.2,.8,.2,1),filter .4s;filter:drop-shadow(0 3px 3px rgba(40,30,15,.3)) drop-shadow(0 10px 14px rgba(40,30,15,.2))}
+.card .fray{position:absolute;inset:0;filter:url(#fray-s)}
+.card .fiber{position:absolute;inset:0;background:var(--fiber)}
+.card .body{position:absolute;inset:0}
+.scrap{position:absolute;inset:0;overflow:hidden;background:#1d1b18}
+.card .art{position:absolute;inset:-5%;background-size:cover;background-position:center;filter:grayscale(1) sepia(.18) contrast(.95) brightness(.66);transition:filter .6s,transform .8s cubic-bezier(.2,.8,.2,1)}
+.scrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(232,222,200,.28) 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.02' numOctaves='3' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .92 0 0 0 0 .85 0 0 0 .55 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");mix-blend-mode:screen;transition:opacity .6s}
+.card .tint{position:absolute;inset:0;background:var(--tint);mix-blend-mode:color;opacity:0;transition:opacity .6s}
+.card .glare{position:absolute;inset:0;background:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,.3),transparent 45%);opacity:0;transition:opacity .3s;mix-blend-mode:soft-light}
+.card .mark{position:absolute;left:50%;top:40%;width:74%;transform:translate(-50%,-50%);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.card .mark img{width:100%;display:block;opacity:.92;filter:drop-shadow(0 4px 18px rgba(0,0,0,.7))}
+.card .mark b{display:block;text-align:center;font:900 clamp(48px,5.4vw,74px)/.9 var(--disp);letter-spacing:.02em;opacity:.92}
+.card .info{position:absolute;left:0;right:0;bottom:0;padding:24px 22px 28px;background:linear-gradient(to top,rgba(10,8,5,.92),transparent)}
+.card h3{font-size:32px}
+.card .more{max-height:0;opacity:0;overflow:hidden;transition:max-height .5s,opacity .4s,margin .4s;color:#ccc;font-size:15px}
+.card .go{display:inline-block;margin-top:10px;font-weight:700;border-bottom:1.5px solid #fff}
+.tape{position:absolute;z-index:3;top:-13px;left:50%;width:100px;height:30px;translate:-50% 0;rotate:var(--tr,-4deg);background:linear-gradient(100deg,rgba(236,226,196,.62),rgba(226,214,180,.74) 40%,rgba(236,226,196,.55));backdrop-filter:blur(.6px);clip-path:polygon(2% 10%,7% 0,14% 9%,21% 2%,30% 8%,40% 0,51% 7%,60% 1%,71% 9%,80% 0,89% 8%,96% 1%,100% 12%,98% 50%,100% 88%,94% 100%,86% 91%,77% 100%,66% 93%,55% 100%,45% 92%,34% 100%,24% 92%,13% 100%,5% 91%,0 86%,2% 50%);box-shadow:inset 0 0 6px rgba(120,100,60,.25)}
+.sticker{position:absolute;z-index:4;top:24px;right:-10px;rotate:8deg;padding:4px 12px;background:#efeae0;color:#111;font:20px/1.2 var(--hand);transition:rotate .4s;box-shadow:0 2px 3px rgba(0,0,0,.25)}
+@media(hover:none){.hov{display:none}}
+/* Reveal state: mouse hover, keyboard focus, or (on touch screens) scrolled into view */
+.card:is(:hover,:focus-visible,.lit){--rot:0deg!important;filter:drop-shadow(0 4px 4px rgba(40,30,15,.25)) drop-shadow(0 28px 30px rgba(40,30,15,.4))}
+.card:is(:hover,:focus-visible,.lit) .art{filter:grayscale(0) sepia(0) contrast(1.05) brightness(.82);transform:scale(1.08)}
+.card:is(:hover,.lit) .scrap::after{opacity:.5}
+.card:is(:hover,:focus-visible,.lit) .tint{opacity:.55}
+.card:hover .glare{opacity:1}
+.card:is(:hover,.lit) .sticker{rotate:-4deg}
+.card:is(:hover,:focus-visible,.lit) .mark{transform:translate(-50%,-64%)}
+.card:is(:hover,:focus-visible,.lit) .more{max-height:170px;opacity:1;margin-top:8px}
+.card .art{transition:filter 1.1s cubic-bezier(.3,.6,.3,1),transform .9s cubic-bezier(.2,.8,.2,1)}
+.card .tint{transition:opacity 1.1s cubic-bezier(.3,.6,.3,1)}
 
-        <footer class="site-footer">
-            <div class="footer-inner">
-                <div class="footer-col"><h4>Love Ridden</h4><p>Seeking the truth in artistic creation. Based in East Texas.</p></div>
-                <div class="footer-col"><h4>Sub-Brands</h4><a href="/records">Records</a><a href="/wolf-den">The Wolf Den</a><a href="/hotseat">Hotseat</a></div>
-                <div class="footer-col"><h4>Info</h4><a href="#">About</a><a href="#">Contact</a><a href="#">Press</a></div>
-                <div class="footer-col"><h4>Credits</h4><p>Site by <strong>Gabriel Hoffman</strong></p><p>Powered by <strong>Hugo</strong></p><p>Design &amp; Development</p><p>© <span id="footerYear"></span> Love Ridden</p></div>
-            </div>
-            <div class="footer-bottom">
-                <p>Love Ridden — seeking the truth through artistic creation</p>
-                <p style="margin-top:0.4rem;">Built by <strong>Gabriel Hoffman</strong> · All rights reserved.</p>
-            </div>
-        </footer>
+/* Cutout card: transparent collage on the paper, logo on a torn label. The two move separately. */
+.card.cut{--mx:0;--my:0;color:#141311;filter:none;transform:none}
+.card.cut .collage{position:absolute;left:-7%;right:-7%;top:-7%;bottom:16%;background:var(--img) center top/contain no-repeat;transform-origin:50% 0;
+  transform:translate(calc(var(--mx)*14px),calc(var(--my)*10px)) rotate(calc(var(--mx)*1.5deg)) scale(1);
+  filter:grayscale(1) saturate(1) contrast(1.06) brightness(.98) drop-shadow(0 10px 12px rgba(40,30,15,.22));
+  transition:filter 1.1s cubic-bezier(.3,.6,.3,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+.card.cut .label{position:absolute;left:3%;right:3%;bottom:0;transform-origin:30% 100%;
+  transform:translate(calc(var(--mx)*-5px),calc(var(--my)*-3px)) rotate(-2.5deg);
+  transition:transform .55s cubic-bezier(.34,1.5,.6,1) .05s;filter:drop-shadow(0 3px 3px rgba(40,30,15,.3))}
+.card.cut .label .fray{position:absolute;inset:0;filter:url(#fray-s)}
+.card.cut .label .fiber{position:absolute;inset:0;background:var(--fiber)}
+.card.cut .label .lbody{position:relative;padding:14px 16px 16px;background:#e8e2d5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='4'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .27 0 0 0 0 .2 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E")}
+.card.cut .label img{display:block;width:80%;margin:0 auto;opacity:.9;mix-blend-mode:multiply;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.card.cut .more{color:#3a362f;font-size:14px;line-height:1.45}
+.card.cut .go{border-color:#141311}
+.card.cut:is(:hover,:focus-visible,.lit){filter:none;z-index:5}
+.card.cut:is(:hover,:focus-visible,.lit) .collage{
+  transform:translate(calc(var(--mx)*14px),calc(var(--my)*10px - 2%)) rotate(calc(var(--mx)*1.5deg)) scale(var(--shrink,.8));
+  filter:grayscale(0) saturate(1.06) contrast(1.02) brightness(1) drop-shadow(0 22px 20px rgba(40,30,15,.3))}
+.card.cut:is(:hover,:focus-visible,.lit) .label{transform:translate(calc(var(--mx)*-5px),calc(var(--my)*-3px - 4px)) rotate(0deg)}
+.card.cut:is(:hover,:focus-visible,.lit) .label img{width:56%}
+.card.cut:is(:hover,:focus-visible,.lit) .more{max-height:190px}
+</style>
+<div class="sheet" id="sheet">
+  <div class="fray"><div class="fiber" id="sheetFiber"></div></div>
+  <section id="work">
+    <div class="wrap">
+      <div class="sec-head"><h2>The work</h2><p>Four houses under one name.<span class="hov"> Hover a card to bring it to life.</span></p></div>
+      <div class="cards" id="cards"></div>
     </div>
+  </section>
+</div>
 
-    <script>
-        (function() {
-            const categoryData = [
-                {
-                    id: 'records',
-                    name: 'Records',
-                    iconLight: 'records-logo.png',       
-                    iconDark: 'records-logo-white.png',  
-                    shortDesc: "Love Ridden Records, the home of East Texas's future.",
-                    controlledBy: 'Gabriel Hoffman & JaBryson Crane',
-                    fullDesc: 'Love Ridden Records is the flagship music imprint, dedicated to amplifying raw talent from East Texas and beyond. We focus on artist development, authentic storytelling, and high-fidelity production.',
-                    extendedCredits: 'Co-Founder & A&R: Gabriel Hoffman · Co-Founder: JaBryson Crane · Engineering: Studio Collective · Mastering: Gabriel Hoffman · Art Direction: In-house',
-                    link: '/records',
-                    logoLight: 'records-logo.png',
-                    logoDark: 'records-logo-white.png',
-                    backgroundImage: 'records-bg.jpg'
-                },
-                {
-                    id: 'wolf-den',
-                    name: 'The Wolf Den',
-                    icon: '🐺',
-                    shortDesc: 'The ultimate tool for athletic history in San Augustine County.',
-                    controlledBy: 'Gabriel Hoffman',
-                    fullDesc: 'The Wolf Den is a comprehensive digital archive preserving the rich athletic legacy of San Augustine County. From historic game annals to completed rosters from the last 15 years.',
-                    extendedCredits: 'Curator & Developer: Gabriel Hoffman · Data Contributors: San Augustine Athletics, UIL, PigskinPrep, MaxPreps, Smoaky.com · Archival Support: Community Volunteers',
-                    link: '/wolf-den',
-                    logoLight: 'wolfden-wordmark.png',
-                    logoDark: 'wolfden-wordmark-white.png',
-                    backgroundImage: 'wolfden-bg.jpg'
-                },
-                {
-                    id: 'hotseat',
-                    name: 'Hotseat',
-                    icon: '🔥',
-                    shortDesc: 'A collection of independent works by locals.',
-                    controlledBy: 'Gabriel Hoffman',
-                    fullDesc: 'Hotseat is a rotating showcase of independent creative projects — articles, short films, podcasts, and experimental art — all produced by local talent.',
-                    extendedCredits: 'Curator: Gabriel Hoffman · Featured Creators: Rotating roster of East Texas artists · Production Support: Studio 96',
-                    link: '/hotseat',
-                    logoLight: 'wordmark-black.PNG',
-                    logoDark: 'wordmark-white.PNG',
-                    backgroundImage: null
-                }
-            ];
+<!-- Services -->
+<style>
+.svc{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.svc li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:16px 32px;align-items:center;padding:26px 0;border-bottom:1px solid var(--line);transition:padding .3s}
+.svc li:hover{padding-left:14px}
+.svc h3{font-size:clamp(30px,3.6vw,46px)}
+.svc p{margin:0;color:var(--mute)}
+@media(max-width:720px){.svc li{grid-template-columns:1fr}}
+</style>
+<section class="sec" id="services" style="border-top:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head"><h2>Services</h2><p>We take on outside work too. Tell us what you're making and we'll get back to you.</p></div>
+    <ul class="svc" id="svc"></ul>
+  </div>
+</section>
 
-            const splashOverlay = document.getElementById('splashOverlay');
-            const splashHint = document.getElementById('splashHint');
-            const splashProgressBar = document.getElementById('splashProgressBar');
-            const mainLayout = document.getElementById('mainLayout');
-            const siteHeader = document.getElementById('siteHeader');
-            const cardsGrid = document.getElementById('cardsGrid');
-            const themeToggle = document.getElementById('themeToggle');
-            const themeToggleIcon = document.getElementById('themeToggleIcon');
-            const menuBtn = document.getElementById('menuBtn');
-            const accountBtn = document.getElementById('accountBtn');
-            const footerYear = document.getElementById('footerYear');
-            const brandIntro = document.getElementById('brandIntro');
-            if(footerYear) footerYear.textContent = new Date().getFullYear();
+<!-- About -->
+<style>
+.about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(32px,6vw,80px);align-items:center}
+.about img{width:100%;max-width:460px}
+.about p{font-size:19px;max-width:56ch}
+@media(max-width:760px){.about{grid-template-columns:1fr}}
+</style>
+<section class="sec" id="about" style="border-top:1px solid var(--line)">
+  <div class="wrap about">
+    <div><img src="/home/lra-white.png" alt="LRA cherub logo"></div>
+    <div>
+      <h2>Two kids and a survival pact.</h2>
+      <p>Founded in 2018 as a survival pact between two young creators, Love Ridden has grown into multiple arenas. We're home to the foremost independent record label in East Texas, and we offer photography, videography, studio sessions, mixing and mastering, and graphic design. Love is dedicated to every project we take on.</p>
+      <div class="row"><a class="btn" href="#services">Work with us</a><button class="btn" data-soon="Contact form">Contact</button></div>
+    </div>
+  </div>
+</section>
 
-            const themeNextNames = { light:'dark', dark:'black', amoled:'light' };
-            const themeIcons = { light:'☀️', dark:'🌙', amoled:'⬛' };
+<!-- Newsletter + footer -->
+<style>
+.news{background:#ede9e2;color:#111;padding:clamp(56px,8vw,96px) 0}
+.news .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center}
+.news form{display:flex;gap:10px;flex-wrap:wrap}
+.news input{flex:1 1 220px;min-height:48px;padding:0 14px;font-size:16px;border:1.5px solid #111;background:transparent;border-radius:2px}
+.news .btn{border-color:#111;background:#111;color:#ede9e2;min-height:48px}
+.news .msg{flex-basis:100%;font-size:14px;margin:4px 0 0;min-height:1.2em}
+footer{padding:64px 0 64px;border-top:1px solid #222;color:#8d8981;font-size:15px}
+.foot{display:grid;grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:32px}
+.foot img{height:34px;margin-bottom:12px}
+.foot h4{color:#ede9e2;font-size:15px;margin:0 0 10px}
+.foot a{display:block;text-decoration:none;padding:3px 0}
+.foot a:hover{color:#ede9e2}
+@media(max-width:760px){.news .wrap{grid-template-columns:1fr}.foot{grid-template-columns:1fr 1fr}}
+</style>
+<section class="news">
+  <div class="wrap">
+    <h2>Hear it first.</h2>
+    <form id="newsForm"><label for="nEmail" style="position:absolute;left:-9999px">Email</label><input id="nEmail" type="email" placeholder="you@email.com" required><button class="btn">Sign up</button><p class="msg" id="nMsg" aria-live="polite"></p></form>
+  </div>
+</section>
+<footer>
+  <div class="wrap foot">
+    <div><img src="/home/wm-white.png" alt="Love Ridden"><p>East Texas. Since 2018.</p></div>
+    <div><h4>Houses</h4><a href="#work">Records</a><a href="#work">The Wolf Den</a><a href="#work">PINES</a><a href="#work">Hotseat</a></div>
+    <div><h4>Studio</h4><a href="#services">Services</a><a href="#" data-soon="The shop">Shop</a></div>
+    <div><h4>Info</h4><a href="#about">About</a><a href="#" data-soon="Contact form">Contact</a><a href="#" data-soon="Press kit">Press</a></div>
+  </div>
+  <div class="wrap" style="margin-top:40px">© <span id="yr"></span> Love Ridden. Site by Gabriel Hoffman.</div>
+</footer>
 
-            function applyTheme(t){
-                document.body.classList.remove('dark','amoled');
-                if(t==='dark') document.body.classList.add('dark');
-                if(t==='amoled') document.body.classList.add('amoled');
-                themeToggleIcon.textContent = themeIcons[t]||'🌙';
-                localStorage.setItem('theme', t);
-                const next = themeNextNames[t] || 'dark';
-                themeToggle.title = `Switch to ${next} mode`;
-            }
-            function getNextTheme(cur){
-                const cycle = ['light','dark','amoled'];
-                const i = cycle.indexOf(cur);
-                return cycle[(i+1)%3];
-            }
-            function initTheme(){
-                let s = localStorage.getItem('theme');
-                if(!s || !['light','dark','amoled'].includes(s)) {
-                    s = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                }
-                applyTheme(s);
-            }
-            initTheme();
-            themeToggle.addEventListener('click', ()=>{
-                const cur = [...document.body.classList].find(c=>c==='dark'||c==='amoled')||'light';
-                applyTheme(getNextTheme(cur));
-            });
 
-            
-            categoryData.forEach(cat=>{
-                const card = document.createElement('div');
-                card.className = 'category-card';
-                card.dataset.categoryId = cat.id;
-                card.setAttribute('role','button');
-                card.tabIndex = 0;
+<style>
+dialog{border:1px solid #2a2a2a;background:#0c0c0c;color:#ede9e2;padding:0;width:min(520px,calc(100% - 32px));border-radius:2px}
+dialog::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(4px)}
+.dlg{padding:28px}
+.dlg h3{font-size:36px;margin-bottom:6px}
+.dlg p{color:#8d8981;margin:0 0 18px}
+.dlg label{display:block;font-size:14px;font-weight:500;margin:12px 0 6px}
+.dlg input,.dlg select,.dlg textarea{width:100%;min-height:46px;padding:10px 12px;font-size:16px;background:#161616;border:1px solid #2a2a2a;border-radius:2px}
+.dlg .row{margin-top:20px;justify-content:space-between}
+.dlg .note{font-size:14px;margin:12px 0 0;min-height:1.2em}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:transparent;font-size:20px}
+#toast{position:fixed;top:84px;left:50%;translate:-50% -20px;opacity:0;z-index:300;background:#ede9e2;color:#111;padding:12px 18px;font-weight:500;transition:.3s;pointer-events:none;max-width:calc(100% - 32px)}
+#toast.on{opacity:1;translate:-50% 0}
+#mnav a{display:block;font:900 40px/1.3 var(--disp);text-decoration:none}
+</style>
+<dialog id="dBook"><form method="dialog" class="dlg" id="bookForm"><button class="x" value="close" aria-label="Close" formnovalidate>✕</button><h3>Book a session</h3><p>Tell us about the project. We'll reply within a few days.</p>
+<label for="bSvc">Service</label><select id="bSvc"></select>
+<label for="bName">Name</label><input id="bName" required>
+<label for="bMail">Email</label><input id="bMail" type="email" required>
+<label for="bDate">Preferred date</label><input id="bDate" type="date">
+<label for="bMsg">About the project</label><textarea id="bMsg" rows="3"></textarea>
+<div class="row"><button class="btn solid" value="send">Send inquiry</button></div><p class="note" id="bNote" aria-live="polite"></p></form></dialog>
+<dialog id="dAcct"><form class="dlg" id="acctForm"><button class="x" type="button" aria-label="Close" onclick="this.closest('dialog').close()">✕</button><h3>Sign in</h3><p>Accounts are by invite from a Love Ridden admin.</p>
+<label for="aMail">Email</label><input id="aMail" type="email" autocomplete="username" required>
+<label for="aPw">Password</label><input id="aPw" type="password" autocomplete="current-password" required>
+<div class="row"><button class="btn solid">Sign in</button><a href="/account/">Account page</a></div><p class="note" id="aNote" aria-live="polite"></p></form></dialog>
+<dialog id="dMenu"><div class="dlg"><button class="x" onclick="this.closest('dialog').close()" aria-label="Close">✕</button><nav id="mnav"><a href="#work">Work</a><a href="#services">Services</a><a href="#about">About</a></nav></div></dialog>
+<div id="toast" role="status"></div>
 
-                const iconHtml = cat.iconLight
-                    ? `<img class="icon-light" src="${cat.iconLight}" alt="${cat.name} icon"><img class="icon-dark" src="${cat.iconDark}" alt="${cat.name} icon">`
-                    : `<span>${cat.icon}</span>`;
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-                card.innerHTML = `
-                    <button class="card-close-btn" aria-label="Close detail"><span>✕</span> <span class="close-text">Close</span></button>
-                    <div class="card-header">
-                        <div class="card-header-content">
-                            <div class="card-icon-wrap">${iconHtml}</div>
-                            <div class="card-name">${cat.name}</div>
-                            <div class="card-horizontal-logo">
-                                <img class="logo-card-light" src="${cat.logoLight}" alt="${cat.name} logo">
-                                <img class="logo-card-dark" src="${cat.logoDark}" alt="${cat.name} logo">
-                            </div>
-                            <div class="card-desc">${cat.shortDesc}</div>
-                            <div class="card-controller">Controlled by <span>${cat.controlledBy}</span></div>
-                        </div>
-                    </div>
-                    <div class="card-detail"></div>
-                `;
-                cardsGrid.appendChild(card);
-                card.querySelector('.card-close-btn').addEventListener('click', (e)=>{
-                    e.stopPropagation();
-                    closeDetail();
-                });
-            });
+// ---- Paper tear geometry ----
+// A tear = slow wobble + mid ripple + fine fuzz + the odd bite. Returns offset (px) along a length.
+function tearLine(len,amp){
+  const waves=[[1/(70+Math.random()*60),amp*.55],[1/(22+Math.random()*16),amp*.3],[1/(6+Math.random()*4),amp*.14]].map(([f,a])=>({f,a,p:Math.random()*6.28}));
+  const bites=Array.from({length:Math.max(1,Math.round(len/260))},()=>({c:Math.random()*len,w:12+Math.random()*40,d:amp*(.4+Math.random()*.9)}));
+  return x=>{let y=amp*.5;for(const w of waves)y+=w.a*Math.sin(x*w.f*6.28+w.p);for(const b of bites){const t=(x-b.c)/b.w;if(Math.abs(t)<1)y+=b.d*(1-t*t)}return Math.max(0,y+(Math.random()-.5)*amp*.12)};
+}
+// Polygon in px for a W×H box; base = inset, edges = which sides are torn
+function tearPoly(W,H,lines,base,edges,step=4){
+  const pts=[],o=(k,x)=>edges[k]?base+lines[k](x):0;
+  for(let x=0;x<=W;x+=step)pts.push([x,o('t',x)]);
+  for(let y=0;y<=H;y+=step)pts.push([W-o('r',y),y]);
+  for(let x=W;x>=0;x-=step)pts.push([x,H-o('b',x)]);
+  for(let y=H;y>=0;y-=step)pts.push([o('l',y),y]);
+  return 'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')';
+}
+// Paper body tears deeper than its exposed fibre layer, so a pale ragged rim shows
+function tearPair(W,H,amp,edges,base){
+  const body={},fib={};
+  for(const k of 't r b l'.split(' ')){const L=k==='t'||k==='b'?W:H;body[k]=tearLine(L,amp);const f=tearLine(L,amp*.5);fib[k]=x=>Math.max(0,body[k](x)-1.5-f(x)*1.4)}
+  return {body:tearPoly(W,H,body,base,edges),fiber:tearPoly(W,H,fib,base,edges)};
+}
+// Height-independent tear (labels grow on hover): x in px, y as % for side edges
+function tearPct(W,amp,base){
+  const L={t:tearLine(W,amp),b:tearLine(W,amp),r:tearLine(200,amp*.6),l:tearLine(200,amp*.6)};
+  const F={};for(const k in L){const f=tearLine(k==='t'||k==='b'?W:200,amp*.5);F[k]=x=>Math.max(0,L[k](x)-1.5-f(x)*1.4)}
+  const poly=S=>{const p=[];for(let x=0;x<=W;x+=4)p.push(`${x}px ${(base+S.t(x)).toFixed(1)}px`);
+    for(let i=0;i<=40;i++)p.push(`calc(100% - ${(base+S.r(i*5)).toFixed(1)}px) ${i*2.5}%`);
+    for(let x=W;x>=0;x-=4)p.push(`${x}px calc(100% - ${(base+S.b(x)).toFixed(1)}px)`);
+    for(let i=40;i>=0;i--)p.push(`${(base+S.l(i*5)).toFixed(1)}px ${i*2.5}%`);return 'polygon('+p.join(',')+')'};
+  return {body:poly(L),fiber:poly(F)};
+}
+function tearLabel(el){const W=el.offsetWidth;if(!W)return;const p=tearPct(W,7,2);el.querySelector('.lbody').style.clipPath=p.body;el.querySelector('.fiber').style.clipPath=p.fiber}
+function tearSheet(){
+  const s=$('#sheet'),w=$('#work'),W=s.offsetWidth,H=s.offsetHeight;
+  const p=tearPair(W,H,17,{t:1,b:1,r:0,l:0},4);
+  w.style.clipPath=p.body;$('#sheetFiber').style.clipPath=p.fiber;
+}
+function tearCard(c){
+  const W=c.offsetWidth,H=c.offsetHeight;if(!W)return;
+  const p=tearPair(W,H,9,{t:1,r:1,b:1,l:1},2);
+  c.querySelector('.body').style.clipPath=p.body;c.querySelector('.fiber').style.clipPath=p.fiber;
+}
 
-            const allCards = document.querySelectorAll('.category-card');
-            let activeCardId = null;
+// ---- Intro, first visit only ----
+const intro=$('#intro');
+const playIntro=()=>{intro.hidden=false;intro.classList.remove('out');let done=false;const end=()=>{if(done)return;done=true;intro.classList.add('out');store.set('lr-intro','1')};intro.onclick=end;setTimeout(end,2300);addEventListener('keydown',end,{once:true})};
+if(!store.get('lr-intro'))playIntro();
 
-            function setDetailContent(card, catData){
-                const detail = card.querySelector('.card-detail');
-                detail.innerHTML = `
-                    <div class="detail-body">${catData.fullDesc}</div>
-                    <div class="detail-credits"><strong>Credits:</strong> ${catData.extendedCredits}</div>
-                    <a href="${catData.link}" class="detail-enter-link">Enter ${catData.name} →</a>
-                `;
-                detail.style.maxHeight = 'none';
-                const scrollHeight = detail.scrollHeight;
-                detail.style.maxHeight = '0px';
-                requestAnimationFrame(() => {
-                    detail.style.maxHeight = scrollHeight + 'px';
-                });
-            }
+// ---- Toast + coming-soon links ----
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
+document.addEventListener('click',e=>{const s=e.target.closest('[data-soon]');if(s){e.preventDefault();toast(s.dataset.soon+' is coming soon.')}});
 
-            function openDetail(card, catData){
-                if(activeCardId && activeCardId !== catData.id){
-                    const prev = document.querySelector(`.category-card[data-category-id="${activeCardId}"]`);
-                    if(prev) {
-                        prev.classList.remove('active');
-                        prev.querySelector('.card-header').style.backgroundImage = '';
-                    }
-                }
-                const header = card.querySelector('.card-header');
-                if(catData.backgroundImage) {
-                    header.style.backgroundImage = `url('${catData.backgroundImage}')`;
-                } else {
-                    header.style.backgroundImage = '';
-                }
-                setDetailContent(card, catData);
-                card.classList.add('active');
-                activeCardId = catData.id;
-                setTimeout(()=> card.scrollIntoView({behavior:'smooth', block:'nearest'}), 100);
-            }
+// ---- Ticker: eases down to a crawl on hover, back up on leave ----
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeLink=v=>{v=String(v||'');return (v.startsWith('/')&&!v.startsWith('//'))||/^https?:\/\//i.test(v)?v:''};
+const DEFAULTS={ticker:[{label:'Records',text:'New single in the works'},{label:'The Wolf Den',text:'Archive updated with this season',link:'/wolf-den/'},{label:'PINES',text:'Deep East Texas coverage launching soon'},{label:'Studio',text:'Booking sessions for the new year'},{label:'Shop',text:'Merch drop coming soon'}],
+ cards:[{id:'records',name:'Records',tag:'the label',desc:'The flagship label. Artist development, honest storytelling and high-fidelity production out of East Texas.',go:'Enter Records'},{id:'wolf-den',name:'The Wolf Den',tag:'the archive',desc:'The athletic history of San Augustine County: game annals, rosters, records and the people behind them.',link:'/wolf-den/',go:'Enter The Wolf Den'},{id:'pines',name:'PINES',tag:'new!',desc:'High school sports coverage for Deep East Texas. Stories, scores and features, published here first.',go:'Enter PINES'},{id:'hotseat',name:'Hotseat',tag:'locals only',desc:'Independent work by locals: articles, short films, podcasts and experiments, on rotation.',go:'Enter Hotseat'}]};
+const track=$('#tick');
+function drawTicker(items){
+  if(!items.length){$('#ticker').hidden=true;return}
+  const tk=items.map(n=>{const l=safeLink(n.link),inner=`<b>${esc(n.label)}</b>${esc(n.text)}`;return l?`<a href="${esc(l)}" style="text-decoration:none">${inner}</a>`:`<span>${inner}</span>`}).join('');
+  track.innerHTML=tk+tk;
+}
+drawTicker(DEFAULTS.ticker);
+if(!reduce){
+  const FAST=55,SLOW=7;let x=0,v=FAST,target=FAST,last=performance.now();
+  const ticker=$('#ticker');ticker.addEventListener('pointerenter',()=>target=SLOW);ticker.addEventListener('pointerleave',()=>target=FAST);
+  const loop=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;v+=(target-v)*(1-Math.exp(-dt/.22));x-=v*dt;const half=track.scrollWidth/2;if(-x>=half)x+=half;track.style.transform=`translateX(${x}px)`;requestAnimationFrame(loop)};
+  requestAnimationFrame(loop);
+}
 
-            function closeDetail(){
-                if(activeCardId){
-                    const card = document.querySelector(`.category-card[data-category-id="${activeCardId}"]`);
-                    if(card) {
-                        card.classList.remove('active');
-                        card.querySelector('.card-header').style.backgroundImage = '';
-                        const detail = card.querySelector('.card-detail');
-                        detail.style.maxHeight = '0px';
-                    }
-                }
-                activeCardId = null;
-            }
+// ---- Work cards ----
+// Pictures stay in the page; names, stickers, text and links come from the admin panel
+const LOOK={
+ 'records':{art:'/home/records.jpg',pos:'center',mark:'<img src="/home/records-white.png" alt="">',tint:'#b8442c'},
+ 'wolf-den':{cut:'/home/wolfden-collage.webp',logo:'/home/wolfden-black.png'},
+ 'pines':{cut:'/home/pines-collage.webp',logo:'/home/pines-logo.png'},
+ 'hotseat':{art:'/home/courthouse.jpg',pos:'80% 40%;background-size:220%',mark:'<b>HOT<br>SEAT</b>',tint:'#c8761e'}};
+const rots=[-2.2,1.6,-1.2,2.4];
+const open=c=>{const l=safeLink(c.link);return l?`href="${esc(l)}"`:`href="#" data-soon="${esc(c.name)}"`};
+const cutCard=(c,h,i)=>`<a class="card cut" ${open(c)} style="--img:url(${h.cut});--rot:${rots[i]}deg" aria-label="${esc(c.name)}"><div class="collage"></div><div class="label"><div class="fray"><div class="fiber"></div></div><div class="lbody"><img src="${h.logo}" alt="${esc(c.name)}"><div class="more">${esc(c.desc)}<br><span class="go">${esc(c.go)}</span></div></div></div>${c.tag?`<span class="sticker">${esc(c.tag)}</span>`:''}</a>`;
+const photoCard=(c,h,i)=>`<a class="card" ${open(c)} style="--tint:${h.tint};--rot:${rots[i]}deg"><div class="fray"><div class="fiber"></div></div><div class="body"><div class="scrap"><div class="art" style="background-image:url(${h.art});background-position:${h.pos}"></div><div class="tint"></div><div class="glare"></div><div class="mark">${h.mark}</div><div class="info"><h3>${esc(c.name)}</h3><div class="more">${esc(c.desc)}<br><span class="go">${esc(c.go)}</span></div></div></div></div><span class="tape" style="--tr:${i%2?5:-4}deg"></span>${c.tag?`<span class="sticker">${esc(c.tag)}</span>`:''}</a>`;
+const fine=matchMedia('(hover:hover) and (pointer:fine)').matches&&!reduce;
+let litObs=null;
+function drawCards(list){
+  $('#cards').innerHTML=list.filter(c=>LOOK[c.id]).map((c,i)=>{const h=LOOK[c.id];return h.cut?cutCard(c,h,i):photoCard(c,h,i)}).join('');
+  if(fine)$$('.card').forEach(c=>{
+    const cut=c.classList.contains('cut');
+    c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      if(cut){c.style.setProperty('--mx',(x-.5).toFixed(3));c.style.setProperty('--my',(y-.5).toFixed(3));return}
+      c.style.transition='transform .12s,filter .4s';c.style.setProperty('--ry',(x-.5)*14+'deg');c.style.setProperty('--rx',(.5-y)*12+'deg');c.style.setProperty('--gx',x*100+'%');c.style.setProperty('--gy',y*100+'%')});
+    c.addEventListener('pointerleave',()=>{if(cut){c.style.setProperty('--mx',0);c.style.setProperty('--my',0);return}c.style.transition='';c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')});
+  });
+  // Touch screens: reveal a card while it sits in the middle of the screen
+  if(!matchMedia('(hover:hover)').matches&&'IntersectionObserver' in window){
+    litObs?.disconnect();
+    litObs=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('lit',e.isIntersecting)),{rootMargin:'-30% 0px -30% 0px'});
+    $$('.card').forEach(c=>litObs.observe(c));
+  }
+}
+drawCards(DEFAULTS.cards);
 
-            allCards.forEach(card=>{
-                card.addEventListener('click', (e)=>{
-                    if(e.target.closest('.card-close-btn') || e.target.closest('.detail-enter-link')) return;
-                    const catId = card.dataset.categoryId;
-                    if(activeCardId === catId) closeDetail();
-                    else {
-                        const catData = categoryData.find(c=>c.id===catId);
-                        if(catData) openDetail(card, catData);
-                    }
-                });
-                card.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' ') { e.preventDefault(); card.click(); } });
-            });
+// Re-tear when sizes change
+let lastW=0;
+const retear=()=>{tearSheet();$$('.card:not(.cut)').forEach(tearCard);$$('.card.cut .label').forEach(tearLabel)};
+const tearObs=new ResizeObserver(()=>{const w=$('#sheet').offsetWidth;if(Math.abs(w-lastW)>2||!lastW){lastW=w;retear()}else tearSheet()});
+tearObs.observe($('#sheet'));
+fetch('/api/content',{credentials:'same-origin'}).then(r=>r.ok?r.json():Promise.reject()).then(c=>{
+  if(Array.isArray(c.ticker))drawTicker(c.ticker);
+  if(Array.isArray(c.cards)){drawCards(c.cards);retear()}
+}).catch(()=>{/* offline or local preview: keep the built-in text */});
 
-            
-            const SPLASH_DUR = 3200, FADE = 500;
-            let splashDismissed = false, splashStart = Date.now(), timerId, progId;
-            function dismissSplash(){
-                if(splashDismissed) return;
-                splashDismissed = true;
-                clearTimeout(timerId); clearInterval(progId);
-                splashOverlay.classList.add('dismissing');
-                document.body.classList.remove('splash-active');
-                mainLayout.classList.add('revealed');
-                setTimeout(()=>{ splashOverlay.classList.add('dismissed'); splashOverlay.setAttribute('aria-hidden','true'); }, FADE);
-                const total = allCards.length, stagger = 70;
-                setTimeout(()=>{
-                    allCards.forEach((c,i)=> setTimeout(()=> c.classList.add('card-revealed'), i*stagger) );
-                    setTimeout(()=> cardsGrid.classList.add('reveal-complete'), (total-1)*stagger+600 );
-                }, 200);
-            }
-            function updateProgress(){ splashProgressBar.style.width = Math.min((Date.now()-splashStart)/SPLASH_DUR*100,100)+'%'; }
-            timerId = setTimeout(dismissSplash, SPLASH_DUR);
-            progId = setInterval(updateProgress, 30);
-            updateProgress();
-            setTimeout(()=>{ if(!splashDismissed) splashHint.classList.add('visible'); }, 1000);
-            splashOverlay.addEventListener('click', ()=>{ if(!splashDismissed) dismissSplash(); });
-            window.addEventListener('wheel', e=>{ if(!splashDismissed && Math.abs(e.deltaY)>15) dismissSplash(); }, {passive:true});
-            let touchY=0;
-            window.addEventListener('touchstart', e=>{ if(!splashDismissed) touchY=e.touches[0].clientY; }, {passive:true});
-            window.addEventListener('touchmove', e=>{ if(!splashDismissed && Math.abs(e.touches[0].clientY-touchY)>25) dismissSplash(); }, {passive:true});
-            window.addEventListener('keydown', e=>{ if(!splashDismissed && ['Escape','Enter',' '].includes(e.key)){ e.preventDefault(); dismissSplash(); } });
+// ---- Services + booking ----
+const svcs=[['Photography','Portraits, events, press shots and album art photography.'],['Videography','Music videos, game film, short documentaries and promos.'],['Studio sessions','Tracking time with an engineer in our East Texas studio.'],['Mixing and mastering','Finished, release-ready records for streaming and vinyl.'],['Graphic design','Logos, covers, posters, merch and brand systems.']];
+$('#svc').innerHTML=svcs.map(s=>`<li><h3>${s[0]}</h3><p>${s[1]}</p><button class="btn" data-svc="${s[0]}">Inquire</button></li>`).join('');
+$('#bSvc').innerHTML=svcs.map(s=>`<option>${s[0]}</option>`).join('');
+const book=$('#dBook');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(b){$('#bSvc').value=b.dataset.svc;$('#bNote').textContent='';book.showModal()}});
+$('#heroBook').addEventListener('click',e=>{e.preventDefault();$('#bNote').textContent='';book.showModal()});
+$('#bookForm').addEventListener('submit',e=>{if(e.submitter&&e.submitter.value==='send'){e.preventDefault();$('#bNote').textContent="Bookings aren't connected yet, so nothing was sent."}});
 
-            
-            function handleScroll(){ siteHeader.classList.toggle('scrolled-header', window.scrollY>30); }
-            window.addEventListener('scroll', handleScroll, {passive:true});
-            handleScroll();
+// ---- Account, cart (shop lives on its own page later) ----
+let me=null;
+const setMe=u=>{me=u;const b=$('#acctBtn');b.setAttribute('aria-label',u?'Your account':'Sign in');b.classList.toggle('in',!!u);b.querySelector('.ini')?.remove();
+  if(u){const s=document.createElement('span');s.className='ini';s.textContent=(u.name||u.email).trim()[0].toUpperCase();b.append(s)}};
+fetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>d&&setMe(d.user)).catch(()=>{});
+$('#acctBtn').onclick=()=>{if(me){location.href='/account/';return}$('#aNote').textContent='';$('#dAcct').showModal()};
+$('#acctForm').addEventListener('submit',async e=>{e.preventDefault();const note=$('#aNote');note.textContent='Signing in…';
+  try{const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({email:$('#aMail').value,password:$('#aPw').value})});
+    const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Sign-in failed. Try again.');
+    if(d.user.mustChange){location.href='/account/';return}
+    setMe(d.user);$('#dAcct').close();e.target.reset();toast('Signed in as '+(d.user.name||d.user.email)+'.');
+  }catch(err){note.textContent=err.message}});
+$('#cartBtn').onclick=()=>toast('Your cart is empty. The shop is coming soon.');
 
-            
-            const COLLAPSE_THRESHOLD = 80;
-            function handleBrandIntroScroll(){
-                brandIntro.classList.toggle('collapsed', window.scrollY > COLLAPSE_THRESHOLD);
-            }
-            window.addEventListener('scroll', handleBrandIntroScroll, {passive:true});
-            handleBrandIntroScroll();
-
-            
-            menuBtn.addEventListener('click', ()=>{
-                document.getElementById('cardsGrid').scrollIntoView({behavior:'smooth', block:'start'});
-            });
-
-            
-            accountBtn.classList.add('disabled');
-            accountBtn.setAttribute('aria-disabled', 'true');
-            accountBtn.title = 'Account coming soon';
-            accountBtn.addEventListener('click', (e) => e.preventDefault());
-        })();
-    </script>
+// ---- Newsletter, menu, year ----
+$('#newsForm').addEventListener('submit',e=>{e.preventDefault();$('#nMsg').textContent="Signups aren't connected yet. Your email wasn't saved."});
+$('#menuBtn').onclick=()=>$('#dMenu').showModal();
+$('#mnav').addEventListener('click',e=>{if(e.target.tagName==='A')$('#dMenu').close()});
+$('#yr').textContent=new Date().getFullYear();
+}
+</script>
 </body>
 </html>

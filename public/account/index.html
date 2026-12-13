@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your account | Love Ridden</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=Big+Shoulders+Display:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/home/ui.css">
+</head>
+<body>
+<header class="top">
+  <a href="/" aria-label="Love Ridden home"><img src="/home/wm-white.png" alt="Love Ridden"></a>
+  <nav id="topnav"><a href="/">Home</a></nav>
+</header>
+<main class="narrow" id="app" aria-live="polite"><p class="muted">Loading…</p></main>
+
+<template id="t-signin">
+  <h1>Sign in</h1>
+  <p class="muted" id="why">Accounts are by invite from a Love Ridden admin.</p>
+  <form class="panel" id="f-signin">
+    <label for="si-email">Email</label><input id="si-email" type="email" autocomplete="username" required>
+    <label for="si-pw">Password</label><input id="si-pw" type="password" autocomplete="current-password" required>
+    <div class="row" style="margin-top:20px"><button class="btn solid">Sign in</button></div>
+    <p class="msg" id="si-msg"></p>
+  </form>
+  <p class="muted" style="font-size:14px;margin-top:16px">Forgot your password? Ask an admin to reset it.</p>
+</template>
+
+<template id="t-setup">
+  <h1>Set up the first admin</h1>
+  <p class="muted">No accounts exist yet. Enter the setup key you saved in Cloudflare, then make your admin account. This screen goes away once it's done.</p>
+  <form class="panel" id="f-setup">
+    <label for="su-key">Setup key</label><input id="su-key" type="password" autocomplete="off" required>
+    <label for="su-name">Your name</label><input id="su-name" autocomplete="name">
+    <label for="su-email">Email</label><input id="su-email" type="email" autocomplete="username" required>
+    <label for="su-pw">Password (10+ characters)</label><input id="su-pw" type="password" autocomplete="new-password" minlength="10" required>
+    <div class="row" style="margin-top:20px"><button class="btn solid">Create admin account</button></div>
+    <p class="msg" id="su-msg"></p>
+  </form>
+</template>
+
+<template id="t-nosetup">
+  <h1>Almost ready</h1>
+  <p>No accounts exist yet, and setup is turned off. Add a secret named <b>SETUP_KEY</b> to the site's Worker in Cloudflare, then reload this page.</p>
+</template>
+
+<template id="t-account">
+  <h1 id="hello">Your account</h1>
+  <div class="banner" id="must" hidden><b>Choose your own password.</b> You signed in with a temporary one an admin gave you.</div>
+  <section class="panel">
+    <h2>Profile</h2>
+    <p class="muted" id="who"></p>
+    <form id="f-profile"><label for="pf-name">Name</label><input id="pf-name" autocomplete="name">
+      <div class="row" style="margin-top:16px"><button class="btn small">Save name</button></div><p class="msg" id="pf-msg"></p></form>
+  </section>
+  <section class="panel">
+    <h2>Password</h2>
+    <form id="f-pw">
+      <label for="pw-cur">Current password</label><input id="pw-cur" type="password" autocomplete="current-password" required>
+      <label for="pw-new">New password (10+ characters)</label><input id="pw-new" type="password" autocomplete="new-password" minlength="10" required>
+      <label for="pw-new2">New password again</label><input id="pw-new2" type="password" autocomplete="new-password" required>
+      <div class="row" style="margin-top:16px"><button class="btn small">Change password</button></div><p class="msg" id="pw-msg"></p>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Sign out</h2>
+    <div class="row"><button class="btn small" id="b-out">Sign out</button><button class="btn small" id="b-outall">Sign out on all devices</button></div>
+  </section>
+</template>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const api = async (path, method = 'GET', data) => {
+  const res = await fetch(path, { method, credentials: 'same-origin', headers: data ? { 'content-type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined });
+  let body = {}; try { body = await res.json(); } catch {}
+  if (!res.ok) throw new Error(body.error || `Request failed (${res.status}).`);
+  return body;
+};
+const show = id => { app.replaceChildren($(id).content.cloneNode(true)); };
+const say = (el, text, ok) => { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'bad'); };
+const nextPath = () => { const n = new URLSearchParams(location.search).get('next') || ''; return n.startsWith('/') && !n.startsWith('//') ? n : ''; };
+const busy = (form, on) => form.querySelectorAll('button').forEach(b => b.disabled = on);
+
+async function render() {
+  let me;
+  try { me = await api('/api/me'); } catch (e) { app.innerHTML = '<p>Couldn\'t reach the account service. Reload to try again.</p>'; return; }
+  if (!me.user && me.needsSetup) return me.setupEnabled ? setup() : show('#t-nosetup');
+  if (!me.user) return signin();
+  account(me.user);
+}
+
+function signin() {
+  show('#t-signin');
+  if (nextPath()) $('#why').textContent = 'Sign in to see that page.';
+  const f = $('#f-signin');
+  f.onsubmit = async e => {
+    e.preventDefault(); busy(f, true);
+    try {
+      const r = await api('/api/login', 'POST', { email: $('#si-email').value, password: $('#si-pw').value });
+      if (nextPath() && !r.user.mustChange) { location.href = nextPath(); return; }
+      account(r.user);
+    } catch (err) { say($('#si-msg'), err.message); busy(f, false); }
+  };
+}
+
+function setup() {
+  show('#t-setup');
+  const f = $('#f-setup');
+  f.onsubmit = async e => {
+    e.preventDefault(); busy(f, true);
+    try {
+      const r = await api('/api/setup', 'POST', { key: $('#su-key').value, name: $('#su-name').value, email: $('#su-email').value, password: $('#su-pw').value });
+      account(r.user);
+    } catch (err) { say($('#su-msg'), err.message); busy(f, false); }
+  };
+}
+
+function account(u) {
+  show('#t-account');
+  $('#hello').textContent = u.name ? `Hey, ${u.name.split(' ')[0]}.` : 'Your account';
+  $('#who').textContent = `${u.email} · ${u.role === 'admin' ? 'Admin' : 'Member'}`;
+  $('#pf-name').value = u.name || '';
+  $('#must').hidden = !u.mustChange;
+  if (u.mustChange) $('#pw-cur').focus();
+  const nav = $('#topnav');
+  nav.innerHTML = '<a href="/">Home</a><a href="/account/" aria-current="page">Account</a>';
+  if (u.role === 'admin') { const a = document.createElement('a'); a.href = '/admin/'; a.textContent = 'Admin'; nav.append(a); }
+
+  $('#f-profile').onsubmit = async e => {
+    e.preventDefault();
+    try { await api('/api/account/profile', 'POST', { name: $('#pf-name').value }); say($('#pf-msg'), 'Name saved.', true); }
+    catch (err) { say($('#pf-msg'), err.message); }
+  };
+  $('#f-pw').onsubmit = async e => {
+    e.preventDefault();
+    if ($('#pw-new').value !== $('#pw-new2').value) return say($('#pw-msg'), 'The new passwords don\'t match.');
+    try {
+      await api('/api/account/password', 'POST', { current: $('#pw-cur').value, password: $('#pw-new').value });
+      e.target.reset(); $('#must').hidden = true;
+      say($('#pw-msg'), 'Password changed. Other devices were signed out.', true);
+      if (nextPath()) setTimeout(() => location.href = nextPath(), 900);
+    } catch (err) { say($('#pw-msg'), err.message); }
+  };
+  $('#b-out').onclick = async () => { await api('/api/logout', 'POST', {}).catch(() => {}); render(); };
+  $('#b-outall').onclick = async () => { await api('/api/account/signout-all', 'POST', {}).catch(() => {}); render(); };
+}
+
+render();
+}
+</script>
+</body>
+</html>
