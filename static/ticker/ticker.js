@@ -19,6 +19,7 @@
     stats: ['By the numbers', 'Streaks, milestones, records and standings'],
   };
   const SPEED = s => 14 + s * 13; // px per second
+  const SITE_NAMES = [['main', 'loveridden.com'], ['pines', 'PINES'], ['wolfden', 'The Wolf Den']];
 
   let data = null, prefs = null, bar = null, track = null, x = 0, v = 0, target = 0, last = 0, hover = false, timer = null, prevScores = new Map();
 
@@ -160,13 +161,15 @@
     const byId = new Map(all.map(t => [t[0], t]));
     const districts = [...new Set(all.map(t => `${t[4]}-${String(t[3]).toLowerCase()}`))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     const p = JSON.parse(JSON.stringify(prefs));
-    let tab = 'lineup';
+    let tab = 'lineup', lineSite = SITE;
 
     const sw = (k, on) => `<label class="lrt-sw"><input type="checkbox" data-k="${k}" ${on ? 'checked' : ''}><span></span></label>`;
     const segBtns = (k, opts) => `<div class="lrt-seg-btns" role="group">${opts.map(([v, l]) => `<button type="button" data-set="${k}" data-v="${v}" aria-pressed="${p[k] === v}">${l}</button>`).join('')}</div>`;
     const panes = {
-      lineup: () => p.segments.map((s, i) => `<div class="lrt-row"><div class="grow"><b>${SEG_INFO[s.id][0]}</b><small>${SEG_INFO[s.id][1]}</small></div>
-        <button type="button" class="mv" data-mv="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Move up">↑</button><button type="button" class="mv" data-mv="${i}" data-d="1" ${i < p.segments.length - 1 ? '' : 'disabled'} aria-label="Move down">↓</button>${sw('seg:' + s.id, s.on)}</div>`).join(''),
+      lineup: () => `<div class="lrt-field"><span class="lab">Lineup for</span><div class="lrt-seg-btns" role="group">${SITE_NAMES.map(([k, l]) => `<button type="button" data-site="${k}" aria-pressed="${lineSite === k}">${l}${k === SITE ? ' (this site)' : ''}</button>`).join('')}</div>
+          ${lineSite === 'wolfden' ? `<div class="lrt-row"><div class="grow"><b>Keep The Wolf Den on San Augustine</b><small>Turn off to see your own teams there too</small></div>${sw('focus:wolfden', p.focus ? p.focus.wolfden !== false : true)}</div>` : ''}</div>` +
+        p.lineups[lineSite].map((s, i, arr) => `<div class="lrt-row"><div class="grow"><b>${SEG_INFO[s.id][0]}</b><small>${SEG_INFO[s.id][1]}</small></div>
+        <button type="button" class="mv" data-mv="${i}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Move up">↑</button><button type="button" class="mv" data-mv="${i}" data-d="1" ${i < arr.length - 1 ? '' : 'disabled'} aria-label="Move down">↓</button>${sw('seg:' + s.id, s.on)}</div>`).join(''),
       teams: () => `<div class="lrt-field"><label for="lrt-q">Follow a team</label><input id="lrt-q" type="search" placeholder="Search 1,105 Texas programs" autocomplete="off"><ul class="lrt-results" id="lrt-res"></ul>
           <div class="lrt-chips">${p.follow.teams.map(id => { const t = byId.get(id); return t ? `<span class="lrt-chip">${logo(id)}${esc(t[1])} ${esc(t[2])}<button type="button" data-rm-team="${esc(id)}" aria-label="Stop following ${esc(t[1])}">×</button></span>` : ''; }).join('') || '<p>No teams yet.</p>'}</div></div>
         <div class="lrt-field"><label for="lrt-d">Follow a whole district</label><select id="lrt-d"><option value="">Pick a district…</option>${districts.map(d => `<option value="${d}">${districtLabel(d)}</option>`).join('')}</select>
@@ -197,12 +200,14 @@
       dlg.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; draw(); });
       dlg.querySelectorAll('input[data-k]').forEach(inp => inp.onchange = () => {
         const k = inp.dataset.k;
-        if (k.startsWith('seg:')) p.segments.find(s => s.id === k.slice(4)).on = inp.checked;
+        if (k.startsWith('seg:')) p.lineups[lineSite].find(s => s.id === k.slice(4)).on = inp.checked;
         else if (k.startsWith('site:')) p.sites[k.slice(5)] = inp.checked;
+        else if (k.startsWith('focus:')) { p.focus = p.focus || {}; p.focus[k.slice(6)] = inp.checked; }
         else p[k] = inp.checked;
         preview();
       });
-      dlg.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const i = +b.dataset.mv, j = i + +b.dataset.d; [p.segments[i], p.segments[j]] = [p.segments[j], p.segments[i]]; draw(); });
+      dlg.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const L = p.lineups[lineSite], i = +b.dataset.mv, j = i + +b.dataset.d; [L[i], L[j]] = [L[j], L[i]]; draw(); });
+      dlg.querySelectorAll('[data-site]').forEach(b => b.onclick = () => { lineSite = b.dataset.site; draw(); });
       dlg.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { p[b.dataset.set] = b.dataset.v; draw(); preview(); });
       const sp = dlg.querySelector('#lrt-speed');
       if (sp) sp.oninput = () => { p.speed = +sp.value; dlg.querySelector('#lrt-sv').textContent = sp.value; target = SPEED(p.speed); };

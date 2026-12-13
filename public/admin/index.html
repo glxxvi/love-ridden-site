@@ -337,8 +337,8 @@ async function loadTickerAdmin() {
   $('#pins').innerHTML = pins.map(p => `<div class="item"><b>${esc(p.text)}</b><div class="muted" style="font-size:14px">${esc(p.sites.replace(/,/g, ', '))}${p.starts_at ? ' · from ' + esc(when(p.starts_at)) : ''}${p.ends_at ? ' · until ' + esc(when(p.ends_at)) : ''}${p.link ? ' · ' + esc(p.link) : ''}</div><div class="row"><button class="btn small danger" data-unpin="${p.id}">Remove</button></div></div>`).join('');
   $('#pins').onclick = async e => { const b = e.target.closest('[data-unpin]'); if (!b) return; await api('/api/admin/ticker/pins/' + b.dataset.unpin, 'DELETE', {}); loadTickerAdmin(); };
   const d = await api('/api/admin/ticker/defaults');
-  const on = d.prefs.segments.filter(s => s.on).map(s => d.names[s.id]);
-  $('#defSummary').textContent = `Shows: ${on.join(', ') || 'nothing'} · Follows ${d.prefs.follow.teams.length} team(s) and ${d.prefs.follow.districts.length} district(s) · ${d.prefs.size}, speed ${d.prefs.speed}, ${d.prefs.position}, ${d.prefs.theme} colors.`;
+  const line = site => d.prefs.lineups[site].filter(s => s.on).map(s => d.names[s.id]).join(', ') || 'off';
+  $('#defSummary').innerHTML = `<b>loveridden.com:</b> ${esc(line('main'))}<br><b>PINES:</b> ${esc(line('pines'))}<br><b>The Wolf Den</b> (San Augustine by default): ${esc(line('wolfden'))}<br>Follows ${d.prefs.follow.teams.length} team(s) and ${d.prefs.follow.districts.length} district(s) · ${esc(d.prefs.size)}, speed ${d.prefs.speed}, ${esc(d.prefs.position)}, ${esc(d.prefs.theme)} colors.`;
   const { games } = await api('/api/live');
   $('#live').innerHTML = games.map(g => `<div class="item"><b>${esc(g.a.name)} ${g.a.score} – ${esc(g.b.name)} ${g.b.score}</b> <span class="pill">${g.live ? esc((g.period || 'Live') + ' ' + (g.clock || '')) : 'Final'}</span><div class="row"><button class="btn small danger" data-endlive="${esc(g.id)}">Remove</button></div></div>`).join('') || '<p class="muted">No games on the air.</p>';
   $('#live').onclick = async e => { const b = e.target.closest('[data-endlive]'); if (!b) return; await api('/api/live/' + b.dataset.endlive, 'DELETE', {}); loadTickerAdmin(); };

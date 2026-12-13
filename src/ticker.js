@@ -6,9 +6,19 @@ export const SEGMENTS = ['news', 'live', 'headlines', 'finals', 'history', 'stat
 export const SEGMENT_NAMES = { news: 'Love Ridden', live: 'Live', headlines: 'PINES', finals: 'Final scores', history: 'On this day', stats: 'By the numbers' };
 const SITES = ['main', 'pines', 'wolfden'];
 
+// Each site starts with the segments that fit it; viewers can change the lineup per site
+const LINEUP = (on, order = SEGMENTS) => order.map(id => ({ id, on: on.includes(id) }));
+export const SITE_LINEUPS = {
+  main: LINEUP(['news', 'live', 'headlines'], ['news', 'live', 'headlines', 'finals', 'history', 'stats']),
+  pines: LINEUP(['live', 'headlines', 'finals', 'stats', 'history'], ['live', 'headlines', 'finals', 'stats', 'history', 'news']),
+  wolfden: LINEUP(['live', 'finals', 'history', 'stats', 'headlines'], ['live', 'finals', 'history', 'stats', 'headlines', 'news']),
+};
+// The Wolf Den is San Augustine's home: its ticker always follows the Wolves
+const SITE_FOCUS = { wolfden: { teams: ['san-augustine-wolves'], districts: ['12-2a-1'] } };
+
 export const DEFAULT_PREFS = {
   enabled: true,
-  segments: SEGMENTS.map(id => ({ id, on: true })),
+  lineups: JSON.parse(JSON.stringify(SITE_LINEUPS)),
   follow: { teams: ['san-augustine-wolves'], districts: ['12-2a-1'] },
   speed: 5,            // 1 (crawl) – 10 (fast)
   size: 'regular',     // compact | regular | large
@@ -18,6 +28,7 @@ export const DEFAULT_PREFS = {
   logos: true,
   pauseOnHover: true,
   scoreAlerts: true,
+  focus: { wolfden: true }, // The Wolf Den shows San Augustine unless the viewer turns this off
 };
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -28,12 +39,15 @@ export function cleanPrefs(p, base = DEFAULT_PREFS) {
   const out = JSON.parse(JSON.stringify(base));
   if (!p || typeof p !== 'object') return out;
   if (typeof p.enabled === 'boolean') out.enabled = p.enabled;
-  if (Array.isArray(p.segments)) {
+  if (p.focus && typeof p.focus.wolfden === 'boolean') out.focus.wolfden = p.focus.wolfden;
+  const lineup = list => {
     const seen = new Set(), segs = [];
-    for (const s of p.segments) if (s && SEGMENTS.includes(s.id) && !seen.has(s.id)) { seen.add(s.id); segs.push({ id: s.id, on: !!s.on }); }
+    for (const s of list) if (s && SEGMENTS.includes(s.id) && !seen.has(s.id)) { seen.add(s.id); segs.push({ id: s.id, on: !!s.on }); }
     for (const id of SEGMENTS) if (!seen.has(id)) segs.push({ id, on: false });
-    out.segments = segs;
-  }
+    return segs;
+  };
+  if (p.lineups && typeof p.lineups === 'object') for (const site of SITES) if (Array.isArray(p.lineups[site])) out.lineups[site] = lineup(p.lineups[site]);
+  if (Array.isArray(p.segments)) for (const site of SITES) out.lineups[site] = lineup(p.segments); // older one-lineup settings
   if (p.follow && typeof p.follow === 'object') {
     if (Array.isArray(p.follow.teams)) out.follow.teams = [...new Set(p.follow.teams.filter(t => typeof t === 'string' && idRe.test(t)))].slice(0, 30);
     if (Array.isArray(p.follow.districts)) out.follow.districts = [...new Set(p.follow.districts.filter(t => typeof t === 'string' && /^\d{1,2}-[1-6]a(-[12])?$/.test(t)))].slice(0, 10);
@@ -214,7 +228,9 @@ async function pins(env, site) {
 }
 
 export async function buildTicker(env, prefs, site, newsItems) {
-  const want = prefs.segments.filter(s => s.on).map(s => s.id);
+  const want = (prefs.lineups[site] || SITE_LINEUPS[site]).filter(s => s.on).map(s => s.id);
+  const focused = !!SITE_FOCUS[site] && (prefs.focus || {})[site] !== false;
+  if (focused) prefs = { ...prefs, follow: SITE_FOCUS[site] };
   const { all, ids } = await followedTeams(env, prefs);
   const parts = {};
   const tasks = {
@@ -223,7 +239,7 @@ export async function buildTicker(env, prefs, site, newsItems) {
     headlines: async () => {
       const list = await stories(env);
       const mine = list.filter(s => (s.teams || []).some(t => ids.includes(t)));
-      return (mine.length ? mine : list).slice(0, 8).map(s => ({ seg: 'headlines', text: s.title, tag: s.label || '', link: s.url, logos: (s.teams || []).slice(0, 2) }));
+      return (mine.length || focused ? mine : list).slice(0, 8).map(s => ({ seg: 'headlines', text: s.title, tag: s.label || '', link: s.url, logos: (s.teams || []).slice(0, 2) }));
     },
     finals: () => finals(env, all, ids),
     history: () => history(env, all, ids),
@@ -231,6 +247,11 @@ export async function buildTicker(env, prefs, site, newsItems) {
   };
   await Promise.all(want.map(async id => { try { parts[id] = await tasks[id](); } catch (e) { console.error('ticker', id, e); parts[id] = []; } }));
   const segments = want.map(id => ({ id, name: SEGMENT_NAMES[id], items: parts[id] || [] })).filter(s => s.items.length);
+  // Pinned messages show on the sites an admin picked, even when the viewer's lineup has news off
+  if (!want.includes('news')) {
+    const pinned = await pins(env, site).catch(() => []);
+    if (pinned.length) segments.unshift({ id: 'news', name: SEGMENT_NAMES.news, items: pinned });
+  }
   const colors = ids.length ? (all.byId.get(prefs.follow.teams[0] || ids[0])?.p || null) : null;
   return { segments, teamColor: colors, hasLive: (parts.live || []).some(x => x.live) };
 }
@@ -254,11 +275,11 @@ export async function tickerApi(path, m, req, env, url, ctx) {
   if (path === '/api/ticker' && m === 'GET') {
     const site = SITES.includes(url.searchParams.get('site')) ? url.searchParams.get('site') : 'main';
     const { prefs, custom } = await myPrefs();
-    if (!prefs.enabled || !prefs.sites[site]) return json({ prefs, custom, signedIn: !!user, off: true, segments: [] });
+    if (!prefs.enabled || !prefs.sites[site]) return json({ prefs, custom, site, signedIn: !!user, off: true, segments: [] });
     const content = await ctx.getContent(env);
     const t = await buildTicker(env, prefs, site, content.ticker);
     const admin = user && user.role === 'admin' ? { pendingScores: await pendingCount(env) } : null;
-    return json({ prefs, custom, signedIn: !!user, admin, ...t, refresh: t.hasLive ? 20 : 120 });
+    return json({ prefs, custom, site, focus: SITE_FOCUS[site] && (prefs.focus || {})[site] !== false ? SITE_FOCUS[site] : null, signedIn: !!user, admin, ...t, refresh: t.hasLive ? 20 : 120 });
   }
 
   if (path === '/api/ticker/teams' && m === 'GET') {
@@ -340,7 +361,7 @@ export async function tickerApi(path, m, req, env, url, ctx) {
       await env.DB.prepare('DELETE FROM ticker_pins WHERE id = ?').bind(+pm[1]).run();
       return json({ ok: true });
     }
-    if (path === '/api/admin/ticker/defaults' && m === 'GET') return json({ prefs: await defaults(), segments: SEGMENTS, names: SEGMENT_NAMES });
+    if (path === '/api/admin/ticker/defaults' && m === 'GET') return json({ prefs: await defaults(), segments: SEGMENTS, names: SEGMENT_NAMES, focus: SITE_FOCUS });
     if (path === '/api/admin/ticker/defaults' && m === 'PUT') {
       const b = await body(req);
       const prefs = cleanPrefs(b.prefs);
