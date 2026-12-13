@@ -1,7 +1,0 @@
-{{ define "main" }}
-{{ $t := partial "team.html" .Data.Term }}
-<div class="wrap story-wrap">
-  <div class="team-head">{{ with $t }}<img src="/logos/schools/{{ .logo }}" alt=""><div><h1>{{ .n }} {{ .m }}</h1><p>{{ .c }} · Class {{ .cl }} · District {{ .d }}</p></div>{{ else }}<div><h1>{{ .Title }}</h1></div>{{ end }}</div>
-  <ul class="rows">{{ range .Pages.ByDate.Reverse }}{{ partial "row.html" . }}{{ end }}</ul>
-</div>
-{{ end }}

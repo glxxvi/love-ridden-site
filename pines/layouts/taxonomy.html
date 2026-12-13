@@ -1,4 +1,0 @@
-{{ define "main" }}
-<div class="wrap story-wrap"><div class="story-head"><h1>Teams</h1></div>
-<ul class="rows">{{ range .Data.Terms.ByCount }}{{ with partial "team.html" .Name }}<li><a href="{{ $.RelPermalink }}{{ .id }}/"><div class="pair"><img src="/logos/schools/{{ .logo }}" alt=""></div><div><h3>{{ .n }} {{ .m }}</h3></div></a></li>{{ end }}{{ end }}</ul></div>
-{{ end }}

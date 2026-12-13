@@ -1,0 +1,5 @@
+{{- /* "2A-1" → "Class 2A Division I"; "6A" → "Class 6A" */ -}}
+{{- $parts := split . "-" -}}
+{{- $l := printf "Class %s" (index $parts 0) -}}
+{{- if gt (len $parts) 1 }}{{ $l = printf "%s Division %s" $l (cond (eq (index $parts 1) "1") "I" "II") }}{{ end -}}
+{{- return $l -}}

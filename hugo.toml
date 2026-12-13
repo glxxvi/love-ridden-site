@@ -2,3 +2,9 @@ baseURL = "https://loveridden.com"
 locale = "en-us"
 title = "Love Ridden"
 theme = "PaperMod"
+# No empty /categories/ or /tags/ pages
+disableKinds = ["taxonomy", "term"]
+
+[params]
+  # Hand-built pages in static/ that belong in the sitemap
+  staticPages = ["/wolf-den/", "/wolf-den/schools/", "/wolf-den/districts/", "/wolf-den/map/", "/tools/football/"]

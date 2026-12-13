@@ -1,5 +1,6 @@
 @echo off
-rem Builds the main site, then PINES (pines.loveridden.com) into public\pines
+rem Builds everything: school data, the main site, then PINES (pines.loveridden.com)
+node scripts\pines-data.mjs || exit /b 1
 hugo || exit /b 1
 hugo -s pines --cleanDestinationDir || exit /b 1
 echo.

@@ -1,0 +1,12 @@
+{{ define "main" }}
+<div class="wrap story-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › Districts</nav>
+  <div class="story-head"><h1>Texas high school football districts</h1><p class="dek">Every UIL district, grouped by classification.</p></div>
+  {{- $classes := slice "6A" "5A-1" "5A-2" "4A-1" "4A-2" "3A-1" "3A-2" "2A-1" "2A-2" -}}
+  {{- range $classes }}{{ $cl := . }}{{ $in := where hugo.Data.schools "cl" $cl }}{{ if $in }}
+  <section class="cls"><h2>{{ partial "class-label.html" $cl }}</h2>
+    {{- $ds := slice }}{{ range $in }}{{ $ds = $ds | append (int .d) }}{{ end }}{{ $ds = $ds | uniq | sort }}
+    <ul class="chiplist">{{ range $ds }}{{ $d := string . }}<li><a href="{{ partial "district-url.html" (dict "cl" $cl "d" $d) }}">{{ partial "district-label.html" (dict "cl" $cl "d" $d) }}</a></li>{{ end }}</ul>
+  </section>{{ end }}{{ end }}
+</div>
+{{ end }}

@@ -3,14 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{{ if .IsHome }}PINES Network | Deep East Texas high school sports{{ else }}{{ .Title }} | PINES{{ end }}</title>
-<meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . | plainify | truncate 160 }}{{ else }}{{ site.Params.about }}{{ end }}{{ end }}">
-<link rel="canonical" href="{{ .Permalink }}">
-<meta property="og:site_name" content="PINES Network">
-<meta property="og:title" content="{{ if .IsHome }}PINES Network{{ else }}{{ .Title }}{{ end }}">
-<meta property="og:url" content="{{ .Permalink }}">
-<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
-<meta property="og:image" content="{{ "brand/icon-512.png" | absURL }}">
+{{ partial "seo.html" . }}
 <meta name="theme-color" content="#1f4231">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-96x96.png" type="image/png" sizes="96x96">

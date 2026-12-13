@@ -1,0 +1,80 @@
+{{- /* Title, description, sharing cards and structured data for every PINES page */ -}}
+{{- $title := printf "%s | PINES" .Title -}}
+{{- $desc := .Description | default site.Params.about -}}
+{{- $img := "icons/icon-512.png" | absURL -}}
+{{- $card := "summary" -}}
+{{- $type := "website" -}}
+{{- $ld := slice -}}
+{{- $org := dict "@type" "NewsMediaOrganization" "name" "PINES Network" "url" site.Home.Permalink "logo" (dict "@type" "ImageObject" "url" $img) "parentOrganization" (dict "@type" "Organization" "name" "Love Ridden" "url" site.Params.mainSite) -}}
+
+{{- if .IsHome -}}
+  {{- $title = "PINES Network | Deep East Texas High School Football & Sports" -}}
+  {{- $desc = "Deep East Texas high school football: game recaps, previews and scores, plus all-time records and playoff history for every Texas program. From Love Ridden." -}}
+  {{- $ld = $ld | append (dict "@context" "https://schema.org" "@type" "WebSite" "name" "PINES Network" "url" site.Home.Permalink "publisher" $org "potentialAction" (dict "@type" "SearchAction" "target" (printf "%sschools/?q={search_term_string}" site.Home.Permalink) "query-input" "required name=search_term_string")) -}}
+  {{- $ld = $ld | append (merge $org (dict "@context" "https://schema.org" "areaServed" "Deep East Texas" "description" $desc)) -}}
+
+{{- else if and (eq .Section "stories") .IsPage -}}
+  {{- $type = "article" -}}
+  {{- $desc = .Params.summary | default (.Summary | plainify) | truncate 160 -}}
+  {{- with .Params.image }}{{ $img = . | absURL }}{{ $card = "summary_large_image" }}{{ end -}}
+  {{- $about := slice }}{{ range partial "teams-of.html" . }}{{ with partial "team.html" . }}{{ $about = $about | append (dict "@type" "SportsTeam" "name" (printf "%s %s" .n .m) "url" (printf "%sschools/%s/" site.Home.Permalink .id)) }}{{ end }}{{ end -}}
+  {{- $ld = $ld | append (dict "@context" "https://schema.org" "@type" "NewsArticle" "headline" .Title "description" $desc "datePublished" (.Date.Format "2006-01-02T15:04:05-07:00") "dateModified" (.Lastmod.Format "2006-01-02T15:04:05-07:00") "author" (dict "@type" (cond (isset .Params "author") "Person" "Organization") "name" (.Params.author | default site.Params.defaultAuthor)) "publisher" $org "mainEntityOfPage" .Permalink "image" (slice $img) "about" $about "articleSection" (.Params.label | default "Sports")) -}}
+
+{{- else if eq .Section "schools" -}}
+  {{- if .IsPage -}}
+    {{- $s := partial "team.html" .Params.school -}}{{- $sum := partial "summary.html" .Params.school -}}
+    {{- $dl := partial "district-label.html" (dict "cl" $s.cl "d" $s.d) -}}
+    {{- $title = printf "%s %s Football: Record, Playoff History & Stadium | PINES" $s.n $s.m -}}
+    {{- $d := printf "%s %s football (%s, Texas)" $s.n $s.m $s.c -}}
+    {{- with $sum }}{{ if .games }}
+      {{- $d = printf "%s: %s all-time over %v seasons since %v, %v playoff appearances" $d (partial "record.html" .all) .seasonCount .first .playoffs.apps -}}
+      {{- with .playoffs.titles }}{{ $d = printf "%s, state titles in %s" $d (delimit . ", ") }}{{ end -}}
+      {{- $d = printf "%s." $d -}}
+    {{- end }}{{ end -}}
+    {{- with $s.st }}{{ $d = printf "%s Home games at %s." $d . }}{{ end -}}
+    {{- $desc = printf "%s %s." $d $dl -}}
+    {{- $img = printf "%slogos/schools/%s" site.Home.Permalink $s.logo -}}
+    {{- $team := dict "@context" "https://schema.org" "@type" "SportsTeam" "name" (printf "%s %s" $s.n $s.m) "alternateName" (printf "%s High School %s" $s.n $s.m) "sport" "American football" "url" .Permalink "logo" $img "location" (dict "@type" "Place" "name" ($s.st | default $s.c) "address" (dict "@type" "PostalAddress" "addressLocality" $s.c "addressRegion" "TX" "addressCountry" "US")) "memberOf" (dict "@type" "SportsOrganization" "name" (printf "UIL %s" $dl)) -}}
+    {{- with $s.k }}{{ $team = merge $team (dict "keywords" (delimit . ", ")) }}{{ end -}}
+    {{- $ld = $ld | append $team -}}
+    {{- $ld = $ld | append (dict "@context" "https://schema.org" "@type" "BreadcrumbList" "itemListElement" (slice (dict "@type" "ListItem" "position" 1 "name" "PINES" "item" site.Home.Permalink) (dict "@type" "ListItem" "position" 2 "name" "Schools" "item" (printf "%sschools/" site.Home.Permalink)) (dict "@type" "ListItem" "position" 3 "name" $dl "item" (printf "%s%s" site.Home.Permalink (strings.TrimPrefix "/" (partial "district-url.html" (dict "cl" $s.cl "d" $s.d))))) (dict "@type" "ListItem" "position" 4 "name" (printf "%s %s" $s.n $s.m) "item" .Permalink))) -}}
+  {{- else -}}
+    {{- $title = "Texas High School Football Programs: Records & Playoff History | PINES" -}}
+    {{- $desc = .Description -}}
+  {{- end -}}
+
+{{- else if eq .Section "districts" -}}
+  {{- if .IsPage -}}
+    {{- $in := where (where hugo.Data.schools "cl" .Params.cl) "d" .Params.d -}}
+    {{- $names := slice }}{{ range sort $in "n" }}{{ $names = $names | append .n }}{{ end -}}
+    {{- $title = printf "%s Football: Teams, Records & Playoff History | PINES" .Title -}}
+    {{- $desc = printf "%s Texas high school football: %s. All-time records, playoff appearances and state titles." .Title (delimit $names ", " " and ") -}}
+    {{- $items := slice }}{{ range $i, $s := sort $in "n" }}{{ $items = $items | append (dict "@type" "ListItem" "position" (add $i 1) "url" (printf "%sschools/%s/" site.Home.Permalink $s.id) "name" (printf "%s %s" $s.n $s.m)) }}{{ end -}}
+    {{- $ld = $ld | append (dict "@context" "https://schema.org" "@type" "ItemList" "name" .Title "itemListElement" $items) -}}
+  {{- else -}}
+    {{- $title = "Texas High School Football Districts | PINES" -}}
+    {{- $desc = .Description -}}
+  {{- end -}}
+{{- end -}}
+
+<title>{{ $title }}</title>
+<meta name="description" content="{{ $desc }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:site_name" content="PINES Network">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="{{ $type }}">
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:description" content="{{ $desc }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:image" content="{{ $img }}">
+{{- if eq $type "article" }}
+<meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">
+<meta property="article:section" content="{{ .Params.label | default "Sports" }}">
+{{- end }}
+<meta name="twitter:card" content="{{ $card }}">
+<meta name="twitter:title" content="{{ $title }}">
+<meta name="twitter:description" content="{{ $desc }}">
+<meta name="twitter:image" content="{{ $img }}">
+{{ range $ld }}<script type="application/ld+json">{{ . | jsonify | safeJS }}</script>
+{{ end -}}

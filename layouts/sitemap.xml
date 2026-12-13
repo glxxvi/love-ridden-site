@@ -1,0 +1,11 @@
+{{- /* loveridden.com sitemap: Hugo pages plus the hand-built pages in static/ */ -}}
+{{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>{{ site.Home.Permalink }}</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  {{- range where site.RegularPages "Params.sitemap_exclude" "ne" true }}
+  <url><loc>{{ .Permalink }}</loc>{{ if not .Lastmod.IsZero }}<lastmod>{{ .Lastmod.Format "2006-01-02" }}</lastmod>{{ end }}</url>
+  {{- end }}
+  {{- range site.Params.staticPages }}
+  <url><loc>{{ . | absURL }}</loc></url>
+  {{- end }}
+</urlset>

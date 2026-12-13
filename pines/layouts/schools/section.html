@@ -1,0 +1,35 @@
+{{ define "main" }}
+<div class="wrap story-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › Schools</nav>
+  <div class="story-head"><h1>Every Texas high school football program</h1>
+    <p class="dek">{{ lang.FormatNumber 0 (len hugo.Data.schools) }} UIL programs with all-time records, playoff history, state titles and stadiums.</p></div>
+  <label class="search"><span class="sr">Search schools</span><input id="q" type="search" placeholder="Search by school, mascot or city" autocomplete="off"></label>
+  <p class="note" id="none" hidden>No program matches that search.</p>
+  {{- $classes := slice "6A" "5A-1" "5A-2" "4A-1" "4A-2" "3A-1" "3A-2" "2A-1" "2A-2" -}}
+  {{- range $classes }}{{ $cl := . }}
+  {{- $in := where hugo.Data.schools "cl" $cl }}{{ if $in }}
+  <section class="cls" data-group>
+    <h2>{{ partial "class-label.html" $cl }}</h2>
+    {{- $ds := slice }}{{ range $in }}{{ $ds = $ds | append (int .d) }}{{ end }}{{ $ds = $ds | uniq | sort -}}
+    {{- range $ds }}{{ $d := string . }}
+    <div class="dist" data-group>
+      <h3><a href="{{ partial "district-url.html" (dict "cl" $cl "d" $d) }}">{{ partial "district-label.html" (dict "cl" $cl "d" $d) }}</a></h3>
+      <ul class="mates">{{ range sort (where $in "d" $d) "n" }}<li data-k="{{ lower (printf "%s %s %s %s" .n .m .c (delimit (.k | default slice) " ")) }}"><a href="/schools/{{ .id }}/"><img src="/logos/schools/{{ .logo }}" alt="" loading="lazy">{{ .n }} {{ .m }}</a></li>{{ end }}</ul>
+    </div>
+    {{- end }}
+  </section>
+  {{- end }}{{ end }}
+</div>
+<script>
+{
+  const q=document.getElementById('q'),items=[...document.querySelectorAll('[data-k]')];
+  const run=()=>{const v=q.value.trim().toLowerCase();let any=false;
+    items.forEach(li=>{const on=!v||li.dataset.k.includes(v);li.hidden=!on;if(on)any=true});
+    document.querySelectorAll('.dist').forEach(g=>g.hidden=![...g.querySelectorAll('[data-k]')].some(li=>!li.hidden));
+    document.querySelectorAll('.cls').forEach(g=>g.hidden=![...g.querySelectorAll('.dist')].some(d=>!d.hidden));
+    document.getElementById('none').hidden=any};
+  q.addEventListener('input',run);
+  const p=new URLSearchParams(location.search).get('q');if(p){q.value=p;run()}
+}
+</script>
+{{ end }}

@@ -193,11 +193,13 @@ async function getContent(env) {
 }
 
 function validLink(s) {
-  const v = cleanText(s, 300);
+  let v = cleanText(s, 300);
   if (!v) return '';
   if (v.startsWith('/') && !v.startsWith('//')) return v;
+  // "pines.loveridden.com" or "www.example.com/page" → add https:// for them
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(v) && /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(v)) v = 'https://' + v;
   try { const u = new URL(v); if (u.protocol === 'https:' || u.protocol === 'http:') return u.href; } catch { /* fallthrough */ }
-  throw new HttpError(400, `Links must start with / or https:// (got "${v}").`);
+  throw new HttpError(400, `Use a page on this site like /wolf-den/, or a web address like pines.loveridden.com (got "${v}").`);
 }
 
 function validateContent(key, value) {
@@ -437,7 +439,8 @@ async function handle(req, env) {
     for (const [host, pre] of Object.entries(routes)) {
       if (url.pathname === pre || url.pathname.startsWith(pre + '/')) {
         const to = new URL(url); to.hostname = host; to.pathname = url.pathname.slice(pre.length) || '/';
-        return Response.redirect(to.href, 301);
+        // Browsers remember this forward for an hour, not forever, so a mistake clears itself
+        return new Response(null, { status: 301, headers: { location: to.href, 'cache-control': 'public, max-age=3600' } });
       }
     }
   }

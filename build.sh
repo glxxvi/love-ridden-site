@@ -1,6 +1,7 @@
 #!/bin/sh
-# Builds the main site, then PINES (pines.loveridden.com) into public/pines
+# Builds everything: school data, the main site, then PINES (pines.loveridden.com)
 set -e
+node scripts/pines-data.mjs
 hugo
 hugo -s pines --cleanDestinationDir
 echo "Built loveridden.com and PINES."

@@ -1,7 +1,7 @@
 {{ define "main" }}
 {{- $stories := (where site.RegularPages "Section" "stories").ByDate.Reverse -}}
 {{- if not $stories }}
-<div class="wrap empty"><h2>First stories coming soon.</h2><p>PINES covers Deep East Texas high school football and sports. Check back on game week.</p></div>
+<div class="wrap"><div class="empty"><h2>First stories coming soon.</h2><p>PINES covers Deep East Texas high school football and sports. Check back on game week.</p></div>{{ partial "explore.html" . }}</div>
 {{- else }}
 {{- /* Scores strip: every game from the most recent week that has games */ -}}
 {{- $week := 0 -}}
@@ -48,6 +48,7 @@
       <p class="by" id="nomatch" hidden>No stories for that team yet.</p>
     </div>
   </div>
+  {{ partial "explore.html" . }}
 </div>
 {{- end }}
 {{ end }}

@@ -1,0 +1,17 @@
+{{ define "main" }}
+{{- $in := sort (where (where hugo.Data.schools "cl" .Params.cl) "d" .Params.d) "n" -}}
+<div class="wrap story-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › <a href="/districts/">Districts</a> › {{ .Title }}</nav>
+  <div class="story-head"><h1>{{ .Title }} football</h1>
+    <p class="dek">{{ len $in }} programs in {{ partial "class-label.html" .Params.cl }}, Region {{ (index $in 0).r }}.</p></div>
+  <div class="scroll"><table class="tbl"><thead><tr><th>Program</th><th>All-time</th><th>Playoff trips</th><th>State titles</th><th>Last season</th></tr></thead><tbody>
+  {{ range $in }}{{ $sum := partial "summary.html" .id }}
+  <tr><td><a class="tl" href="/schools/{{ .id }}/"><img src="/logos/schools/{{ .logo }}" alt="" loading="lazy">{{ .n }} {{ .m }}</a></td>
+    <td>{{ with $sum }}{{ if .games }}{{ partial "record.html" .all }}{{ end }}{{ end }}</td>
+    <td>{{ with $sum }}{{ .playoffs.apps }}{{ end }}</td>
+    <td>{{ with $sum }}{{ len .playoffs.titles }}{{ end }}</td>
+    <td>{{ with $sum }}{{ with index .seasons 0 }}{{ .y }}: {{ partial "record.html" . }}{{ end }}{{ end }}</td></tr>
+  {{ end }}
+  </tbody></table></div>
+</div>
+{{ end }}

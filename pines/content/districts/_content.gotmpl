@@ -1,0 +1,14 @@
+{{- /* One page per UIL district → /districts/<district>-<class>/ e.g. /districts/12-2a-1/ */ -}}
+{{- $seen := dict -}}
+{{- range hugo.Data.schools -}}
+  {{- $slug := printf "%s-%s" .d (lower .cl) -}}
+  {{- if not (index $seen $slug) -}}
+    {{- $seen = merge $seen (dict $slug true) -}}
+    {{- $.AddPage (dict
+        "kind" "page"
+        "path" $slug
+        "title" (partial "district-label.html" (dict "cl" .cl "d" .d))
+        "params" (dict "cl" .cl "d" .d)
+        "content" (dict "mediaType" "text/markdown" "value" "")) -}}
+  {{- end -}}
+{{- end -}}

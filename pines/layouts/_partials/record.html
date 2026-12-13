@@ -1,0 +1,4 @@
+{{- /* [w,l,t] or {w,l,t} → "178-160" / "12-3-1" */ -}}
+{{- $w := 0 }}{{ $l := 0 }}{{ $t := 0 -}}
+{{- if reflect.IsSlice . }}{{ $w = index . 0 }}{{ $l = index . 1 }}{{ $t = index . 2 }}{{ else }}{{ $w = .w }}{{ $l = .l }}{{ $t = .t }}{{ end -}}
+{{- return cond (gt $t 0) (printf "%v-%v-%v" $w $l $t) (printf "%v-%v" $w $l) -}}

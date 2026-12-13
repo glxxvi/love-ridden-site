@@ -1,0 +1,6 @@
+<section class="explore" aria-label="Search the database">
+  <h2>Every Texas program, all-time</h2>
+  <p>Records, playoff runs, state titles and stadiums for {{ lang.FormatNumber 0 (len hugo.Data.schools) }} UIL football programs.</p>
+  <form action="/schools/" method="get" role="search"><label class="sr" for="eq">Search schools</label><input id="eq" name="q" type="search" placeholder="School, mascot or city"><button>Search</button></form>
+  <div class="links"><a href="/schools/">All schools</a><a href="/districts/">All districts</a><a href="/schools/san-augustine-wolves/">San Augustine Wolves</a></div>
+</section>

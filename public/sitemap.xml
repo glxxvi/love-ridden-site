@@ -1,12 +1,9 @@
-
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-  xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <url>
-    <loc>https://loveridden.com/categories/</loc>
-  </url><url>
-    <loc>https://loveridden.com/</loc>
-  </url><url>
-    <loc>https://loveridden.com/tags/</loc>
-  </url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://loveridden.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://loveridden.com/wolf-den/</loc></url>
+  <url><loc>https://loveridden.com/wolf-den/schools/</loc></url>
+  <url><loc>https://loveridden.com/wolf-den/districts/</loc></url>
+  <url><loc>https://loveridden.com/wolf-den/map/</loc></url>
+  <url><loc>https://loveridden.com/tools/football/</loc></url>
 </urlset>

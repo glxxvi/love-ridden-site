@@ -1,0 +1,9 @@
+{{- /* One page per program in static/tools/football/schools.json → /schools/<id>/ */ -}}
+{{- range hugo.Data.schools -}}
+  {{- $.AddPage (dict
+      "kind" "page"
+      "path" .id
+      "title" (printf "%s %s" .n .m)
+      "params" (dict "school" .id)
+      "content" (dict "mediaType" "text/markdown" "value" "")) -}}
+{{- end -}}

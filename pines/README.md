@@ -49,3 +49,14 @@ Below the second `---`, write the story in plain text. Extras you can drop in an
 - Publish: set `draft: false`, run `build.cmd`, then commit, push and deploy as usual.
 
 The four `sample-...` stories in `pines/content/stories/` are drafts that show how things look. They never publish. Delete them whenever you like.
+
+## School and district pages (built automatically)
+
+PINES has a page for every UIL program (`/schools/<id>/`) and every district (`/districts/12-2a-1/`), plus searchable lists at `/schools/` and `/districts/`. Nobody writes these by hand:
+
+1. `scripts/pines-data.mjs` reads `static/tools/football/schools.json` and every game file in `static/wolf-den/data/games/`, and writes a small summary per school to `pines/data/summaries/` (all-time record, season by season, playoff runs, state titles, most-played opponents, latest season).
+2. Hugo turns each school and district into a page from that data.
+
+`build.cmd` runs both steps. So to fix or add results, edit the school's game file (or schools.json for names, districts, stadiums and colors) and rebuild. Every page that mentions that school updates.
+
+Stories tagged with a school's id show up under "PINES coverage" on that school's page.

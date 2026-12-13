@@ -142,3 +142,55 @@ img{max-width:100%}
   .rows a{padding:18px 0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* database pages: schools, districts */
+.crumbs{font-size:14px;color:var(--mute);padding-top:22px}
+.crumbs a{text-decoration:none;color:var(--accent);font-weight:600}
+.school-head{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;padding:18px 0 8px}
+.school-head img{width:clamp(84px,22vw,120px);height:clamp(84px,22vw,120px);object-fit:contain}
+.school-head h1{font:800 clamp(30px,7vw,46px)/1.06 var(--body);letter-spacing:-.02em;margin:0 0 6px}
+.sub{margin:0;color:var(--mute)}
+.swatches{display:flex;gap:6px;margin-top:10px}
+.swatches i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:18px 0}
+.facts div{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 16px}
+.facts dt{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.facts dd{margin:2px 0 0;font-weight:600}
+.facts a{color:var(--accent)}
+.bigstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:6px 0 10px}
+.bigstats div{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px}
+.bigstats b{display:block;font:400 clamp(30px,7vw,42px)/1 var(--disp);color:var(--accent);white-space:nowrap}
+.bigstats span{font-size:14px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute)}
+.block{margin-top:36px}
+.block h2,.cls h2{font:800 24px/1.2 var(--body);margin:0 0 12px}
+.tbl{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums;background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden}
+.tbl th{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line)}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl a{color:var(--ink);font-weight:600;text-underline-offset:3px}
+.tbl .res.w{color:var(--accent);font-weight:700}
+.tbl .res.l{color:var(--mute)}
+.tbl tr.champ td{background:color-mix(in srgb,var(--accent) 12%,transparent);font-weight:700}
+.tl{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
+.tl img{width:26px;height:26px;object-fit:contain}
+.mates{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}
+.mates a{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);text-decoration:none;font-weight:600;min-height:48px}
+.mates img{width:28px;height:28px;object-fit:contain;flex:none}
+.search{display:block;margin:6px 0 18px}
+.search input{width:100%;min-height:52px;padding:0 18px;font:500 17px var(--body);border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}
+.cls{margin-top:34px}
+.dist{margin:18px 0}
+.dist h3{font:700 16px var(--body);margin:0 0 8px}
+.dist h3 a{color:var(--accent);text-decoration:none}
+.chiplist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.chiplist a{display:inline-block;padding:9px 14px;border-radius:999px;background:var(--chip);text-decoration:none;font-weight:600;font-size:15px}
+.explore{margin:34px 0 8px;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:22px}
+.explore h2{font:800 22px/1.2 var(--body);margin:0 0 6px}
+.explore p{margin:0 0 14px;color:var(--mute)}
+.explore form{display:flex;gap:8px}
+.explore input{flex:1;min-height:50px;padding:0 16px;font:500 16px var(--body);border:1.5px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink)}
+.explore button{min-height:50px;padding:0 20px;border:0;border-radius:999px;background:var(--green);color:var(--green-ink);font:700 16px var(--body);cursor:pointer}
+.explore .links{display:flex;gap:16px;margin-top:12px;font-weight:600;font-size:15px}
+.explore .links a{color:var(--accent)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}

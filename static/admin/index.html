@@ -64,12 +64,12 @@
   <section id="p-home" role="tabpanel" aria-labelledby="tab-home" hidden>
     <div class="panel">
       <div class="row" style="justify-content:space-between"><h2>Ticker</h2><div class="row"><button class="btn small" id="t-add">Add item</button><button class="btn small" id="t-reset">Reset to default</button><button class="btn small solid" id="t-save">Save ticker</button></div></div>
-      <p class="muted">Runs across the top of the homepage. Links are optional; use /path for pages on this site.</p>
+      <p class="muted">Runs across the top of the homepage. Links are optional: use /wolf-den/ for a page on this site, or a web address like pines.loveridden.com.</p>
       <div id="ticker"></div><p class="msg" id="t-msg"></p>
     </div>
     <div class="panel">
       <div class="row" style="justify-content:space-between"><h2>Cards</h2><div class="row"><button class="btn small" id="c-reset">Reset to default</button><button class="btn small solid" id="c-save">Save cards</button></div></div>
-      <p class="muted">Text on the four cards in The work. Leave a link empty to show "coming soon" instead.</p>
+      <p class="muted">Text on the four cards in The work. Links can be a page on this site (/wolf-den/) or a web address (pines.loveridden.com). Leave a link empty to show "coming soon" instead.</p>
       <div id="cards"></div><p class="msg" id="c-msg"></p>
     </div>
   </section>
@@ -191,7 +191,7 @@ function drawTicker() {
   $('#ticker').innerHTML = ticker.map((t, i) => `<div class="item" data-i="${i}"><div class="grid2">
     <div><label for="tl${i}">Label</label><input id="tl${i}" data-k="label" value="${esc(t.label)}" maxlength="40"></div>
     <div><label for="tt${i}">Text</label><input id="tt${i}" data-k="text" value="${esc(t.text)}" maxlength="140"></div>
-    <div><label for="tk${i}">Link</label><input id="tk${i}" data-k="link" value="${esc(t.link)}" placeholder="/pines/"></div></div>
+    <div><label for="tk${i}">Link</label><input id="tk${i}" data-k="link" value="${esc(t.link)}" placeholder="/wolf-den/ or pines.loveridden.com"></div></div>
     <div class="row" style="margin-top:10px"><button class="btn small" data-m="-1" ${i ? '' : 'disabled'}>Move up</button><button class="btn small" data-m="1" ${i < ticker.length - 1 ? '' : 'disabled'}>Move down</button><button class="btn small danger" data-m="x">Remove</button></div></div>`).join('') || '<p class="muted">No items. The ticker hides when it\'s empty.</p>';
 }
 $('#ticker').oninput = e => { const i = +e.target.closest('.item').dataset.i; ticker[i][e.target.dataset.k] = e.target.value; };
