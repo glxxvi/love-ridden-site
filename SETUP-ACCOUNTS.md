@@ -74,3 +74,18 @@ On PINES pages, links to the rest of the site must use full addresses (`https://
 - Every request now passes through the Worker. Cloudflare's free plan covers 100,000 requests a day; check the dashboard if traffic grows.
 - Passwords are stored as salted PBKDF2 hashes; sign-in cookies are HttpOnly and secure; repeated wrong passwords lock that email out for 15 minutes.
 - Testing locally: `npx wrangler dev` runs the Worker with a local database (`npx wrangler d1 migrations apply love-ridden --local` first).
+
+## Ticker, live scores and schedules (database update 2)
+
+The ticker update adds four tables. Apply them once, from the repo folder:
+
+```
+npx wrangler d1 migrations apply love-ridden --remote
+```
+
+It only adds new tables and one new column; existing accounts and settings stay as they are.
+
+- **Ticker settings:** anyone signed in clicks the gear on the ticker (or Account → Customize your ticker).
+- **Pinned messages and the default ticker:** Admin → Ticker.
+- **Schedules and final scores:** Admin → Scores. Paste games one per line (`date, time, home, away, week, round`). After kickoff, games needing a score show a badge in the admin panel and a notice on the ticker for admins.
+- **Live scores from the scorer:** on the scoring screen, tap **Broadcast** while signed in on loveridden.com in the same browser. Admins can always broadcast; give anyone else permission under Admin → Users → Allow broadcasting.

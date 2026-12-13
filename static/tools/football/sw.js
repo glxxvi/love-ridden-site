@@ -1,5 +1,5 @@
 // sw.js — stale-while-revalidate, HTTP-cache-safe.
-const VERSION = 'v50';
+const VERSION = 'v51';
 const CACHE = `safb-${VERSION}`;
 // School logos never change, so they live in their own cache that app updates don't wipe.
 // (They used to be cleared with every update, which is how an opponent's logo went blank offline.)
@@ -12,7 +12,7 @@ async function cacheLogo(href) {
 }
 const SHELL = [
   './', './index.html', './app.js', './storage.js', './roster.js',
-  './game-state.js', './schools.js', './schools.json', './drive.html', './drive.js',
+  './game-state.js', './schools.js', './schools.json', './drive.html', './drive.js', './broadcast.js',
   './engine/engine.js', './engine/config.js', './engine/field.js',
   './engine/stats.js', './engine/prose.js', './engine/test-teams.js',
   './manifest.webmanifest', './vendor/fflate.min.js',

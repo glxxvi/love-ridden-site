@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=Big+Shoulders+Display:wght@900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/home/ui.css">
+<link rel="stylesheet" href="/ticker/ticker.css">
+<script src="/ticker/ticker.js" data-site="main" defer></script>
 </head>
 <body>
 <header class="top">
@@ -17,11 +19,65 @@
 <main>
   <h1>Admin</h1>
   <div class="tabs" role="tablist">
+    <button role="tab" id="tab-scores" aria-controls="p-scores" aria-selected="false">Scores <span class="pill" id="pendN" hidden></span></button>
+    <button role="tab" id="tab-ticker" aria-controls="p-ticker" aria-selected="false">Ticker</button>
     <button role="tab" id="tab-users" aria-controls="p-users" aria-selected="true">Users</button>
     <button role="tab" id="tab-locks" aria-controls="p-locks" aria-selected="false">Locked pages</button>
     <button role="tab" id="tab-home" aria-controls="p-home" aria-selected="false">Homepage</button>
   </div>
 
+
+  <!-- Scores -->
+  <section id="p-scores" role="tabpanel" aria-labelledby="tab-scores" hidden>
+    <div class="banner" id="pendBanner" hidden></div>
+    <div class="panel" id="pendPanel" hidden>
+      <h2>Needs a final score</h2>
+      <p class="muted">Kickoff has passed for these games. Enter the score and click Save.</p>
+      <div id="pending"></div>
+    </div>
+    <div class="panel">
+      <h2>Add games</h2>
+      <p class="muted">One game per line: <b>date, kickoff time, home team, away team, week, round</b>. Week and round are optional. Team names can be short ("San Augustine", "SA Wolves"). Paste a whole season at once.</p>
+      <label for="sText">Games</label>
+      <textarea id="sText" rows="6" placeholder="2027-08-27, 7:00 PM, San Augustine, Garrison, 1&#10;2027-09-03, 7:30 PM, Timpson, San Augustine, 2&#10;2027-11-12, 7:00 PM, San Augustine, Union Grove, 12, Bi-district"></textarea>
+      <div class="row" style="margin-top:12px"><button class="btn solid" id="sAdd" type="button">Add games</button></div>
+      <p class="msg" id="sMsg"></p>
+    </div>
+    <div class="panel scroll">
+      <h2>Schedule</h2>
+      <table class="stack"><thead><tr><th>Kickoff</th><th>Game</th><th>Score</th><th></th></tr></thead><tbody id="sched"></tbody></table>
+    </div>
+  </section>
+
+  <!-- Ticker -->
+  <section id="p-ticker" role="tabpanel" aria-labelledby="tab-ticker" hidden>
+    <div class="panel">
+      <h2>Pinned messages</h2>
+      <p class="muted">Shown first in the ticker's Love Ridden segment. Leave the dates empty to show it until you remove it.</p>
+      <div class="grid2">
+        <div style="grid-column:1/-1"><label for="pText">Message</label><input id="pText" maxlength="160" placeholder="Playoff tickets on sale at the field house"></div>
+        <div><label for="pLink">Link (optional)</label><input id="pLink" placeholder="/wolf-den/ or pines.loveridden.com"></div>
+        <div><label for="pStart">Starts</label><input id="pStart" type="datetime-local"></div>
+        <div><label for="pEnd">Ends</label><input id="pEnd" type="datetime-local"></div>
+        <div><span style="display:block;font-size:14px;font-weight:500;margin:14px 0 6px">Show on</span><div class="row"><label><input type="checkbox" class="pSite" value="main" checked style="width:auto;min-height:0"> loveridden.com</label><label><input type="checkbox" class="pSite" value="pines" checked style="width:auto;min-height:0"> PINES</label><label><input type="checkbox" class="pSite" value="wolfden" checked style="width:auto;min-height:0"> Wolf Den</label></div></div>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn solid" id="pAdd" type="button">Pin it</button></div>
+      <p class="msg" id="pMsg"></p>
+      <div id="pins"></div>
+    </div>
+    <div class="panel">
+      <h2>Default ticker</h2>
+      <p class="muted">What visitors and anyone who hasn't customized their own ticker see. Open the ticker's gear on any page to set it up, then copy it here.</p>
+      <div id="defSummary" class="muted"></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="defFromMine" type="button">Use my ticker as the default</button></div>
+      <p class="msg" id="defMsg"></p>
+    </div>
+    <div class="panel">
+      <h2>Live games</h2>
+      <p class="muted">Games being sent from the live scorer. Give someone permission under Users → Can broadcast.</p>
+      <div id="live"></div>
+    </div>
+  </section>
   <!-- Users -->
   <section id="p-users" role="tabpanel" aria-labelledby="tab-users">
     <div class="panel">
@@ -92,10 +148,10 @@ const say = (el, text, ok) => { el.textContent = text; el.className = 'msg ' + (
 const when = t => t ? new Date(t * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Never';
 
 // tabs (kept in the #hash so a reload lands on the same tab)
-const tabs = ['users', 'locks', 'home'];
+const tabs = ['scores', 'ticker', 'users', 'locks', 'home'];
 const pick = t => { tabs.forEach(x => { $('#tab-' + x).setAttribute('aria-selected', x === t); $('#p-' + x).hidden = x !== t; }); if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t); };
 tabs.forEach(t => $('#tab-' + t).onclick = () => pick(t));
-pick(tabs.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'users');
+pick(tabs.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'scores');
 
 // dialog helper: confirm(), or show a temp password with a copy button
 const dlg = $('#dlg');
@@ -127,6 +183,7 @@ async function loadUsers() {
     <td><div class="row">
       <button class="btn small" data-act="role">${u.role === 'admin' ? 'Make member' : 'Make admin'}</button>
       <button class="btn small" data-act="reset">Reset password</button>
+      <button class="btn small" data-act="bcast">${u.canBroadcast || u.role === 'admin' ? 'Can broadcast ✓' : 'Allow broadcasting'}</button>
       ${u.id === me ? '' : `<button class="btn small" data-act="toggle">${u.disabled ? 'Turn on' : 'Turn off'}</button><button class="btn small danger" data-act="delete">Delete</button>`}
     </div></td></tr>`).join('');
   $('#users').onclick = async e => {
@@ -140,6 +197,7 @@ async function loadUsers() {
         if (id === me) { location.href = '/account/'; return; }
       }
       if (act === 'toggle') await api('/api/admin/users/' + id, 'PATCH', { disabled: !u.disabled });
+      if (act === 'bcast') { if (u.role === 'admin') return ask('Admins can always broadcast', '<p>Admins can already send live scores.</p>', [['OK', true]]); await api('/api/admin/users/' + id, 'PATCH', { canBroadcast: !u.canBroadcast }); }
       if (act === 'reset') {
         if (!await ask('Reset password?', `<p>${esc(u.email)} gets a new temporary password and is signed out everywhere.</p>`, [['Cancel', false], ['Reset password', true, 'solid']])) return;
         const r = await api('/api/admin/users/' + id, 'PATCH', { resetPassword: true });
@@ -219,7 +277,84 @@ $('#c-reset').onclick = async () => { if (!await ask('Reset the cards?', '<p>Car
 
 async function loadContent() { const c = await api('/api/admin/content'); ticker = c.ticker; cards = c.cards; drawTicker(); drawCards(); }
 
-Promise.all([loadUsers(), loadLocks(), loadContent()]).catch(err => { document.querySelector('main').insertAdjacentHTML('beforeend', `<p class="msg bad">${esc(err.message)}</p>`); });
+
+// ---- scores ----
+const fmtKick = iso => new Date(iso).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const tlogo = f => f ? `<img src="/logos/schools/${esc(f)}" alt="" style="width:22px;height:22px;object-fit:contain;vertical-align:middle">` : '';
+async function loadScores() {
+  const { games, pending } = await api('/api/admin/schedule');
+  const pn = $('#pendN'); pn.hidden = !pending; pn.textContent = pending;
+  $('#pendBanner').hidden = !pending;
+  $('#pendBanner').innerHTML = pending ? `<b>${pending} game${pending === 1 ? '' : 's'} need${pending === 1 ? 's' : ''} a final score.</b> Enter them below.` : '';
+  const pend = games.filter(g => g.needsScore).sort((a, b) => a.kickoff - b.kickoff);
+  $('#pendPanel').hidden = !pend.length;
+  $('#pending').innerHTML = pend.map(g => `<div class="item" data-id="${g.id}"><div class="muted" style="font-size:14px">${esc(fmtKick(g.kickoffIso))}${g.week ? ' · Week ' + g.week : ''}${g.round ? ' · ' + esc(g.round) : ''}</div>
+    <div class="grid2" style="align-items:end"><div><label>${tlogo(g.homeLogo)} ${esc(g.home_name)}</label><input type="number" min="0" max="255" inputmode="numeric" data-s="home"></div>
+    <div><label>${tlogo(g.awayLogo)} ${esc(g.away_name)}</label><input type="number" min="0" max="255" inputmode="numeric" data-s="away"></div></div>
+    <div class="row" style="margin-top:10px"><button class="btn small solid" data-save>Save final</button><button class="btn small" data-cancel>Canceled / not played</button></div></div>`).join('');
+  $('#pending').onclick = async e => {
+    const it = e.target.closest('.item'); if (!it) return;
+    try {
+      if (e.target.matches('[data-save]')) await api('/api/admin/schedule/' + it.dataset.id, 'PATCH', { homeScore: it.querySelector('[data-s=home]').value, awayScore: it.querySelector('[data-s=away]').value });
+      else if (e.target.matches('[data-cancel]')) await api('/api/admin/schedule/' + it.dataset.id, 'PATCH', { status: 'canceled' });
+      else return;
+      loadScores();
+    } catch (err) { ask('That didn\'t save', `<p>${esc(err.message)}</p>`, [['OK', true]]); }
+  };
+  $('#sched').innerHTML = games.map(g => `<tr data-id="${g.id}"><td>${esc(fmtKick(g.kickoffIso))}${g.week ? `<br><span class="muted">Week ${g.week}</span>` : ''}</td>
+    <td>${tlogo(g.homeLogo)} ${esc(g.home_name)} vs ${tlogo(g.awayLogo)} ${esc(g.away_name)}${g.round ? `<br><span class="muted">${esc(g.round)}</span>` : ''}${!g.home_id || !g.away_id ? '<br><span class="pill off">Team not matched to a school</span>' : ''}</td>
+    <td>${g.status === 'final' ? `<b>${g.home_score}-${g.away_score}</b>` : g.status === 'canceled' ? '<span class="pill off">Canceled</span>' : g.needsScore ? '<span class="pill" style="border-color:#ff8a80;color:#ff8a80">Needs score</span>' : '<span class="muted">Upcoming</span>'}</td>
+    <td><div class="row">${g.status === 'final' ? '<button class="btn small" data-fix>Fix score</button>' : ''}<button class="btn small danger" data-del>Delete</button></div></td></tr>`).join('') || '<tr><td colspan="4" class="muted">No games yet. Paste a schedule above.</td></tr>';
+  $('#sched').onclick = async e => {
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+    const g = games.find(x => x.id === +tr.dataset.id);
+    try {
+      if (e.target.matches('[data-del]')) {
+        if (!await ask('Delete this game?', `<p>${esc(g.home_name)} vs ${esc(g.away_name)} is removed from the schedule.</p>`, [['Cancel', false], ['Delete', true, 'danger']])) return;
+        await api('/api/admin/schedule/' + g.id, 'DELETE', {});
+      } else if (e.target.matches('[data-fix]')) {
+        const html = `<div class="grid2"><div><label for="fx1">${esc(g.home_name)}</label><input id="fx1" type="number" value="${g.home_score}"></div><div><label for="fx2">${esc(g.away_name)}</label><input id="fx2" type="number" value="${g.away_score}"></div></div>`;
+        if (!await ask('Fix the score', html, [['Cancel', false], ['Save', true, 'solid']])) return;
+        await api('/api/admin/schedule/' + g.id, 'PATCH', { homeScore: $('#fx1').value, awayScore: $('#fx2').value });
+      } else return;
+      loadScores();
+    } catch (err) { ask('That didn\'t work', `<p>${esc(err.message)}</p>`, [['OK', true]]); }
+  };
+}
+$('#sAdd').onclick = async () => {
+  try {
+    const r = await api('/api/admin/schedule', 'POST', { text: $('#sText').value });
+    $('#sText').value = '';
+    say($('#sMsg'), `Added ${r.added} game${r.added === 1 ? '' : 's'}.` + (r.unmatched.length ? ` Not matched to a school (saved by name): ${r.unmatched.join(', ')}.` : ''), true);
+    loadScores();
+  } catch (err) { say($('#sMsg'), err.message); }
+};
+
+// ---- ticker admin ----
+async function loadTickerAdmin() {
+  const { pins } = await api('/api/admin/ticker/pins');
+  const when = t => t ? new Date(t * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  $('#pins').innerHTML = pins.map(p => `<div class="item"><b>${esc(p.text)}</b><div class="muted" style="font-size:14px">${esc(p.sites.replace(/,/g, ', '))}${p.starts_at ? ' · from ' + esc(when(p.starts_at)) : ''}${p.ends_at ? ' · until ' + esc(when(p.ends_at)) : ''}${p.link ? ' · ' + esc(p.link) : ''}</div><div class="row"><button class="btn small danger" data-unpin="${p.id}">Remove</button></div></div>`).join('');
+  $('#pins').onclick = async e => { const b = e.target.closest('[data-unpin]'); if (!b) return; await api('/api/admin/ticker/pins/' + b.dataset.unpin, 'DELETE', {}); loadTickerAdmin(); };
+  const d = await api('/api/admin/ticker/defaults');
+  const on = d.prefs.segments.filter(s => s.on).map(s => d.names[s.id]);
+  $('#defSummary').textContent = `Shows: ${on.join(', ') || 'nothing'} · Follows ${d.prefs.follow.teams.length} team(s) and ${d.prefs.follow.districts.length} district(s) · ${d.prefs.size}, speed ${d.prefs.speed}, ${d.prefs.position}, ${d.prefs.theme} colors.`;
+  const { games } = await api('/api/live');
+  $('#live').innerHTML = games.map(g => `<div class="item"><b>${esc(g.a.name)} ${g.a.score} – ${esc(g.b.name)} ${g.b.score}</b> <span class="pill">${g.live ? esc((g.period || 'Live') + ' ' + (g.clock || '')) : 'Final'}</span><div class="row"><button class="btn small danger" data-endlive="${esc(g.id)}">Remove</button></div></div>`).join('') || '<p class="muted">No games on the air.</p>';
+  $('#live').onclick = async e => { const b = e.target.closest('[data-endlive]'); if (!b) return; await api('/api/live/' + b.dataset.endlive, 'DELETE', {}); loadTickerAdmin(); };
+}
+$('#pAdd').onclick = async () => {
+  try {
+    await api('/api/admin/ticker/pins', 'POST', { text: $('#pText').value, link: $('#pLink').value, starts: $('#pStart').value, ends: $('#pEnd').value, sites: [...document.querySelectorAll('.pSite:checked')].map(c => c.value) });
+    $('#pText').value = ''; $('#pLink').value = ''; say($('#pMsg'), 'Pinned.', true); loadTickerAdmin();
+  } catch (err) { say($('#pMsg'), err.message); }
+};
+$('#defFromMine').onclick = async () => {
+  try { const mine = await api('/api/ticker'); await api('/api/admin/ticker/defaults', 'PUT', { prefs: mine.prefs }); say($('#defMsg'), 'Default updated.', true); loadTickerAdmin(); }
+  catch (err) { say($('#defMsg'), err.message); }
+};
+
+Promise.all([loadScores(), loadTickerAdmin(), loadUsers(), loadLocks(), loadContent()]).catch(err => { document.querySelector('main').insertAdjacentHTML('beforeend', `<p class="msg bad">${esc(err.message)}</p>`); });
 }
 </script>
 </body>

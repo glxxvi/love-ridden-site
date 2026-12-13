@@ -26,8 +26,15 @@ disableKinds = ["taxonomy", "term"]
   isPlainText = true
   notAlternative = true
 
+[outputFormats.StoriesFeed]
+  mediaType = "application/json"
+  baseName = "stories"
+  path = "feeds"
+  isPlainText = true
+  notAlternative = true
+
 [outputs]
-  home = ["HTML", "RSS", "SAFeed"]
+  home = ["HTML", "RSS", "SAFeed", "StoriesFeed"]
 
 [permalinks.page]
   stories = "/:slug/"

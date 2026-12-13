@@ -1,0 +1,6 @@
+{{- /* Latest stories for the ticker (/feeds/stories.json) */ -}}
+{{- $items := slice -}}
+{{- range first 30 (where site.RegularPages "Section" "stories").ByDate.Reverse -}}
+{{- $items = $items | append (dict "title" .Title "url" .Permalink "date" (.Date.Format "2006-01-02") "label" (.Params.label | default "") "teams" (partial "teams-of.html" .)) -}}
+{{- end -}}
+{{- dict "stories" $items | jsonify -}}

@@ -16,6 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 {{ $css := resources.Get "pines.css" | minify | fingerprint }}<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+<link rel="stylesheet" href="/ticker/ticker.css">
+<script src="/ticker/ticker.js" data-site="pines" defer></script>
 </head>
 <body>
 {{ partial "header.html" . }}

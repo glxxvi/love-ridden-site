@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=Big+Shoulders+Display:wght@900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/home/ui.css">
+<link rel="stylesheet" href="/ticker/ticker.css">
+<script src="/ticker/ticker.js" data-site="main" defer></script>
 </head>
 <body>
 <header class="top">
@@ -63,6 +65,11 @@
       <label for="pw-new2">New password again</label><input id="pw-new2" type="password" autocomplete="new-password" required>
       <div class="row" style="margin-top:16px"><button class="btn small">Change password</button></div><p class="msg" id="pw-msg"></p>
     </form>
+  </section>
+  <section class="panel">
+    <h2>Your ticker</h2>
+    <p class="muted">Pick your teams, what it shows, its speed, size, colors and which sites it appears on.</p>
+    <div class="row"><button class="btn small" id="b-ticker" type="button">Customize your ticker</button></div>
   </section>
   <section class="panel">
     <h2>Sign out</h2>
@@ -145,6 +152,7 @@ function account(u) {
       if (nextPath()) setTimeout(() => location.href = nextPath(), 900);
     } catch (err) { say($('#pw-msg'), err.message); }
   };
+  $('#b-ticker').onclick = () => window.LRTicker ? window.LRTicker.open() : null;
   $('#b-out').onclick = async () => { await api('/api/logout', 'POST', {}).catch(() => {}); render(); };
   $('#b-outall').onclick = async () => { await api('/api/account/signout-all', 'POST', {}).catch(() => {}); render(); };
 }

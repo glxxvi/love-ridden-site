@@ -1,3 +1,5 @@
+import { tickerApi } from './ticker.js';
+
 // Love Ridden site worker
 // Runs in front of the static site (public/). Handles accounts, admin tools,
 // page locks and editable homepage content, then hands everything else to the
@@ -74,7 +76,7 @@ function normalizePath(p) {
   return s || '/';
 }
 
-const publicUser = u => u && ({ id: u.id, email: u.email, name: u.name, role: u.role, mustChange: !!u.must_change, disabled: !!u.disabled, createdAt: u.created_at, lastLogin: u.last_login });
+const publicUser = u => u && ({ id: u.id, email: u.email, name: u.name, role: u.role, mustChange: !!u.must_change, disabled: !!u.disabled, canBroadcast: !!u.can_broadcast, createdAt: u.created_at, lastLogin: u.last_login });
 
 // ---------- cookies & sessions ----------
 function readCookie(req, name) {
@@ -238,6 +240,10 @@ async function api(req, env, url) {
     return res;
   };
 
+  // Ticker, live scores, schedules (handles its own sign-in checks)
+  const tick = await tickerApi(path, m, req, env, url, { user, json, fail, body, cleanText, validLink, now, getContent });
+  if (tick) return withCookie(tick);
+
   // --- public ---
   if (path === '/api/me' && m === 'GET') {
     const count = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
@@ -359,7 +365,8 @@ async function api(req, env, url) {
       if (lastAdmin && (role !== 'admin' || disabled)) return fail(400, 'Keep at least one active admin.');
       if (id === user.id && disabled) return fail(400, 'You can\'t turn off your own account.');
       const name = b.name === undefined ? target.name : cleanText(b.name, 80);
-      await env.DB.prepare('UPDATE users SET name = ?, role = ?, disabled = ? WHERE id = ?').bind(name, role, disabled, id).run();
+      const canBroadcast = b.canBroadcast === undefined ? target.can_broadcast : (b.canBroadcast ? 1 : 0);
+      await env.DB.prepare('UPDATE users SET name = ?, role = ?, disabled = ?, can_broadcast = ? WHERE id = ?').bind(name, role, disabled, canBroadcast, id).run();
       let temp;
       if (b.resetPassword) {
         temp = tempPassword(); const salt = randomHex(16);
@@ -433,7 +440,7 @@ async function handle(req, env) {
   const prefix = routes[url.hostname];
   if (prefix && !url.pathname.startsWith('/api/') && !url.pathname.startsWith(prefix + '/') && url.pathname !== prefix) {
     // Pages and files that live on the main site but should also work on a subdomain
-    const shared = ['/account', '/admin', '/home/', '/logos/', '/api/'].some(p => url.pathname.startsWith(p));
+    const shared = ['/account', '/admin', '/home/', '/logos/', '/api/', '/ticker/'].some(p => url.pathname.startsWith(p));
     if (!shared) url.pathname = prefix + url.pathname;
   } else if (!prefix && env.REDIRECT_TO_SUBDOMAINS === 'true') {
     for (const [host, pre] of Object.entries(routes)) {
