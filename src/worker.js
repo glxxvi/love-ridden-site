@@ -15,14 +15,14 @@ const DEFAULT_CONTENT = {
   ticker: [
     { label: 'Records', text: 'New single in the works', link: '' },
     { label: 'The Wolf Den', text: 'Archive updated with this season', link: '/wolf-den/' },
-    { label: 'PINES', text: 'Deep East Texas coverage launching soon', link: '' },
+    { label: 'PINES', text: 'Deep East Texas coverage launching soon', link: 'https://pines.loveridden.com/' },
     { label: 'Studio', text: 'Booking sessions for the new year', link: '' },
     { label: 'Shop', text: 'Merch drop coming soon', link: '' },
   ],
   cards: [
     { id: 'records', name: 'Records', tag: 'the label', desc: 'The flagship label. Artist development, honest storytelling and high-fidelity production out of East Texas.', link: '', go: 'Enter Records' },
     { id: 'wolf-den', name: 'The Wolf Den', tag: 'the archive', desc: 'The athletic history of San Augustine County: game annals, rosters, records and the people behind them.', link: '/wolf-den/', go: 'Enter The Wolf Den' },
-    { id: 'pines', name: 'PINES', tag: 'new!', desc: 'High school sports coverage for Deep East Texas. Stories, scores and features, published here first.', link: '', go: 'Enter PINES' },
+    { id: 'pines', name: 'PINES', tag: 'new!', desc: 'High school sports coverage for Deep East Texas. Stories, scores and features, published here first.', link: 'https://pines.loveridden.com/', go: 'Enter PINES' },
     { id: 'hotseat', name: 'Hotseat', tag: 'locals only', desc: 'Independent work by locals: articles, short films, podcasts and experiments, on rotation.', link: '', go: 'Enter Hotseat' },
   ],
 };
@@ -430,7 +430,8 @@ async function handle(req, env) {
   const routes = hostRoutes(env);
   const prefix = routes[url.hostname];
   if (prefix && !url.pathname.startsWith('/api/') && !url.pathname.startsWith(prefix + '/') && url.pathname !== prefix) {
-    const shared = ['/account', '/admin', '/home/'].some(p => url.pathname.startsWith(p));
+    // Pages and files that live on the main site but should also work on a subdomain
+    const shared = ['/account', '/admin', '/home/', '/logos/', '/api/'].some(p => url.pathname.startsWith(p));
     if (!shared) url.pathname = prefix + url.pathname;
   } else if (!prefix && env.REDIRECT_TO_SUBDOMAINS === 'true') {
     for (const [host, pre] of Object.entries(routes)) {

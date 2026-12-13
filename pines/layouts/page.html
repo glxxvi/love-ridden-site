@@ -1,0 +1,14 @@
+{{ define "main" }}
+<article>
+  {{ with .Params.game }}<div class="story-hero"><div class="wrap story-wrap">{{ partial "matchup.html" $ }}</div></div>{{ end }}
+  <div class="wrap story-wrap story-head">
+    {{ partial "kicker.html" . }}
+    <h1>{{ .Title }}</h1>
+    {{ with .Params.summary }}<p class="dek">{{ . }}</p>{{ end }}
+    <p class="by">{{ .Params.author | default site.Params.defaultAuthor }} · {{ .Date.Format "Monday, January 2, 2006" }} · {{ .ReadingTime }} min read</p>
+  </div>
+  <div class="prose">{{ .Content }}</div>
+</article>
+{{ $more := first 3 (where (where site.RegularPages "Section" "stories").ByDate.Reverse "RelPermalink" "ne" .RelPermalink) }}
+{{ with $more }}<div class="wrap story-wrap" style="margin-top:48px"><p class="label">More from PINES</p><ul class="rows">{{ range . }}{{ partial "row.html" . }}{{ end }}</ul></div>{{ end }}
+{{ end }}

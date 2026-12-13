@@ -1,0 +1,53 @@
+{{ define "main" }}
+{{- $stories := (where site.RegularPages "Section" "stories").ByDate.Reverse -}}
+{{- if not $stories }}
+<div class="wrap empty"><h2>First stories coming soon.</h2><p>PINES covers Deep East Texas high school football and sports. Check back on game week.</p></div>
+{{- else }}
+{{- /* Scores strip: every game from the most recent week that has games */ -}}
+{{- $week := 0 -}}
+{{- range $stories }}{{ with .Params.game }}{{ with .week }}{{ if gt . $week }}{{ $week = . }}{{ end }}{{ end }}{{ end }}{{ end -}}
+{{- $games := slice -}}
+{{- range $p := $stories }}{{ with $p.Params.game }}{{ if eq .week $week }}{{ $games = $games | append $p }}{{ end }}{{ end }}{{ end -}}
+<div class="wrap">
+  {{- with $games }}
+  <section class="scores-sec" aria-label="Latest scores">
+    <p class="label">Week {{ $week }} · Finals</p>
+    <div class="scores">
+      {{- range . }}{{ $g := .Params.game }}
+      {{- $a := partial "team.html" (index $g.teams 0) }}{{ $b := partial "team.html" (index $g.teams 1) }}
+      {{- $sa := index $g.scores 0 }}{{ $sb := index $g.scores 1 }}
+      <a class="sc" href="{{ .RelPermalink }}"><p class="f">{{ upper ($g.status | default "Final") }}</p>
+        <div class="t {{ if ge $sa $sb }}w{{ else }}l{{ end }}">{{ with $a }}<img src="/logos/schools/{{ .logo }}" alt=""><b>{{ .n }}</b>{{ end }}<span>{{ $sa }}</span></div>
+        <div class="t {{ if gt $sb $sa }}w{{ else }}l{{ end }}">{{ with $b }}<img src="/logos/schools/{{ .logo }}" alt=""><b>{{ .n }}</b>{{ end }}<span>{{ $sb }}</span></div>
+      </a>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  {{- /* Team chips: every team with a story, the lead story's teams, then most recently covered */ -}}
+  {{- $lead := index (where $stories "Params.featured" true) 0 | default (index $stories 0) -}}
+  {{- $ids := partial "teams-of.html" $lead -}}
+  {{- range $stories }}{{ range partial "teams-of.html" . }}{{ if not (in $ids .) }}{{ $ids = $ids | append . }}{{ end }}{{ end }}{{ end -}}
+  {{- with $ids }}
+  <div class="chips" role="group" aria-label="Filter by team">
+    <button class="chip" aria-pressed="true" data-team="">All</button>
+    {{- range . }}{{ with partial "team.html" . }}<button class="chip" aria-pressed="false" data-team="{{ .id }}">{{ .n }}</button>{{ end }}{{ end }}
+  </div>
+  {{- end }}
+
+  <div class="home-grid">
+    {{ $ids := partial "teams-of.html" $lead }}
+    <a class="lead{{ if not $lead.Params.game }} nogame{{ end }}" href="{{ $lead.RelPermalink }}" data-teams="{{ delimit $ids " " }}">
+      {{ partial "matchup.html" $lead }}
+      <div class="txt">{{ partial "kicker.html" $lead }}<h2>{{ $lead.Title }}</h2>{{ with $lead.Params.summary }}<p class="ex">{{ . }}</p>{{ end }}
+        <p class="by">{{ $lead.Params.author | default site.Params.defaultAuthor }} · {{ $lead.Date.Format "Mon, Jan 2" }} · {{ $lead.ReadingTime }} min read</p></div>
+    </a>
+    <div>
+      <ul class="rows">{{ range $stories }}{{ if ne .RelPermalink $lead.RelPermalink }}{{ partial "row.html" . }}{{ end }}{{ end }}</ul>
+      <p class="by" id="nomatch" hidden>No stories for that team yet.</p>
+    </div>
+  </div>
+</div>
+{{- end }}
+{{ end }}

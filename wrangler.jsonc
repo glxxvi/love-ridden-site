@@ -21,8 +21,7 @@
     "COOKIE_DOMAIN": "loveridden.com",
     "SESSION_DAYS": "30",
     // Subdomain → folder. Example: {"pines.loveridden.com": "/pines"} (add the custom domain in Cloudflare first)
-    "HOST_ROUTES": "{}",
-    // "true" sends loveridden.com/pines/... to pines.loveridden.com/... once a route above is live
-    "REDIRECT_TO_SUBDOMAINS": "false"
+    "HOST_ROUTES": "{\"pines.loveridden.com\": \"/pines\"}",
+"REDIRECT_TO_SUBDOMAINS": "true"
   }
 }

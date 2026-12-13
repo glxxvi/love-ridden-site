@@ -1,0 +1,10 @@
+{{- /* Score by quarter for the story's game:  {{< linescore a="7,7,14,7" b="0,7,7,0" >}}  (add a 5th number for OT) */ -}}
+{{- with .Page.Params.game -}}
+{{- $qa := split ($.Get "a") "," }}{{ $qb := split ($.Get "b") "," -}}
+{{- $ta := partial "team.html" (index .teams 0) }}{{ $tb := partial "team.html" (index .teams 1) -}}
+<table class="linescore"><thead><tr><th>Team</th>{{ range $i, $_ := $qa }}<th>{{ if lt $i 4 }}Q{{ add $i 1 }}{{ else }}OT{{ end }}</th>{{ end }}<th>T</th></tr></thead>
+<tbody>
+<tr><td>{{ with $ta }}<span class="tn"><img src="/logos/schools/{{ .logo }}" alt="">{{ .n }}</span>{{ end }}</td>{{ range $qa }}<td>{{ trim . " " }}</td>{{ end }}<td>{{ index .scores 0 }}</td></tr>
+<tr><td>{{ with $tb }}<span class="tn"><img src="/logos/schools/{{ .logo }}" alt="">{{ .n }}</span>{{ end }}</td>{{ range $qb }}<td>{{ trim . " " }}</td>{{ end }}<td>{{ index .scores 1 }}</td></tr>
+</tbody></table>
+{{- end -}}

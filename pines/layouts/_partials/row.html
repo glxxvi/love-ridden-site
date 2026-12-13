@@ -1,0 +1,6 @@
+{{- /* One story in the list. Context: the page. */ -}}
+{{- $ids := partial "teams-of.html" . -}}
+<li data-teams="{{ delimit $ids " " }}"><a href="{{ .RelPermalink }}">
+  <div class="pair">{{ with $ids }}{{ range first 2 . }}{{ partial "logo.html" . }}{{ end }}{{ else }}<span class="solo"><img src="/brand/pines-e3-light.svg" alt=""></span>{{ end }}</div>
+  <div>{{ with .Params.label }}<p class="kick">{{ . }}</p>{{ end }}<h3>{{ .Title }}</h3><p class="by">{{ .Date.Format "Jan 2" }} · {{ .ReadingTime }} min</p></div>
+</a></li>

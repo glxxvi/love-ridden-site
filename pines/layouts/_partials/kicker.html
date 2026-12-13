@@ -1,0 +1,4 @@
+{{- $k := slice -}}
+{{- with .Params.label }}{{ $k = $k | append . }}{{ end -}}
+{{- with .Params.district }}{{ $k = $k | append . }}{{ end -}}
+{{- with $k }}<p class="kick">{{ delimit . " · " }}</p>{{ end -}}

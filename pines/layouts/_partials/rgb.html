@@ -1,0 +1,4 @@
+{{- /* [r,g,b] → css color; falls back to pine green */ -}}
+{{- $c := "rgb(31 66 49)" -}}
+{{- with . }}{{ if ge (len .) 3 }}{{ $c = printf "rgb(%v %v %v)" (index . 0) (index . 1) (index . 2) }}{{ end }}{{ end -}}
+{{- return $c -}}

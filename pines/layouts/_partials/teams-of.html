@@ -1,0 +1,4 @@
+{{- /* Team ids for a story: the game's two teams, else the teams list */ -}}
+{{- $ids := slice -}}
+{{- with .Params.game }}{{ $ids = .teams }}{{ else }}{{ with $.Params.teams }}{{ $ids = . }}{{ end }}{{ end -}}
+{{- return $ids -}}

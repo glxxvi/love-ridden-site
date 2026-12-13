@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
 	<meta name="generator" content="Hugo 0.162.1">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Love Ridden</title>
 <meta name="description" content="Love Ridden: independent record label and creative studio from East Texas, home of Love Ridden Records, The Wolf Den, PINES and Hotseat.">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=Big+Shoulders+Display:wght@700;900&family=Permanent+Marker&display=swap" rel="stylesheet">
 <style>
-/* Plan: black ink and aged paper; the only colour on the page is the work. Gallery-black page, one torn paper sheet for the work. */
+ 
 :root{--bg:#000;--ink:#ede9e2;--mute:#8d8981;--line:#2a2a2a;--paper:#ddd6c8;--fiber:#f2eee5;--disp:'Big Shoulders Display',Impact,sans-serif;--body:'Archivo',system-ui,sans-serif;--hand:'Permanent Marker',cursive}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:80px}
@@ -40,13 +40,13 @@ button{cursor:pointer}
 </style>
 </head>
 <body>
-<!-- Fray filters: fuzz torn edges into paper fibers -->
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="fray" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter>
   <filter id="fray-s" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter>
 </svg>
 
-<!-- Intro (first visit only) -->
+
 <style>
 #intro{position:fixed;inset:0;z-index:200;background:#000 url(/home/courthouse.jpg) center/cover;display:grid;place-items:center;cursor:pointer;transition:opacity .7s,visibility .7s}
 #intro[hidden]{display:none}
@@ -58,7 +58,7 @@ button{cursor:pointer}
 </style>
 <div id="intro" hidden><img src="/home/wm-white.png" alt="Love Ridden"><small>Click to enter</small></div>
 
-<!-- Header -->
+
 <style>
 header{position:sticky;top:0;z-index:50;background:rgba(0,0,0,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #222}
 .bar{display:flex;align-items:center;gap:24px;height:68px}
@@ -89,7 +89,7 @@ nav.main a:hover{color:#fff}
   </div>
 </header>
 
-<!-- Hero with sticky ticker -->
+
 <style>
 .hero{position:relative;min-height:calc(100vh - 68px);display:grid;grid-template-rows:auto 1fr;overflow:clip;color:#fff}
 .hero-img{position:absolute;inset:0;background:url(/home/courthouse.jpg) center 30%/cover;filter:grayscale(1) contrast(1.15) brightness(.72);transform:scale(1.04);z-index:0}
@@ -114,7 +114,7 @@ nav.main a:hover{color:#fff}
   </div>
 </section>
 
-<!-- Work: torn paper sheet with torn photo cards -->
+
 <style>
 .sheet{position:relative;z-index:2;margin-top:-46px}
 .sheet .fray{position:absolute;inset:0;filter:url(#fray);pointer-events:none}
@@ -146,7 +146,7 @@ nav.main a:hover{color:#fff}
 .tape{position:absolute;z-index:3;top:-13px;left:50%;width:100px;height:30px;translate:-50% 0;rotate:var(--tr,-4deg);background:linear-gradient(100deg,rgba(236,226,196,.62),rgba(226,214,180,.74) 40%,rgba(236,226,196,.55));backdrop-filter:blur(.6px);clip-path:polygon(2% 10%,7% 0,14% 9%,21% 2%,30% 8%,40% 0,51% 7%,60% 1%,71% 9%,80% 0,89% 8%,96% 1%,100% 12%,98% 50%,100% 88%,94% 100%,86% 91%,77% 100%,66% 93%,55% 100%,45% 92%,34% 100%,24% 92%,13% 100%,5% 91%,0 86%,2% 50%);box-shadow:inset 0 0 6px rgba(120,100,60,.25)}
 .sticker{position:absolute;z-index:4;top:24px;right:-10px;rotate:8deg;padding:4px 12px;background:#efeae0;color:#111;font:20px/1.2 var(--hand);transition:rotate .4s;box-shadow:0 2px 3px rgba(0,0,0,.25)}
 @media(hover:none){.hov{display:none}}
-/* Reveal state: mouse hover, keyboard focus, or (on touch screens) scrolled into view */
+ 
 .card:is(:hover,:focus-visible,.lit){--rot:0deg!important;filter:drop-shadow(0 4px 4px rgba(40,30,15,.25)) drop-shadow(0 28px 30px rgba(40,30,15,.4))}
 .card:is(:hover,:focus-visible,.lit) .art{filter:grayscale(0) sepia(0) contrast(1.05) brightness(.82);transform:scale(1.08)}
 .card:is(:hover,.lit) .scrap::after{opacity:.5}
@@ -158,7 +158,7 @@ nav.main a:hover{color:#fff}
 .card .art{transition:filter 1.1s cubic-bezier(.3,.6,.3,1),transform .9s cubic-bezier(.2,.8,.2,1)}
 .card .tint{transition:opacity 1.1s cubic-bezier(.3,.6,.3,1)}
 
-/* Cutout card: transparent collage on the paper, logo on a torn label. The two move separately. */
+ 
 .card.cut{--mx:0;--my:0;color:#141311;filter:none;transform:none}
 .card.cut .collage{position:absolute;left:-7%;right:-7%;top:-7%;bottom:16%;background:var(--img) center top/contain no-repeat;transform-origin:50% 0;
   transform:translate(calc(var(--mx)*14px),calc(var(--my)*10px)) rotate(calc(var(--mx)*1.5deg)) scale(1);
@@ -191,7 +191,7 @@ nav.main a:hover{color:#fff}
   </section>
 </div>
 
-<!-- Services -->
+
 <style>
 .svc{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .svc li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:16px 32px;align-items:center;padding:26px 0;border-bottom:1px solid var(--line);transition:padding .3s}
@@ -207,7 +207,7 @@ nav.main a:hover{color:#fff}
   </div>
 </section>
 
-<!-- About -->
+
 <style>
 .about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(32px,6vw,80px);align-items:center}
 .about img{width:100%;max-width:460px}
@@ -225,7 +225,7 @@ nav.main a:hover{color:#fff}
   </div>
 </section>
 
-<!-- Newsletter + footer -->
+
 <style>
 .news{background:#ede9e2;color:#111;padding:clamp(56px,8vw,96px) 0}
 .news .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center}
@@ -293,14 +293,14 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-// ---- Paper tear geometry ----
-// A tear = slow wobble + mid ripple + fine fuzz + the odd bite. Returns offset (px) along a length.
+
+
 function tearLine(len,amp){
   const waves=[[1/(70+Math.random()*60),amp*.55],[1/(22+Math.random()*16),amp*.3],[1/(6+Math.random()*4),amp*.14]].map(([f,a])=>({f,a,p:Math.random()*6.28}));
   const bites=Array.from({length:Math.max(1,Math.round(len/260))},()=>({c:Math.random()*len,w:12+Math.random()*40,d:amp*(.4+Math.random()*.9)}));
   return x=>{let y=amp*.5;for(const w of waves)y+=w.a*Math.sin(x*w.f*6.28+w.p);for(const b of bites){const t=(x-b.c)/b.w;if(Math.abs(t)<1)y+=b.d*(1-t*t)}return Math.max(0,y+(Math.random()-.5)*amp*.12)};
 }
-// Polygon in px for a W×H box; base = inset, edges = which sides are torn
+
 function tearPoly(W,H,lines,base,edges,step=4){
   const pts=[],o=(k,x)=>edges[k]?base+lines[k](x):0;
   for(let x=0;x<=W;x+=step)pts.push([x,o('t',x)]);
@@ -309,13 +309,13 @@ function tearPoly(W,H,lines,base,edges,step=4){
   for(let y=H;y>=0;y-=step)pts.push([o('l',y),y]);
   return 'polygon('+pts.map(p=>p[0].toFixed(1)+'px '+p[1].toFixed(1)+'px').join(',')+')';
 }
-// Paper body tears deeper than its exposed fibre layer, so a pale ragged rim shows
+
 function tearPair(W,H,amp,edges,base){
   const body={},fib={};
   for(const k of 't r b l'.split(' ')){const L=k==='t'||k==='b'?W:H;body[k]=tearLine(L,amp);const f=tearLine(L,amp*.5);fib[k]=x=>Math.max(0,body[k](x)-1.5-f(x)*1.4)}
   return {body:tearPoly(W,H,body,base,edges),fiber:tearPoly(W,H,fib,base,edges)};
 }
-// Height-independent tear (labels grow on hover): x in px, y as % for side edges
+
 function tearPct(W,amp,base){
   const L={t:tearLine(W,amp),b:tearLine(W,amp),r:tearLine(200,amp*.6),l:tearLine(200,amp*.6)};
   const F={};for(const k in L){const f=tearLine(k==='t'||k==='b'?W:200,amp*.5);F[k]=x=>Math.max(0,L[k](x)-1.5-f(x)*1.4)}
@@ -337,20 +337,20 @@ function tearCard(c){
   c.querySelector('.body').style.clipPath=p.body;c.querySelector('.fiber').style.clipPath=p.fiber;
 }
 
-// ---- Intro, first visit only ----
+
 const intro=$('#intro');
 const playIntro=()=>{intro.hidden=false;intro.classList.remove('out');let done=false;const end=()=>{if(done)return;done=true;intro.classList.add('out');store.set('lr-intro','1')};intro.onclick=end;setTimeout(end,2300);addEventListener('keydown',end,{once:true})};
 if(!store.get('lr-intro'))playIntro();
 
-// ---- Toast + coming-soon links ----
+
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
 document.addEventListener('click',e=>{const s=e.target.closest('[data-soon]');if(s){e.preventDefault();toast(s.dataset.soon+' is coming soon.')}});
 
-// ---- Ticker: eases down to a crawl on hover, back up on leave ----
+
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeLink=v=>{v=String(v||'');return (v.startsWith('/')&&!v.startsWith('//'))||/^https?:\/\//i.test(v)?v:''};
-const DEFAULTS={ticker:[{label:'Records',text:'New single in the works'},{label:'The Wolf Den',text:'Archive updated with this season',link:'/wolf-den/'},{label:'PINES',text:'Deep East Texas coverage launching soon'},{label:'Studio',text:'Booking sessions for the new year'},{label:'Shop',text:'Merch drop coming soon'}],
- cards:[{id:'records',name:'Records',tag:'the label',desc:'The flagship label. Artist development, honest storytelling and high-fidelity production out of East Texas.',go:'Enter Records'},{id:'wolf-den',name:'The Wolf Den',tag:'the archive',desc:'The athletic history of San Augustine County: game annals, rosters, records and the people behind them.',link:'/wolf-den/',go:'Enter The Wolf Den'},{id:'pines',name:'PINES',tag:'new!',desc:'High school sports coverage for Deep East Texas. Stories, scores and features, published here first.',go:'Enter PINES'},{id:'hotseat',name:'Hotseat',tag:'locals only',desc:'Independent work by locals: articles, short films, podcasts and experiments, on rotation.',go:'Enter Hotseat'}]};
+const DEFAULTS={ticker:[{label:'Records',text:'New single in the works'},{label:'The Wolf Den',text:'Archive updated with this season',link:'/wolf-den/'},{label:'PINES',text:'Deep East Texas coverage launching soon',link:'https://pines.loveridden.com/'},{label:'Studio',text:'Booking sessions for the new year'},{label:'Shop',text:'Merch drop coming soon'}],
+ cards:[{id:'records',name:'Records',tag:'the label',desc:'The flagship label. Artist development, honest storytelling and high-fidelity production out of East Texas.',go:'Enter Records'},{id:'wolf-den',name:'The Wolf Den',tag:'the archive',desc:'The athletic history of San Augustine County: game annals, rosters, records and the people behind them.',link:'/wolf-den/',go:'Enter The Wolf Den'},{id:'pines',name:'PINES',tag:'new!',desc:'High school sports coverage for Deep East Texas. Stories, scores and features, published here first.',link:'https://pines.loveridden.com/',go:'Enter PINES'},{id:'hotseat',name:'Hotseat',tag:'locals only',desc:'Independent work by locals: articles, short films, podcasts and experiments, on rotation.',go:'Enter Hotseat'}]};
 const track=$('#tick');
 function drawTicker(items){
   if(!items.length){$('#ticker').hidden=true;return}
@@ -365,8 +365,8 @@ if(!reduce){
   requestAnimationFrame(loop);
 }
 
-// ---- Work cards ----
-// Pictures stay in the page; names, stickers, text and links come from the admin panel
+
+
 const LOOK={
  'records':{art:'/home/records.jpg',pos:'center',mark:'<img src="/home/records-white.png" alt="">',tint:'#b8442c'},
  'wolf-den':{cut:'/home/wolfden-collage.webp',logo:'/home/wolfden-black.png'},
@@ -387,7 +387,7 @@ function drawCards(list){
       c.style.transition='transform .12s,filter .4s';c.style.setProperty('--ry',(x-.5)*14+'deg');c.style.setProperty('--rx',(.5-y)*12+'deg');c.style.setProperty('--gx',x*100+'%');c.style.setProperty('--gy',y*100+'%')});
     c.addEventListener('pointerleave',()=>{if(cut){c.style.setProperty('--mx',0);c.style.setProperty('--my',0);return}c.style.transition='';c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')});
   });
-  // Touch screens: reveal a card while it sits in the middle of the screen
+  
   if(!matchMedia('(hover:hover)').matches&&'IntersectionObserver' in window){
     litObs?.disconnect();
     litObs=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('lit',e.isIntersecting)),{rootMargin:'-30% 0px -30% 0px'});
@@ -396,7 +396,7 @@ function drawCards(list){
 }
 drawCards(DEFAULTS.cards);
 
-// Re-tear when sizes change
+
 let lastW=0;
 const retear=()=>{tearSheet();$$('.card:not(.cut)').forEach(tearCard);$$('.card.cut .label').forEach(tearLabel)};
 const tearObs=new ResizeObserver(()=>{const w=$('#sheet').offsetWidth;if(Math.abs(w-lastW)>2||!lastW){lastW=w;retear()}else tearSheet()});
@@ -404,9 +404,9 @@ tearObs.observe($('#sheet'));
 fetch('/api/content',{credentials:'same-origin'}).then(r=>r.ok?r.json():Promise.reject()).then(c=>{
   if(Array.isArray(c.ticker))drawTicker(c.ticker);
   if(Array.isArray(c.cards)){drawCards(c.cards);retear()}
-}).catch(()=>{/* offline or local preview: keep the built-in text */});
+}).catch(()=>{ });
 
-// ---- Services + booking ----
+
 const svcs=[['Photography','Portraits, events, press shots and album art photography.'],['Videography','Music videos, game film, short documentaries and promos.'],['Studio sessions','Tracking time with an engineer in our East Texas studio.'],['Mixing and mastering','Finished, release-ready records for streaming and vinyl.'],['Graphic design','Logos, covers, posters, merch and brand systems.']];
 $('#svc').innerHTML=svcs.map(s=>`<li><h3>${s[0]}</h3><p>${s[1]}</p><button class="btn" data-svc="${s[0]}">Inquire</button></li>`).join('');
 $('#bSvc').innerHTML=svcs.map(s=>`<option>${s[0]}</option>`).join('');
@@ -415,7 +415,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(
 $('#heroBook').addEventListener('click',e=>{e.preventDefault();$('#bNote').textContent='';book.showModal()});
 $('#bookForm').addEventListener('submit',e=>{if(e.submitter&&e.submitter.value==='send'){e.preventDefault();$('#bNote').textContent="Bookings aren't connected yet, so nothing was sent."}});
 
-// ---- Account, cart (shop lives on its own page later) ----
+
 let me=null;
 const setMe=u=>{me=u;const b=$('#acctBtn');b.setAttribute('aria-label',u?'Your account':'Sign in');b.classList.toggle('in',!!u);b.querySelector('.ini')?.remove();
   if(u){const s=document.createElement('span');s.className='ini';s.textContent=(u.name||u.email).trim()[0].toUpperCase();b.append(s)}};
@@ -429,7 +429,7 @@ $('#acctForm').addEventListener('submit',async e=>{e.preventDefault();const note
   }catch(err){note.textContent=err.message}});
 $('#cartBtn').onclick=()=>toast('Your cart is empty. The shop is coming soon.');
 
-// ---- Newsletter, menu, year ----
+
 $('#newsForm').addEventListener('submit',e=>{e.preventDefault();$('#nMsg').textContent="Signups aren't connected yet. Your email wasn't saved."});
 $('#menuBtn').onclick=()=>$('#dMenu').showModal();
 $('#mnav').addEventListener('click',e=>{if(e.target.tagName==='A')$('#dMenu').close()});

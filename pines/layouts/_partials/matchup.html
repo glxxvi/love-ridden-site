@@ -1,0 +1,13 @@
+{{- /* Big matchup header: two logos, score, color glows. Context: the page. */ -}}
+{{- with .Params.game -}}
+{{- $a := partial "team.html" (index .teams 0) -}}
+{{- $b := partial "team.html" (index .teams 1) -}}
+{{- $sa := index .scores 0 }}{{ $sb := index .scores 1 -}}
+<div class="match">
+  <div class="glow l" style="background:{{ partial "rgb.html" ($a.p | default slice) | safeCSS }}"></div>
+  <div class="glow r" style="background:{{ partial "rgb.html" ($b.p | default slice) | safeCSS }}"></div>
+  <div class="tm">{{ with $a }}<img src="/logos/schools/{{ .logo }}" alt=""><b>{{ .n }}</b>{{ end }}</div>
+  <div class="score">{{ $sa }}<span class="dim">-{{ $sb }}</span><small>{{ upper (.status | default "Final") }}</small></div>
+  <div class="tm">{{ with $b }}<img src="/logos/schools/{{ .logo }}" alt=""><b>{{ .n }}</b>{{ end }}</div>
+</div>
+{{- end -}}

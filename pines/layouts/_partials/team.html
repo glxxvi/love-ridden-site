@@ -1,0 +1,3 @@
+{{- /* Look up a school by id in the shared schools list. Returns the school, or nil. */ -}}
+{{- $m := index (where hugo.Data.schools "id" .) 0 -}}
+{{- return $m -}}

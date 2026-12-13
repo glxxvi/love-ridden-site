@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ if .IsHome }}PINES Network | Deep East Texas high school sports{{ else }}{{ .Title }} | PINES{{ end }}</title>
+<meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ with .Summary }}{{ . | plainify | truncate 160 }}{{ else }}{{ site.Params.about }}{{ end }}{{ end }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<meta property="og:site_name" content="PINES Network">
+<meta property="og:title" content="{{ if .IsHome }}PINES Network{{ else }}{{ .Title }}{{ end }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
+<meta property="og:image" content="{{ "brand/icon-512.png" | absURL }}">
+<meta name="theme-color" content="#1f4231">
+<link rel="icon" href="/brand/pines-e3-green.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+{{ with .OutputFormats.Get "rss" }}<link rel="alternate" type="application/rss+xml" href="{{ .RelPermalink }}" title="PINES Network">{{ end }}
+<script>try{var t=localStorage.getItem('pines-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+{{ $css := resources.Get "pines.css" | minify | fingerprint }}<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+</head>
+<body>
+{{ partial "header.html" . }}
+<main>{{ block "main" . }}{{ end }}</main>
+{{ partial "footer.html" . }}
+<script>
+{
+  const root=document.documentElement;
+  document.getElementById('theme').addEventListener('click',()=>{const t=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('pines-theme',t)}catch(e){}});
+  // Team chips filter the stories on the page
+  const chips=[...document.querySelectorAll('.chip')];
+  chips.forEach(c=>c.addEventListener('click',()=>{
+    chips.forEach(x=>x.setAttribute('aria-pressed',x===c));
+    const id=c.dataset.team;
+    document.querySelectorAll('[data-teams]').forEach(el=>el.classList.toggle('hide',!!id&&!el.dataset.teams.split(' ').includes(id)));
+    const none=document.getElementById('nomatch');if(none)none.hidden=[...document.querySelectorAll('[data-teams]')].some(el=>!el.classList.contains('hide'));
+  }));
+}
+</script>
+</body>
+</html>

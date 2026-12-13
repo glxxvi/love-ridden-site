@@ -1,0 +1,2 @@
+{{- /* {{< pullquote by="Coach Name" >}}Quote text{{< /pullquote >}} */ -}}
+<blockquote class="pullquote" style="border:0;padding:0">{{ .Inner | markdownify }}{{ with .Get "by" }}<cite>{{ . }}</cite>{{ end }}</blockquote>

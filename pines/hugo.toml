@@ -1,0 +1,57 @@
+# PINES Network — its own small Hugo site, served at https://pines.loveridden.com/
+# Build from the repo's top folder with:  hugo -s pines   (or run build.cmd to build everything)
+baseURL = "https://pines.loveridden.com/"
+title = "PINES"
+locale = "en-us"
+publishDir = "../public/pines"
+enableRobotsTXT = true
+summaryLength = 40
+
+[params]
+  tagline = "A Love Ridden publication"
+  about = "PINES Network is an independent Deep East Texas high school football and sports publication from Love Ridden."
+  mainSite = "https://loveridden.com/"
+  wolfDen = "https://loveridden.com/wolf-den/"
+  defaultAuthor = "PINES staff"
+  # Stories tagged with this team also show up in The Wolf Den's feed (/feeds/san-augustine.json)
+  wolfDenTeam = "san-augustine-wolves"
+
+[taxonomies]
+  team = "teams"
+
+[outputFormats.SAFeed]
+  mediaType = "application/json"
+  baseName = "san-augustine"
+  path = "feeds"
+  isPlainText = true
+  notAlternative = true
+
+[outputs]
+  home = ["HTML", "RSS", "SAFeed"]
+
+[permalinks.page]
+  stories = "/:slug/"
+
+[markup.goldmark.renderer]
+  unsafe = false
+
+# Team names, colors and logos come from the main site's schools list, so they live in one place
+[module]
+  [[module.mounts]]
+    source = "content"
+    target = "content"
+  [[module.mounts]]
+    source = "layouts"
+    target = "layouts"
+  [[module.mounts]]
+    source = "assets"
+    target = "assets"
+  [[module.mounts]]
+    source = "static"
+    target = "static"
+  [[module.mounts]]
+    source = "data"
+    target = "data"
+  [[module.mounts]]
+    source = "../static/tools/football/schools.json"
+    target = "data/schools.json"
