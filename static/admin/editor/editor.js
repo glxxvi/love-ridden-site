@@ -700,77 +700,15 @@ async function publish() {
 $('#pubBtn').addEventListener('click', publish);
 
 
-// ---------- Medium version ----------
-// Medium can't take posts from PINES automatically, so this builds a clean copy shaped for Medium's editor
-// (title, subtitle, two heading sizes, photos with captions, quotes, lists) to paste in, with a link back to PINES.
-const PINES = 'https://pines.loveridden.com';
-const absUrl = u => (!u ? '' : /^(https?:|mailto:)/.test(u) ? u : u.startsWith('/') ? PINES + u : u.startsWith('#') ? '' : u);
-function mediumClean(html, own) { // own: a saved Medium copy, whose title and subtitle stay h1 and h2
-  const src = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html').body.firstChild;
-  const out = document.createElement('div');
-  const KEEP = { P: 'p', BLOCKQUOTE: 'blockquote', UL: 'ul', OL: 'ol', LI: 'li', STRONG: 'strong', B: 'strong', EM: 'em', I: 'em', A: 'a', BR: 'br', HR: 'hr', FIGURE: 'figure', FIGCAPTION: 'figcaption', IMG: 'img', H1: 'h3', H2: 'h3', H3: 'h4', H4: 'h4', H5: 'h4', H6: 'h4', PRE: 'pre', CODE: 'code' };
-  if (own) Object.assign(KEEP, { H1: 'h1', H2: 'h2', H3: 'h3' });
-  const INLINE = new Set(['strong', 'em', 'a', 'br', 'code']);
-  const DROP = /^(SCRIPT|STYLE|IFRAME|SVG|BUTTON|INPUT|SELECT|TEXTAREA|VIDEO|AUDIO|NOSCRIPT|TEMPLATE|FORM|NAV|CANVAS|OBJECT|EMBED)$/;
-  const open = new WeakMap(); // the paragraph loose text is going into, per container
-  const para = to => { let p = open.get(to); if (!p) { p = document.createElement('p'); to.append(p); open.set(to, p); } return p; };
-  const walk = (from, to, block) => {
-    for (const n of [...from.childNodes]) {
-      if (n.nodeType === 3) { if (block && !n.textContent.trim()) continue; (block ? para(to) : to).append(n.textContent.replace(/\s+/g, ' ')); continue; }
-      if (n.nodeType !== 1 || DROP.test(n.tagName)) continue;
-      const t = n.tagName;
-      if (t === 'TABLE') { open.delete(to); for (const tr of n.querySelectorAll('tr')) { const p = document.createElement('p'); p.textContent = [...tr.children].map(c => c.textContent.trim()).filter(Boolean).join(' — '); if (p.textContent) to.append(p); } continue; }
-      if (t === 'PICTURE') { const i = n.querySelector('img'); if (i) walk({ childNodes: [i] }, to, block); continue; }
-      const k = KEEP[t];
-      if (!k) { if (/^(SPAN|FONT|SMALL|U|S|SUB|SUP|MARK|ABBR|TIME|LABEL|CITE|Q)$/.test(t)) walk(n, block ? para(to) : to, false); else { open.delete(to); walk(n, to, block); open.delete(to); } continue; }
-      const e = document.createElement(k);
-      if (k === 'a') { const h = absUrl(n.getAttribute('href') || ''); if (!h) { walk(n, block ? para(to) : to, false); continue; } e.href = h; }
-      if (k === 'img') {
-        const s = absUrl(n.getAttribute('src') || ''); if (!s) continue;
-        e.src = s; e.alt = n.getAttribute('alt') || '';
-        if (block) { open.delete(to); const f = document.createElement('figure'); f.append(e); to.append(f); continue; }
-        to.append(e); continue;
-      }
-      if (INLINE.has(k)) { (block ? para(to) : to).append(e); walk(n, e, false); continue; }
-      open.delete(to); to.append(e);
-      if (k !== 'hr') walk(n, e, k === 'blockquote');
-      if (k === 'ul' || k === 'ol') [...e.childNodes].forEach(c => { if (c.nodeName !== 'LI') c.remove(); });
-    }
-  };
-  walk(src, out, true);
-  out.querySelectorAll('p,h1,h2,h3,h4,li,blockquote,figcaption,strong,em').forEach(x => { if (!x.textContent.trim() && !x.querySelector('img')) x.remove(); });
-  return out.innerHTML;
-}
+// ---------- Medium version (builder shared with admin mode: /admin/medium.js) ----------
 function mediumBuild() {
-  const g = gather(), d = g.data, url = PINES + storyPath();
-  let h = `<h1>${esc(g.title)}</h1>` + (d.summary ? `<h2>${esc(d.summary)}</h2>` : '');
-  if (d.image) {
-    const cap = [d.image.caption, d.image.credit && `Photo: ${d.image.credit}`].filter(Boolean).join(' ');
-    h += `<figure><img src="${esc(absUrl(d.image.src))}" alt="${esc(d.image.alt || '')}">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
-  }
-  if (d.game && d.game.scores) {
-    const [a, b] = d.game.teams.map(id => byId.get(id) || { n: id });
-    h += `<p><strong>${esc(d.game.status || 'Final')}: ${esc(a.n)} ${d.game.scores[0]}, ${esc(b.n)} ${d.game.scores[1]}</strong></p>`;
-  }
-  h += mediumClean(g.html);
-  const links = d.teams.map(id => byId.get(id)).filter(Boolean).map(s => `<a href="${PINES}/schools/${s.id}/">${esc(`${s.n} ${s.m}`.trim())}</a>`);
-  h += `<hr><p><em>This story was first published on <a href="${url}">PINES Network</a>, covering high school sports across Deep East Texas.</em></p>`;
-  if (links.length) h += `<p>More on ${links.length > 1 ? 'these teams' : 'this team'} at PINES: ${links.join(', ')}</p>`;
-  return h;
+  const g = gather(), d = g.data;
+  const cap = d.image ? [d.image.caption, d.image.credit && `Photo: ${d.image.credit}`].filter(Boolean).join(' ') : '';
+  let score = '';
+  if (d.game && d.game.scores) { const [a, b] = d.game.teams.map(id => byId.get(id) || { n: id }); score = `${d.game.status || 'Final'}: ${a.n} ${d.game.scores[0]}, ${b.n} ${d.game.scores[1]}`; }
+  return LRMedium.compose({ title: g.title, summary: d.summary, image: d.image && { src: d.image.src, alt: d.image.alt, caption: cap }, score, body: g.html, url: LRMedium.PINES + storyPath(),
+    teams: d.teams.map(id => byId.get(id)).filter(Boolean).map(s => ({ name: `${s.n} ${s.m}`.trim(), url: `/schools/${s.id}/` })) });
 }
-function mediumTopics() {
-  const sp = $('#sport').selectedOptions[0] ? $('#sport').selectedOptions[0].textContent.trim() : 'Sports';
-  const team = teams.map(id => byId.get(id)).filter(Boolean)[0];
-  return [`High School ${sp}`, 'Texas', 'East Texas', sp === 'News' ? 'Sports' : sp, team && team.n].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 5);
-}
-async function copyRich(html, text) {
-  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]); return true; }
-  catch { // older browsers: copy the selection instead
-    const box = $('#mdBody'); const r = document.createRange(); r.selectNodeContents(box); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-    const ok = document.execCommand('copy'); s.removeAllRanges(); return ok;
-  }
-}
-async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
 
 // ---------- more menu ----------
 const MORE = {
@@ -794,33 +732,16 @@ const MORE = {
   },
   async medium() {
     if (dirty) await save();
-    const url = PINES + storyPath(), live = statusOf(cur) === 'published', topics = mediumTopics();
-    const body = `${live ? '' : '<p class="msg bad">This story isn\'t published yet. Publish it on PINES first so Medium can point back to it.</p>'}
-<ol class="md-steps">
-<li>Edit the copy below if you want Medium readers to get a different version. Your changes are saved with the story.</li>
-<li><b>Copy story</b>, then <b>Open Medium</b> and paste into the new story. The first line becomes the title and the second the subtitle.</li>
-<li>Check the photos came through. If one didn't, add it with Medium's + button.</li>
-<li>Before publishing: <b>···</b> → <b>More settings</b> → <b>Advanced Settings</b> → <b>Customize canonical link</b>, and paste the original link (<b>Copy original link</b>). This tells Google the story is PINES', so PINES keeps the search credit.</li>
-<li>Publish, and add up to five topics (<b>Copy topics</b>).</li>
-</ol>
-<div class="md-tools"><button type="button" class="ed-btn" data-m="copy">Copy story</button><button type="button" class="ed-btn ghost" data-m="link">Copy original link</button><button type="button" class="ed-btn ghost" data-m="topics">Copy topics</button><button type="button" class="ed-btn ghost" data-m="open">Open Medium</button><button type="button" class="ed-btn ghost" data-m="reset">Rebuild from story</button></div>
-<p class="md-state muted" id="mdState"></p>
-<div class="md-body" id="mdBody" contenteditable="true" spellcheck="true" aria-label="Medium version of the story"></div>
-<p class="muted" style="margin-top:8px">Topics: ${esc(topics.join(', '))}</p>`;
+    LRMedium.style();
+    const url = LRMedium.PINES + storyPath(), live = statusOf(cur) === 'published';
+    const sp = $('#sport').selectedOptions[0] ? $('#sport').selectedOptions[0].textContent.trim() : '';
+    const team = teams.map(id => byId.get(id)).filter(Boolean)[0];
+    const topics = LRMedium.topics(sp, team && team.n);
+    const body = `${live ? '' : '<p class="msg bad">This story isn\'t published yet. Publish it on PINES first so Medium can point back to it.</p>'}${LRMedium.STEPS}${LRMedium.TOOLS}
+<p class="md-state" id="mdState"></p><div class="md-body" id="mdBody" contenteditable="true" spellcheck="true" aria-label="Medium version of the story"></div>
+<p class="muted" style="margin-top:8px">Topics: ${esc(topics.join(', '))}. Your edits here are saved with the story.</p>`;
     const p = dialog('Medium version', body, [{ label: 'Done', default: true }]);
-    const box = $('#mdBody'), st = $('#mdState');
-    const draw = () => { box.innerHTML = medium ? mediumClean(medium, true) : mediumBuild(); st.textContent = medium ? 'Edited for Medium. Changes to the story won\'t show here unless you rebuild it.' : 'Built from the story. It follows your story edits until you change it here.'; };
-    draw();
-    box.addEventListener('input', () => { medium = box.innerHTML; st.textContent = 'Edited for Medium. Changes to the story won\'t show here unless you rebuild it.'; changed(); });
-    $('#dlgBody .md-tools').addEventListener('click', async e => {
-      const b = e.target.closest('[data-m]'); if (!b) return;
-      const m = b.dataset.m;
-      if (m === 'copy') toast(await copyRich(mediumClean(box.innerHTML, true), box.innerText) ? 'Story copied. Paste it into Medium.' : 'Couldn\'t copy. Select the text and copy by hand.');
-      if (m === 'link') toast(await copyText(url) ? 'Original link copied.' : url);
-      if (m === 'topics') toast(await copyText(topics.join(', ')) ? 'Topics copied.' : topics.join(', '));
-      if (m === 'open') window.open('https://medium.com/new-story', '_blank', 'noopener');
-      if (m === 'reset') { if (medium) { medium = ''; changed(); } draw(); toast('Rebuilt from the story.'); }
-    });
+    LRMedium.wire($('#dlgBody'), { url, topics, build: mediumBuild, saved: medium, onSave: v => { medium = v; changed(); }, say: toast });
     await p;
     if (dirty) await save();
   },
@@ -881,7 +802,7 @@ $('#morePop').addEventListener('click', e => { const b = e.target.closest('[data
   $$('.prev-bar [data-th]').forEach(x => x.setAttribute('aria-pressed', x.dataset.th === theme));
   try { await loadSchools(); await loadList(); } catch (err) { $('#empty').hidden = false; $('#empty p').textContent = err.message; return; }
   const id = +new URLSearchParams(location.search).get('id');
-  if (id) await open(id);
+  if (id) { await open(id); if (cur && new URLSearchParams(location.search).has('medium')) MORE.medium().catch(err => toast(err.message)); }
   else if (new URLSearchParams(location.search).has('new')) { history.replaceState(null, '', location.pathname); $('#empty').hidden = false; await newStory(); }
   else { $('#empty').hidden = false; if (innerWidth > 1100) toggleSide(true); }
   if (!cur && list.length && innerWidth > 1100) toggleSide(true);

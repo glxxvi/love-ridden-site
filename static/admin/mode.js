@@ -101,12 +101,13 @@ function sections() {
     const st = a ? (a.status === 'published' && a.publish_at > Date.now() / 1000 ? 'Scheduled' : { published: 'Live', draft: 'Draft', unpublished: 'Taken down' }[a.status] || a.status) : '';
     out.push(`<div class="lra-sec"><h4>This story</h4><p>From the story editor${st ? ' · ' + st : ''}</p><div class="lra-row">
       <a class="lra-b solid" href="${edit(ctx.articleId)}">Edit</a>
+      ${a && a.status === 'published' ? `<a class="lra-b" href="${edit(ctx.articleId)}&medium=1">Medium version</a>` : ''}
       ${a && a.status === 'published' ? '<button class="lra-b" data-a="takedown">Take down</button>' : ''}
       <button class="lra-b bad" data-a="delete-article">Delete</button></div></div>`);
   } else if (ctx.repoStory) {
     const h = hidden.find(x => x.path === ctx.served);
     out.push(`<div class="lra-sec"><h4>This story</h4><p>${h ? (h.remove ? 'Deleted: its file comes out of the site at the next build.' : 'Hidden from visitors.') : "Written in the site files, so it's changed there. You can hide or delete it here."}</p><div class="lra-row">
-      ${h ? '<button class="lra-b solid" data-a="unhide">Bring it back</button>' : '<button class="lra-b" data-a="hide">Hide</button><button class="lra-b bad" data-a="delete-repo">Delete</button>'}</div></div>`);
+      ${h ? '<button class="lra-b solid" data-a="unhide">Bring it back</button>' : '<button class="lra-b" data-a="medium">Medium version</button><button class="lra-b" data-a="hide">Hide</button><button class="lra-b bad" data-a="delete-repo">Delete</button>'}</div></div>`);
   }
   if (!ctx.articleId && !ctx.repoStory && document.querySelector('.lra-tools')) out.push('<div class="lra-sec"><h4>Stories on this page</h4><p>Each story has Edit, Take down or Hide buttons in its corner. Hidden stories stay here, faded, so you can bring them back.</p></div>');
   if (ctx.school) out.push(`<div class="lra-sec"><h4>${esc(ctx.school === 'san-augustine-wolves' && !onPines ? 'San Augustine' : 'This school')}</h4><p>Add, fix or remove games in its history. Changes go in a batch you submit from Admin.</p><div class="lra-row"><a class="lra-b" href="${MAIN}/admin/#history:${esc(ctx.school)}">Edit game history</a>${onPines ? '' : `<a class="lra-b" href="${location.protocol}//pines.loveridden.com/schools/${esc(ctx.school)}/">PINES page</a>`}</div></div>`);
@@ -132,6 +133,11 @@ function lockOf() {
 const ACTIONS = {
   async takedown() { if (!await ask('Take down this story?', 'It comes off PINES, The Wolf Den and tickers right away. It stays in the editor as a draft.', 'Take down')) return; await api(`/api/admin/articles/${ctx.articleId}/unpublish`, 'POST', {}); location.href = `${MAIN}/admin/editor/?id=${ctx.articleId}`; },
   async 'delete-article'() { if (!await ask('Delete this story?', "It comes off the site right away and the next build removes its page. This can't be undone here.", 'Delete', true)) return; await api(`/api/admin/articles/${ctx.articleId}`, 'DELETE', {}); location.href = '/'; },
+  // the Medium copy of a story built from the site files (editor stories open it in the editor, where edits save with the story)
+  async medium() {
+    if (!window.LRMedium) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/admin/medium.js'; s.onload = ok; s.onerror = () => no(new Error('Couldn\'t load the Medium tool.')); document.head.append(s); });
+    say(LRMedium.openFromPage() ? '' : 'No story found on this page.');
+  },
   async hide() { await api('/api/admin/hidden', 'POST', { path: ctx.served, note: ctx.title }); location.reload(); },
   async 'delete-repo'() { if (!await ask('Delete this story?', 'Visitors stop seeing it right away. The next build deletes its file from the site (git keeps a copy). Until then you can bring it back.', 'Delete', true)) return; await api('/api/admin/hidden', 'POST', { path: ctx.served, note: ctx.title, remove: true }); location.reload(); },
   async unhide() { await api('/api/admin/hidden', 'DELETE', { path: ctx.served }); location.reload(); },
