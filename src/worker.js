@@ -4,6 +4,7 @@ import { articlesApi, articlePage, mediaFile, recentArticles } from './articles.
 import { hiddenApi, isHidden, hiddenUrls, notAvailable } from './hidden.js';
 import { record, activityApi } from './activity.js';
 import { shareApi } from './share.js';
+import { buildsApi, buildReport, scheduledBuild } from './builds.js';
 
 // Love Ridden site worker
 // Runs in front of the static site (public/). Handles accounts, admin tools,
@@ -242,7 +243,8 @@ async function api(req, env, url) {
   const path = url.pathname.replace(/\/+$/, '');
   const m = req.method;
   const write = m !== 'GET' && m !== 'HEAD';
-  if (write) checkOrigin(req, env, url);
+  // the cloud build's report carries BUILD_KEY instead of a browser origin
+  if (write && path !== '/api/build/report') checkOrigin(req, env, url);
 
   const { user, tokenHash, setCookie, clear } = await currentUser(req, env, url);
   const withCookie = res => {
@@ -258,6 +260,8 @@ async function api(req, env, url) {
   // --- public ---
   // Score card data for finals and stories (src/share.js)
   if (path.startsWith('/api/cards/')) return withCookie(await shareApi(path, m, req, env, { json, fail, body, now }));
+  // the cloud build reporting progress (src/builds.js; checked with BUILD_KEY)
+  if (path === '/api/build/report' && m === 'POST') return await buildReport(req, env, { json, fail });
 
   // Published editor articles (front page, The Wolf Den, anything that wants the newest stories)
   if (path === '/api/articles/recent' && m === 'GET') {
@@ -350,6 +354,7 @@ async function api(req, env, url) {
 
   // Admin -> Sharing: post stories and finals to social accounts (src/share.js)
   if (path.startsWith('/api/admin/share')) return await shareApi(path, m, req, env, { user, json, fail, body, now });
+  if (path.startsWith('/api/admin/builds')) { const r = await buildsApi(path, m, req, env, { user, json, fail, body }); if (r) return r; }
 
   // Admin -> Activity (src/activity.js)
   {
@@ -585,6 +590,8 @@ async function handle(req, env) {
 
 export default {
   fetch: (req, env) => handle(req, env),
+  // every 5 minutes (triggers.crons in wrangler.jsonc): start a site update if changes are waiting (src/builds.js)
+  scheduled: (event, env, ctx) => ctx.waitUntil(scheduledBuild(env)),
 };
 
 // exported for tests

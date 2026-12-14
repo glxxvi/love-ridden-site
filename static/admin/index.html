@@ -26,6 +26,7 @@
     <button role="tab" id="tab-locks" aria-controls="p-locks" aria-selected="false">Locked pages</button>
     <button role="tab" id="tab-home" aria-controls="p-home" aria-selected="false">Homepage</button>
     <button role="tab" id="tab-share" aria-controls="p-share" aria-selected="false">Sharing</button>
+    <button role="tab" id="tab-builds" aria-controls="p-builds" aria-selected="false">Site updates <span class="pill" id="bdN" hidden></span></button>
     <button role="tab" id="tab-activity" aria-controls="p-activity" aria-selected="false">Activity <span class="pill" id="actN" hidden></span></button>
   </div>
 
@@ -159,6 +160,26 @@
     </div>
   </section>
 
+  <!-- Site updates (src/builds.js, .github/workflows/site-build.yml) -->
+  <section id="p-builds" role="tabpanel" aria-labelledby="tab-builds" hidden>
+    <style>
+      .bd-now{border:1px solid var(--line);padding:14px;margin-top:12px}
+      .bd-list{list-style:none;padding:0;margin:10px 0 0}
+      .bd-list li{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:start}
+      .bd-list .t{font-weight:700}.bd-list .m{font-size:14px;color:var(--mute)}
+      .bd-st{font-size:13px;font-weight:700;padding:2px 8px;border:1px solid var(--line);white-space:nowrap}
+      .bd-st.done{color:var(--ok);border-color:currentColor}.bd-st.failed{color:#ff8a80;border-color:currentColor}.bd-st.run{color:#e7c25b;border-color:currentColor}
+      .bd-list .undone .t{text-decoration:line-through;opacity:.7}
+      .bd-setup ol{padding-left:20px;line-height:1.55;font-size:15px}.bd-setup code{word-break:break-all}
+    </style>
+    <div class="panel">
+      <h2>Site updates</h2>
+      <p class="muted">Published stories, submitted game history and deleted pages need a build before they show everywhere. When this is on, the site checks every 5 minutes and, if anything is waiting, builds and puts it live in the cloud (about 3 minutes). Your computer doesn't need to be on.</p>
+      <div id="bdBody"><p class="muted">Loading…</p></div>
+      <p class="msg" id="bdMsg"></p>
+    </div>
+  </section>
+
   <!-- Activity -->
   <section id="p-activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
     <style>
@@ -238,7 +259,7 @@ const say = (el, text, ok) => { el.textContent = text; el.className = 'msg ' + (
 const when = t => t ? new Date(t * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Never';
 
 // tabs (kept in the #hash so a reload lands on the same tab)
-const tabs = ['scores', 'history', 'ticker', 'users', 'locks', 'home', 'share', 'activity'];
+const tabs = ['scores', 'history', 'ticker', 'users', 'locks', 'home', 'share', 'builds', 'activity'];
 const pick = t => { tabs.forEach(x => { $('#tab-' + x).setAttribute('aria-selected', x === t); $('#p-' + x).hidden = x !== t; }); if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t); };
 tabs.forEach(t => $('#tab-' + t).onclick = () => pick(t));
 // #history:<school-id> (from admin mode on a school page) opens that school's history
@@ -709,6 +730,55 @@ $('#a-more').addEventListener('click', () => loadActivity(true));
 async function fillActivityPeople() { try { const { users } = await api('/api/admin/users'); $('#a-user').insertAdjacentHTML('beforeend', users.map(u => `<option value="${u.id}">${esc(u.name || u.email)}</option>`).join('')); } catch {} }
 
 if (hashTab === 'share') loadShare();
+
+// ---------- site updates ----------
+let BD = null, bdT = null;
+const bdState = b => b.undone ? ['Taken back off', ''] : b.status === 'done' ? [b.kind === 'rollback' ? 'Rolled back' : 'Live', 'done'] : b.status === 'failed' ? ['Failed', 'failed'] : b.status === 'nothing' ? ['No changes', ''] : [b.status === 'running' ? 'Building…' : 'Waiting to start…', 'run'];
+async function loadBuilds() {
+  clearTimeout(bdT);
+  try { BD = await api('/api/admin/builds'); } catch (err) { $('#bdBody').innerHTML = ''; say($('#bdMsg'), err.message); return; }
+  const s = BD.settings, p = BD.pending, running = BD.builds.some(b => b.status === 'queued' || b.status === 'running');
+  $('#bdN').textContent = p.total; $('#bdN').hidden = !p.total;
+  if (!BD.configured) {
+    $('#bdBody').innerHTML = `<div class="bd-setup"><p><b>Not set up yet.</b> ${p.total ? `Waiting for a build: ${esc(p.summary)}.` : ''}</p>
+<ol>
+<li>GitHub → your profile → Settings → Developer settings → Fine-grained tokens → Generate new token. Repository access: only <code>${esc(BD.repo)}</code>. Permissions: <b>Actions: Read and write</b>. Copy the token.</li>
+<li>On your computer, in the site folder: <code>npx wrangler secret put GH_TOKEN</code> and paste it.</li>
+<li>Make a build key (any long random string) and run <code>npx wrangler secret put BUILD_KEY</code> with it.</li>
+<li>Cloudflare → My Profile → API Tokens → Create Token → "Edit Cloudflare Workers" template, and add <b>Account → D1 → Edit</b>. Copy it, and your Account ID (on the Workers overview page).</li>
+<li>GitHub → the repository → Settings → Secrets and variables → Actions → New repository secret, three times: <code>CLOUDFLARE_API_TOKEN</code>, <code>CLOUDFLARE_ACCOUNT_ID</code>, and <code>BUILD_KEY</code> (the same value as step 3).</li>
+<li>Reload this page.</li></ol></div>`;
+    return;
+  }
+  const rows = BD.builds.map(b => {
+    const [label, cls] = bdState(b);
+    const what = b.kind === 'rollback' ? `Put the site back to before update #${b.target}` : esc(b.summary || 'Site update');
+    const who = b.reason === 'auto' ? 'Automatic' : esc(b.requested_by || '');
+    return `<li class="${b.undone ? 'undone' : ''}"><div><div class="t">#${b.id} · ${what}</div>
+      <div class="m">${who} · ${when(b.requested_at)}${b.id === BD.liveId ? ' · <b>what\'s live now</b>' : ''}${b.run_url ? ` · <a href="${esc(b.run_url)}" target="_blank" rel="noopener">Details on GitHub</a>` : ''}</div>
+      ${b.error ? `<div class="m" style="color:#ff8a80">${esc(b.error)}</div>` : ''}</div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><span class="bd-st ${cls}">${label}</span>${b.canRollback ? `<button class="btn small" data-rb="${b.id}">Put the site back to before this</button>` : ''}</div></li>`;
+  }).join('');
+  $('#bdBody').innerHTML = `<div class="bd-now">
+      <label class="check" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="bdAuto" style="width:20px;min-height:20px" ${s.auto ? 'checked' : ''}> Update the site automatically</label>
+      ${!s.auto && s.pausedReason ? `<p class="muted" style="margin:6px 0 0">Paused: ${esc(s.pausedReason)}</p>` : ''}
+      <p style="margin:10px 0">${p.total ? `Waiting for a build: <b>${esc(p.summary)}</b>.` : 'Nothing is waiting. Everything submitted is live.'}</p>
+      <div class="row"><button class="btn solid" id="bdGo" ${running ? 'disabled' : ''}>${running ? 'Building…' : p.total ? 'Build now' : 'Rebuild now'}</button></div>
+    </div>
+    <h3 style="margin-top:22px">Recent updates</h3>
+    <p class="muted">If an update breaks something or puts wrong information up, use "Put the site back to before this". The site goes back to how it was a minute or two later, and automatic updates pause so the same change isn't put straight back. Then fix the cause (undo the change in History, or edit or take down the story) and turn updates back on. It puts back the site as it was then, code included: if you deployed code changes since, run deploy.cmd again afterward.</p>
+    ${rows ? `<ul class="bd-list">${rows}</ul>` : '<p class="muted">No updates yet.</p>'}`;
+  $('#bdAuto').onchange = async e => { try { await api('/api/admin/builds/settings', 'PUT', { auto: e.target.checked }); say($('#bdMsg'), e.target.checked ? 'Automatic updates are on.' : 'Automatic updates are paused.', true); loadBuilds(); } catch (err) { say($('#bdMsg'), err.message); e.target.checked = !e.target.checked; } };
+  $('#bdGo').onclick = async () => { try { await api('/api/admin/builds', 'POST', {}); say($('#bdMsg'), 'Update started. It usually takes 2 or 3 minutes.', true); loadBuilds(); } catch (err) { say($('#bdMsg'), err.message); } };
+  $('#bdBody').querySelectorAll('[data-rb]').forEach(b => b.onclick = async () => {
+    const ok = await ask(`Put the site back to before update #${b.dataset.rb}?`, '<p>Everything live goes back to how it was just before that update, including any later updates. Automatic updates pause until you turn them back on.</p><p>The changes themselves stay in History and the editor, so you can fix them first.</p>', [['Cancel', false], ['Put it back', true, 'solid']]);
+    if (!ok) return;
+    try { await api(`/api/admin/builds/${b.dataset.rb}/rollback`, 'POST', {}); say($('#bdMsg'), 'Rolling back. It takes a minute or two.', true); loadBuilds(); } catch (err) { say($('#bdMsg'), err.message); }
+  });
+  if (running && !$('#p-builds').hidden) bdT = setTimeout(loadBuilds, 15000);
+}
+$('#tab-builds').addEventListener('click', loadBuilds);
+if (hashTab === 'builds') loadBuilds(); else api('/api/admin/builds').then(r => { $('#bdN').textContent = r.pending.total; $('#bdN').hidden = !r.pending.total; }).catch(() => {});
 Promise.all([fillActivityPeople(), loadUsers().then(() => hashTab === 'activity' ? loadActivity().then(() => setTimeout(seenActivity, 1500)) : activityCount()), loadScores(), loadTickerAdmin(), loadLocks(), loadContent(), loadSchools().then(() => { if (hashTab === 'history' && hashTeam && byId.has(hashTeam)) { $('#hSchool').value = label(byId.get(hashTeam)); loadHistory(hashTeam); } }), loadEdits()]).catch(err => { document.querySelector('main').insertAdjacentHTML('beforeend', `<p class="msg bad">${esc(err.message)}</p>`); });
 }
 </script>

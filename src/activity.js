@@ -7,7 +7,7 @@ import { storyPath } from './story-paths.js';
 const SITE = 'https://pines.loveridden.com';
 const FOLD = new Set(['story.edit', 'live.update', 'home.edit', 'ticker.defaults', 'history.draft', 'photo.upload']); // folded when repeated
 const FOLD_SECS = 30 * 60;
-const SKIP = [/^\/api\/admin\/share\/preview$/, /^\/api\/(login|logout|setup|me)$/, /^\/api\/account\//, /^\/api\/ticker\/prefs$/, /^\/api\/admin\/articles\/render$/, /^\/api\/admin\/activity/];
+const SKIP = [/^\/api\/admin\/builds/, /^\/api\/admin\/share\/preview$/, /^\/api\/(login|logout|setup|me)$/, /^\/api\/account\//, /^\/api\/ticker\/prefs$/, /^\/api\/admin\/articles\/render$/, /^\/api\/admin\/activity/];
 
 const parse = s => { try { return JSON.parse(s); } catch { return null; } };
 const nm = (byId, id) => (byId && byId.get(id) ? byId.get(id).n : id);

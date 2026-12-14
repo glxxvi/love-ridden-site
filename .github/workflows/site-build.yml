@@ -1,0 +1,127 @@
+# Automatic site updates. The site starts this (src/builds.js) when stories, game history or deleted pages are
+# waiting for a build, and Admin → Site updates can start it or roll back with it. It does what build.cmd and
+# deploy.cmd do on your computer, commits the synced files to main, and reports back to Admin → Site updates.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   Workers Scripts: Edit and D1: Edit on your account
+#   CLOUDFLARE_ACCOUNT_ID  your Cloudflare account ID
+#   BUILD_KEY              the same value as the Worker secret BUILD_KEY
+name: Site update
+
+on:
+  repository_dispatch:
+    types: [site-build]
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "update, or rollback"
+        default: update
+      version:
+        description: "rollback only: the Worker version to put back live"
+        required: false
+
+# one at a time, in order
+concurrency:
+  group: site-build
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BUILD_KEY: ${{ secrets.BUILD_KEY }}
+      BUILD_ID: ${{ github.event.client_payload.build_id }}
+      KIND: ${{ github.event.client_payload.kind || inputs.kind || 'update' }}
+      VERSION: ${{ github.event.client_payload.version || inputs.version }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true   # the PaperMod theme
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the request
+        run: |
+          if [ -n "$BUILD_ID" ] && ! [[ "$BUILD_ID" =~ ^[0-9]+$ ]]; then echo "Bad build id"; exit 1; fi
+          if [ "$KIND" != "update" ] && [ "$KIND" != "rollback" ]; then echo "Unknown kind"; exit 1; fi
+          npm install -g wrangler@4
+          node scripts/cloud-build.mjs report running
+
+      # ---------- roll back: put an earlier Worker version back live ----------
+      - name: Roll back
+        if: env.KIND == 'rollback'
+        run: |
+          node scripts/cloud-build.mjs rollback "$VERSION"
+          node scripts/cloud-build.mjs report done --version "$VERSION"
+
+      # ---------- update: build.cmd + deploy.cmd ----------
+      - uses: peaceiris/actions-hugo@v3
+        if: env.KIND == 'update'
+        with:
+          hugo-version: "0.162.1"
+          extended: true
+
+      - name: Remember the live version (what Roll back returns to)
+        if: env.KIND == 'update'
+        run: echo "PREV_VERSION=$(node scripts/cloud-build.mjs active)" >> "$GITHUB_ENV"
+
+      - name: Pull changes from the site and build
+        if: env.KIND == 'update'
+        run: |
+          node scripts/sync-edits.mjs
+          node scripts/sync-articles.mjs
+          node scripts/pines-data.mjs
+          hugo
+          hugo -s pines --cleanDestinationDir
+
+      - name: Save the synced files to main
+        if: env.KIND == 'update'
+        run: |
+          git config user.name "Site update"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "CHANGED=no" >> "$GITHUB_ENV"
+            echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "CHANGED=yes" >> "$GITHUB_ENV"
+          git commit -q -m "Site update ${BUILD_ID:+#$BUILD_ID} (automatic)"
+          # someone may have pushed while this ran; their commits go first
+          if ! git push origin HEAD:main; then
+            if git pull --rebase origin main && git push origin HEAD:main; then echo "Pushed after catching up."; else
+              git rebase --abort 2>/dev/null || true
+              git push origin "HEAD:refs/heads/site-update-${BUILD_ID:-$GITHUB_RUN_ID}"
+              echo "::error::Couldn't add the update to main, so it's saved on the branch site-update-${BUILD_ID:-$GITHUB_RUN_ID}. Merge it, then build again."
+              exit 1
+            fi
+          fi
+          echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v4
+        if: env.KIND == 'update'
+        with:
+          path: .indexnow.json
+          key: indexnow-${{ github.run_id }}
+          restore-keys: indexnow-
+
+      # always deploys, so a deploy that failed last time goes out now
+      - name: Deploy
+        if: env.KIND == 'update'
+        run: |
+          npx wrangler deploy
+          node scripts/indexnow.mjs || true
+          node scripts/cloud-build.mjs report done --changed "$CHANGED" --commit "$COMMIT" --prev "$PREV_VERSION" --version "$(node scripts/cloud-build.mjs active)"
+
+      - name: Report a failure
+        if: failure()
+        run: node scripts/cloud-build.mjs report failed --error "A step failed. Open the run for details." || true
