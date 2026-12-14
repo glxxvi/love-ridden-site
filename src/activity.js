@@ -64,14 +64,14 @@ export function describe(path, m, b, r, pre, byId) {
   if (path === '/api/admin/share' && m === 'POST') {
     const done = (r.results || []).filter(x => x.status === 'posted'), bad = (r.results || []).filter(x => x.status === 'failed');
     if (!done.length && !bad.length) return null;
-    const names = l => l.map(x => ({ facebook: 'Facebook', threads: 'Threads', bluesky: 'Bluesky', mastodon: 'Mastodon', x: 'X' }[x.platform] || x.platform)).join(', ');
+    const names = l => l.map(x => ({ facebook: 'Facebook', threads: 'Threads', bluesky: 'Bluesky', mastodon: 'Mastodon', x: 'X', instagram: 'Instagram' }[x.platform] || x.platform)).join(', ');
     return { kind: 'share', action: 'share.post', summary: `${done.length ? `Shared “${r.title}” to ${names(done)}` : `Couldn't share “${r.title}”`}${bad.length && done.length ? `; failed on ${names(bad)}` : bad.length ? ` to ${names(bad)}` : ''}`, target: `${b.kind === 'story' ? 'article' : b.kind === 'final' ? 'game' : 'live'}:${b.id}`, link: (done[0] && done[0].post_url) || '' };
   }
   if ((x = path.match(/^\/api\/admin\/share\/accounts\/([a-z]+)$/))) {
-    const label = { facebook: 'Facebook', threads: 'Threads', bluesky: 'Bluesky', mastodon: 'Mastodon', x: 'X' }[x[1]] || x[1];
+    const label = { facebook: 'Facebook', threads: 'Threads', bluesky: 'Bluesky', mastodon: 'Mastodon', x: 'X', instagram: 'Instagram' }[x[1]] || x[1];
     return m === 'DELETE' ? { kind: 'share', action: 'share.disconnect', summary: `Disconnected ${label}`, target: 'share' } : { kind: 'share', action: 'share.connect', summary: `Connected ${label}${r.account ? ` (${r.account})` : ''}`, target: 'share' };
   }
-  if (path === '/api/admin/share/meta') return { kind: 'share', action: 'share.meta', summary: `Saved the Meta app for ${r.which === 'threads' ? 'Threads' : 'Facebook'} sign-in`, target: 'share' };
+  if (path === '/api/admin/share/meta') return { kind: 'share', action: 'share.meta', summary: `Saved the ${r.label || r.which} app for sign-in`, target: 'share' };
   if (path === '/api/admin/share/settings') return { kind: 'share', action: 'share.settings', summary: `Changed automatic sharing: stories to ${(r.settings && r.settings.stories.join(', ')) || 'nowhere'}, finals to ${(r.settings && r.settings.finals.join(', ')) || 'nowhere'}`, target: 'share' };
   if (path === '/api/admin/media' && m === 'POST') return { kind: 'photo', action: 'photo.upload', summary: `Uploaded photos${b.credit ? ` (${b.credit})` : ''}`, target: b.articleId ? `article:${b.articleId}` : 'media', link: r.src || '' };
   if (path === '/api/admin/article-templates' && m === 'POST') return { kind: 'story', action: 'template.add', summary: `Saved a story template: “${b.name}”`, target: 'templates' };

@@ -706,7 +706,7 @@ const MORE = {
     await save();
     let info, pv;
     try { [info, pv] = await Promise.all([api('/api/admin/share'), api('/api/admin/share/preview', 'POST', { kind: 'story', id: cur.id })]); } catch (err) { return toast(err.message); }
-    const on = info.platforms.filter(p => p.connected);
+    const on = info.platforms.filter(p => p.connected && !p.needsImage);
     if (!on.length) return dialog('No accounts connected', '<p>Connect PINES\' social accounts in Admin → Sharing first.</p>', [{ label: 'OK' }]);
     const done = new Set(info.recent.filter(r => r.kind === 'story' && r.ref === String(cur.id) && r.status === 'posted').map(r => r.platform));
     const body = `<p class="muted">Edit the text for each account. Readers see the link as a preview card where the platform supports it.</p>` + on.map(p => `<label class="check"><input type="checkbox" data-sp="${p.id}" ${done.has(p.id) ? '' : 'checked'}> ${esc(p.label)}${done.has(p.id) ? ' <span class="muted">(already shared)</span>' : ''}</label><textarea data-st="${p.id}" rows="4">${esc(pv.texts[p.id])}</textarea>`).join('');

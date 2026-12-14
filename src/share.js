@@ -12,7 +12,7 @@
 //   Bluesky        BSKY_HANDLE, BSKY_APP_PASSWORD
 //   Mastodon       MASTODON_URL, MASTODON_TOKEN
 //   X              X_API_KEY, X_API_SECRET, X_ACCESS_TOKEN, X_ACCESS_SECRET
-// Instagram needs a picture (JPEG) with every post, so it waits for the card image.
+//   Instagram      IG_USER_ID, IG_TOKEN (connects now; posts once there's a JPEG picture to post)
 import { schoolMap, pathOf } from './articles.js';
 import { teamColor, PALETTE } from './team-theme.js';
 import { SPORTS, ROUNDS } from './story-paths.js';
@@ -26,6 +26,8 @@ export const PLATFORMS = {
   bluesky:  { label: 'Bluesky', keys: ['BSKY_HANDLE', 'BSKY_APP_PASSWORD'], limit: 300 },
   mastodon: { label: 'Mastodon', keys: ['MASTODON_URL', 'MASTODON_TOKEN'], limit: 500 },
   x:        { label: 'X', keys: ['X_API_KEY', 'X_API_SECRET', 'X_ACCESS_TOKEN', 'X_ACCESS_SECRET'], limit: 280 },
+  // every Instagram post needs a JPEG picture: connected now, posts once score cards have pictures
+  instagram: { label: 'Instagram', keys: ['IG_USER_ID', 'IG_TOKEN'], limit: 2200, needsImage: true },
 };
 const connected = (E, p) => !!((p === 'x' && E.X_OAUTH2_TOKEN) || PLATFORMS[p].keys.every(k => E[k]));
 
@@ -187,7 +189,18 @@ async function postX(env, text) {
   const b = await json(r); if (!r.ok || !b.data) fail(r, b);
   return `https://x.com/i/web/status/${b.data.id}`;
 }
-const POST = { facebook: postFacebook, threads: postThreads, bluesky: postBluesky, mastodon: postMastodon, x: postX };
+// Instagram: a picture post (the caption carries the text). Needs card.imageJpeg, a public JPEG address.
+async function postInstagram(env, text, link, card) {
+  if (!card.imageJpeg) throw new Error('Instagram needs a picture with every post. It starts once score cards have pictures.');
+  const base = `https://graph.instagram.com/v21.0/${env.IG_USER_ID}`;
+  let r = await fetch(`${base}/media`, { method: 'POST', body: new URLSearchParams({ image_url: card.imageJpeg, caption: text, access_token: env.IG_TOKEN }) });
+  let b = await json(r); if (!r.ok || !b.id) fail(r, b);
+  r = await fetch(`${base}/media_publish`, { method: 'POST', body: new URLSearchParams({ creation_id: b.id, access_token: env.IG_TOKEN }) });
+  b = await json(r); if (!r.ok || !b.id) fail(r, b);
+  const p = await json(await fetch(`https://graph.instagram.com/v21.0/${b.id}?fields=permalink&access_token=${encodeURIComponent(env.IG_TOKEN)}`)).catch(() => ({}));
+  return p.permalink || '';
+}
+const POST = { facebook: postFacebook, threads: postThreads, bluesky: postBluesky, mastodon: postMastodon, x: postX, instagram: postInstagram };
 export const _testing = { POST, postText, fit, saveAccounts, refreshX };
 
 // ---------- settings and API ----------
@@ -214,21 +227,25 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
 
   if (path === '/api/admin/share' && m === 'GET') {
     const { results } = await env.DB.prepare('SELECT s.*, u.name AS by_name FROM shares s LEFT JOIN users u ON u.id = s.user_id ORDER BY s.id DESC LIMIT 60').all().catch(() => ({ results: [] }));
-    const { E, acc } = await creds(env).catch(() => ({ E: {}, acc: {} }));
+    let { E, acc } = await creds(env).catch(() => ({ E: {}, acc: {} }));
+    // 60-day sign-ins (Threads, Instagram) renew when an admin opens Sharing in their last week
+    const soon = Date.now() / 1000 + 7 * 86400;
+    if (acc.threads && acc.threads.expires && acc.threads.expires < soon) { await refreshThreads(env, acc).catch(() => {}); ({ E, acc } = await creds(env)); }
+    if (acc.instagram && acc.instagram.expires && acc.instagram.expires < soon) { await refreshInstagram(env, acc).catch(() => {}); ({ E, acc } = await creds(env)); }
     const origin = new URL(req.url).origin;
     return out({
-      platforms: Object.entries(PLATFORMS).map(([id, p]) => ({ id, label: p.label, connected: connected(E, id), keys: p.keys,
+      platforms: Object.entries(PLATFORMS).map(([id, p]) => ({ id, label: p.label, connected: connected(E, id), keys: p.keys, needsImage: !!p.needsImage,
         source: p.keys.every(k => env[k]) ? 'secret' : acc[id] && acc[id].keys ? 'page' : '', account: (acc[id] && acc[id].name) || '',
         choices: id === 'facebook' && acc.facebook && acc.facebook.choices ? acc.facebook.choices.map(c => ({ id: c.id, name: c.name })) : undefined,
         expires: (acc[id] && acc[id].expires) || null })),
       meta: { facebook: !!(acc.meta && acc.meta.facebook), threads: !!(acc.meta && acc.meta.threads),
-        x: !!(acc.meta && acc.meta.x), xOauth2: !!(acc.x && acc.x.oauth2),
-        redirects: { facebook: `${origin}/api/admin/share/oauth/facebook/callback`, threads: `${origin}/api/admin/share/oauth/threads/callback`, x: `${origin}/api/admin/share/oauth/x/callback` } },
+        x: !!(acc.meta && acc.meta.x), xOauth2: !!(acc.x && acc.x.oauth2), instagram: !!(acc.meta && acc.meta.instagram),
+        redirects: { facebook: `${origin}/api/admin/share/oauth/facebook/callback`, threads: `${origin}/api/admin/share/oauth/threads/callback`, x: `${origin}/api/admin/share/oauth/x/callback`, instagram: `${origin}/api/admin/share/oauth/instagram/callback` } },
       settings: await getSettings(env), recent: results || [], keysReady: !!env.SETUP_KEY,
     });
   }
   if (path === '/api/admin/share/settings' && m === 'PUT') {
-    const b = await body(req), list = x => (Array.isArray(x) ? [...new Set(x)].filter(p => PLATFORMS[p]) : []);
+    const b = await body(req), list = x => (Array.isArray(x) ? [...new Set(x)].filter(p => PLATFORMS[p] && !PLATFORMS[p].needsImage) : []);
     const v = { stories: list(b.stories), finals: list(b.finals), hashtags: b.hashtags !== false };
     await env.DB.prepare('INSERT INTO content (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by')
       .bind(SETTINGS_KEY, JSON.stringify(v), now(), user.id).run();
@@ -249,6 +266,8 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
     const want = (Array.isArray(b.platforms) ? b.platforms : b.auto ? (b.kind === 'story' ? settings.stories : settings.finals) : []).filter(p => PLATFORMS[p]);
     const results = [];
     for (const p of want) {
+      if (PLATFORMS[p].needsImage && !card.imageJpeg) { results.push({ platform: p, status: 'skipped', error: 'Waits for score card pictures.' }); continue; }
+      if (p === 'instagram' && acc.instagram && acc.instagram.expires && acc.instagram.expires < Date.now() / 1000 + 7 * 86400) { await refreshInstagram(env, acc).catch(() => {}); ({ E, acc } = await creds(env)); }
       if (p === 'threads' && acc.threads && acc.threads.expires && acc.threads.expires < Date.now() / 1000 + 7 * 86400) { await refreshThreads(env, acc).catch(() => {}); ({ E, acc } = await creds(env)); }
       if (p === 'x' && acc.x && acc.x.oauth2 && acc.x.expires < Date.now() / 1000 + 120) { await refreshX(env, acc).catch(() => {}); ({ E, acc } = await creds(env)); }
       if (!connected(E, p)) { results.push({ platform: p, status: 'skipped', error: `${PLATFORMS[p].label} isn't connected.` }); continue; }
@@ -268,7 +287,7 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
     return out({ ok: true, results, title: card.title || card.headline });
   }
   // ---- connecting accounts on the page ----
-  const am = path.match(/^\/api\/admin\/share\/accounts\/(facebook|threads|bluesky|mastodon|x)$/);
+  const am = path.match(/^\/api\/admin\/share\/accounts\/(facebook|threads|bluesky|mastodon|x|instagram)$/);
   if (am && m === 'PUT') {
     const p = am[1], b = await body(req), acc = await loadAccounts(env);
     // Facebook: pick one of the Pages found when signing in
@@ -295,15 +314,15 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
   }
   // Meta developer app (for the Facebook and Threads sign-in buttons)
   if (path === '/api/admin/share/meta' && m === 'PUT') {
-    const b = await body(req), which = ['threads', 'x'].includes(b.which) ? b.which : 'facebook';
+    const b = await body(req), which = ['threads', 'x', 'instagram'].includes(b.which) ? b.which : 'facebook';
     const id = String(b.appId || '').trim(), secret = String(b.appSecret || '').trim();
     if (which === 'x' ? (!/^[A-Za-z0-9_-]{10,100}$/.test(id) || secret.length < 20) : (!/^\d{6,20}$/.test(id) || secret.length < 16))
       return bad(400, which === 'x' ? 'Paste the OAuth 2.0 Client ID and Client Secret from the X developer portal (Keys and tokens).' : 'Paste the app ID (numbers only) and the app secret from the Meta developer dashboard.');
     const acc = await loadAccounts(env); acc.meta = { ...(acc.meta || {}), [which]: { id, secret } };
     await saveAccounts(env, acc, user);
-    return out({ ok: true, which });
+    return out({ ok: true, which, label: { facebook: 'Facebook', threads: 'Threads', x: 'X', instagram: 'Instagram' }[which] });
   }
-  const om = path.match(/^\/api\/admin\/share\/oauth\/(facebook|threads|x)\/(start|callback)$/);
+  const om = path.match(/^\/api\/admin\/share\/oauth\/(facebook|threads|x|instagram)\/(start|callback)$/);
   if (om && m === 'GET') return oauth(om[1], om[2], req, env, user);
   return bad(404, 'Not found.');
 }
@@ -317,6 +336,7 @@ const CHECK = {
   },
   async mastodon(k) { const b = await getJson(`${k.MASTODON_URL.replace(/\/+$/, '')}/api/v1/accounts/verify_credentials`, { headers: { authorization: `Bearer ${k.MASTODON_TOKEN}` } }); return '@' + b.acct; },
   async facebook(k) { const b = await getJson(`https://graph.facebook.com/v21.0/${encodeURIComponent(k.FB_PAGE_ID)}?fields=name&access_token=${encodeURIComponent(k.FB_PAGE_TOKEN)}`); return b.name; },
+  async instagram(k) { const b = await getJson(`https://graph.instagram.com/v21.0/me?fields=username&access_token=${encodeURIComponent(k.IG_TOKEN)}`); return '@' + b.username; },
   async threads(k) { const b = await getJson(`https://graph.threads.net/v1.0/me?fields=username&access_token=${encodeURIComponent(k.THREADS_TOKEN)}`); return '@' + b.username; },
   async x(k) {
     const url = 'https://api.x.com/2/users/me';
@@ -342,12 +362,14 @@ const back = (req, q) => new Response(null, { status: 302, headers: { location: 
 async function oauth(p, step, req, env, user) {
   const url = new URL(req.url), acc = await loadAccounts(env), app = acc.meta && acc.meta[p];
   const redirect = `${url.origin}/api/admin/share/oauth/${p}/callback`;
-  const LABEL = { facebook: 'Facebook', threads: 'Threads', x: 'X' }[p];
+  const LABEL = { facebook: 'Facebook', threads: 'Threads', x: 'X', instagram: 'Instagram' }[p];
   if (!app) return back(req, 'shareError=' + encodeURIComponent(`Save the ${LABEL} app ID and secret on the ${LABEL} card first.`));
   if (step === 'start') {
     const state = await stateFor(env, user);
     const to = p === 'facebook'
       ? `https://www.facebook.com/v21.0/dialog/oauth?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, state, scope: 'pages_show_list,pages_read_engagement,pages_manage_posts,business_management' })}`
+      : p === 'instagram'
+      ? `https://www.instagram.com/oauth/authorize?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, state, scope: 'instagram_business_basic,instagram_business_content_publish', response_type: 'code' })}`
       : p === 'x'
       ? `https://x.com/i/oauth2/authorize?${new URLSearchParams({ response_type: 'code', client_id: app.id, redirect_uri: redirect, state, scope: 'tweet.read tweet.write users.read offline.access', code_challenge: await pkce(env, state), code_challenge_method: 'S256' })}`
       : `https://threads.net/oauth/authorize?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, state, scope: 'threads_basic,threads_content_publish', response_type: 'code' })}`;
@@ -381,6 +403,15 @@ async function oauth(p, step, req, env, user) {
       await logConnect(env, user, 'Facebook', acc.facebook.name || 'pick a Page');
       return back(req, 'shareConnected=facebook');
     }
+    if (p === 'instagram') {
+      const short = await getJson('https://api.instagram.com/oauth/access_token', { method: 'POST', body: new URLSearchParams({ client_id: app.id, client_secret: app.secret, grant_type: 'authorization_code', redirect_uri: redirect, code }) });
+      const long = await getJson(`https://graph.instagram.com/access_token?${new URLSearchParams({ grant_type: 'ig_exchange_token', client_secret: app.secret, access_token: short.access_token })}`);
+      const me = await getJson(`https://graph.instagram.com/v21.0/me?fields=user_id,username&access_token=${encodeURIComponent(long.access_token)}`);
+      acc.instagram = { name: '@' + me.username, expires: Math.floor(Date.now() / 1000) + (long.expires_in || 5184000), keys: { IG_USER_ID: String(me.user_id || short.user_id || me.id), IG_TOKEN: long.access_token } };
+      await saveAccounts(env, acc, user);
+      await logConnect(env, user, 'Instagram', acc.instagram.name);
+      return back(req, 'shareConnected=instagram');
+    }
     if (p === 'x') {
       const t = await getJson('https://api.x.com/2/oauth2/token', { method: 'POST', headers: { authorization: 'Basic ' + btoa(`${app.id}:${app.secret}`), 'content-type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: await pkceVerifier(env, state), client_id: app.id }) });
@@ -412,6 +443,13 @@ async function refreshX(env, acc) {
   const t = await getJson('https://api.x.com/2/oauth2/token', { method: 'POST', headers: { authorization: 'Basic ' + btoa(`${app.id}:${app.secret}`), 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: acc.x.keys.X_OAUTH2_REFRESH, client_id: app.id }) });
   acc.x = { ...acc.x, expires: Math.floor(Date.now() / 1000) + (t.expires_in || 7200), keys: { X_OAUTH2_TOKEN: t.access_token, X_OAUTH2_REFRESH: t.refresh_token || acc.x.keys.X_OAUTH2_REFRESH } };
+  await saveAccounts(env, acc, null);
+}
+
+// Instagram sign-ins last 60 days too
+async function refreshInstagram(env, acc) {
+  const b = await getJson(`https://graph.instagram.com/refresh_access_token?${new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: acc.instagram.keys.IG_TOKEN })}`);
+  acc.instagram = { ...acc.instagram, expires: Math.floor(Date.now() / 1000) + (b.expires_in || 5184000), keys: { ...acc.instagram.keys, IG_TOKEN: b.access_token } };
   await saveAccounts(env, acc, null);
 }
 
