@@ -192,12 +192,13 @@ async function postX(env, text) {
 // Instagram: a picture post (the caption carries the text). Needs card.imageJpeg, a public JPEG address.
 async function postInstagram(env, text, link, card) {
   if (!card.imageJpeg) throw new Error('Instagram needs a picture with every post. It starts once score cards have pictures.');
-  const base = `https://graph.instagram.com/v21.0/${env.IG_USER_ID}`;
+  const host = env.IG_VIA === 'facebook' ? 'https://graph.facebook.com' : 'https://graph.instagram.com'; // linked to the Page, or its own sign-in
+  const base = `${host}/v21.0/${env.IG_USER_ID}`;
   let r = await fetch(`${base}/media`, { method: 'POST', body: new URLSearchParams({ image_url: card.imageJpeg, caption: text, access_token: env.IG_TOKEN }) });
   let b = await json(r); if (!r.ok || !b.id) fail(r, b);
   r = await fetch(`${base}/media_publish`, { method: 'POST', body: new URLSearchParams({ creation_id: b.id, access_token: env.IG_TOKEN }) });
   b = await json(r); if (!r.ok || !b.id) fail(r, b);
-  const p = await json(await fetch(`https://graph.instagram.com/v21.0/${b.id}?fields=permalink&access_token=${encodeURIComponent(env.IG_TOKEN)}`)).catch(() => ({}));
+  const p = await json(await fetch(`${host}/v21.0/${b.id}?fields=permalink&access_token=${encodeURIComponent(env.IG_TOKEN)}`)).catch(() => ({}));
   return p.permalink || '';
 }
 const POST = { facebook: postFacebook, threads: postThreads, bluesky: postBluesky, mastodon: postMastodon, x: postX, instagram: postInstagram };
@@ -235,7 +236,7 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
     const origin = new URL(req.url).origin;
     return out({
       platforms: Object.entries(PLATFORMS).map(([id, p]) => ({ id, label: p.label, connected: connected(E, id), keys: p.keys, needsImage: !!p.needsImage,
-        source: p.keys.every(k => env[k]) ? 'secret' : acc[id] && acc[id].keys ? 'page' : '', account: (acc[id] && acc[id].name) || '',
+        source: p.keys.every(k => env[k]) ? 'secret' : acc[id] && acc[id].keys ? 'page' : '', account: (acc[id] && acc[id].name) || '', via: (acc[id] && acc[id].via) || '',
         choices: id === 'facebook' && acc.facebook && acc.facebook.choices ? acc.facebook.choices.map(c => ({ id: c.id, name: c.name })) : undefined,
         expires: (acc[id] && acc[id].expires) || null })),
       meta: { facebook: !!(acc.meta && acc.meta.facebook), threads: !!(acc.meta && acc.meta.threads),
@@ -295,8 +296,18 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
       const pg = acc.facebook.choices.find(c => c.id === String(b.pageId));
       if (!pg) return bad(400, 'Pick one of your Pages.');
       acc.facebook = { name: pg.name, keys: { FB_PAGE_ID: pg.id, FB_PAGE_TOKEN: pg.token } };
+      const ig = await linkInstagram(env, acc, pg.id, pg.token);
       await saveAccounts(env, acc, user);
-      return out({ ok: true, platform: p, account: pg.name });
+      return out({ ok: true, platform: p, account: pg.name, instagram: ig });
+    }
+    // Instagram: use the one linked to the connected Facebook Page
+    if (p === 'instagram' && b.fromFacebook) {
+      const fb = acc.facebook && acc.facebook.keys;
+      if (!fb) return bad(400, 'Connect Facebook first.');
+      const ig = await linkInstagram(env, acc, fb.FB_PAGE_ID, fb.FB_PAGE_TOKEN);
+      if (!ig) return bad(400, 'No Instagram account is linked to the PINES Page yet, or Facebook hasn\'t been given Instagram access. Link them (Instagram settings or Meta Business Suite → Linked accounts), then press Connect with Facebook again and allow Instagram.');
+      await saveAccounts(env, acc, user);
+      return out({ ok: true, platform: p, account: `${ig}, through Facebook` });
     }
     const keys = {};
     for (const k of PLATFORMS[p].keys) { const v = String((b.keys || {})[k] || '').trim(); if (!v) return bad(400, `Fill in ${k}.`); keys[k] = v.slice(0, 600); }
@@ -325,6 +336,15 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
   const om = path.match(/^\/api\/admin\/share\/oauth\/(facebook|threads|x|instagram)\/(start|callback)$/);
   if (om && m === 'GET') return oauth(om[1], om[2], req, env, user);
   return bad(404, 'Not found.');
+}
+
+// The Instagram professional account linked to a Facebook Page, if any (posts with the Page's access)
+async function linkInstagram(env, acc, pageId, pageToken) {
+  const b = await getJson(`https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}?fields=instagram_business_account{id,username}&access_token=${encodeURIComponent(pageToken)}`).catch(() => ({}));
+  const ig = b.instagram_business_account;
+  if (!ig || !ig.id) return '';
+  acc.instagram = { name: '@' + (ig.username || 'instagram'), via: 'facebook', keys: { IG_USER_ID: ig.id, IG_TOKEN: pageToken, IG_VIA: 'facebook' } };
+  return acc.instagram.name;
 }
 
 // ---------- checking keys ----------
@@ -367,7 +387,7 @@ async function oauth(p, step, req, env, user) {
   if (step === 'start') {
     const state = await stateFor(env, user);
     const to = p === 'facebook'
-      ? `https://www.facebook.com/v21.0/dialog/oauth?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, state, scope: 'pages_show_list,pages_read_engagement,pages_manage_posts,business_management' })}`
+      ? `https://www.facebook.com/v21.0/dialog/oauth?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, state, scope: 'pages_show_list,pages_read_engagement,pages_manage_posts,business_management,instagram_basic,instagram_content_publish' })}`
       : p === 'instagram'
       ? `https://www.instagram.com/oauth/authorize?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, state, scope: 'instagram_business_basic,instagram_business_content_publish', response_type: 'code' })}`
       : p === 'x'
@@ -399,8 +419,10 @@ async function oauth(p, step, req, env, user) {
       }
       const choices = pages.map(x => ({ id: x.id, name: x.name, token: x.access_token }));
       acc.facebook = choices.length === 1 ? { name: choices[0].name, keys: { FB_PAGE_ID: choices[0].id, FB_PAGE_TOKEN: choices[0].token } } : { choices };
+      const ig = choices.length === 1 ? await linkInstagram(env, acc, choices[0].id, choices[0].token) : '';
       await saveAccounts(env, acc, user);
       await logConnect(env, user, 'Facebook', acc.facebook.name || 'pick a Page');
+      if (ig) await logConnect(env, user, 'Instagram', `${ig}, through Facebook`);
       return back(req, 'shareConnected=facebook');
     }
     if (p === 'instagram') {
