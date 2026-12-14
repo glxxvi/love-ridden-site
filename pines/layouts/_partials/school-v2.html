@@ -1,10 +1,11 @@
-{{- /* New school page (San Augustine first). Context: dict s, sum, id, dl, du, page */ -}}
+{{- /* School page for every program. Context: dict s, sum, id, dl, du */ -}}
 {{- $s := .s -}}{{- $sum := .sum -}}{{- $id := .id -}}
 {{- $team := "31 66 49" -}}{{- $alt := "" -}}{{- $ink := "light" -}}
-{{- with $sum }}{{ with .colors }}{{ $team = delimit .hero " " }}{{ $ink = .ink }}{{ with .alt }}{{ $alt = delimit . " " }}{{ end }}{{ end }}{{ end -}}
+{{- $altInk := "light" -}}
+{{- with $sum }}{{ with .colors }}{{ $team = delimit .hero " " }}{{ $ink = .ink }}{{ with .alt }}{{ $alt = delimit . " " }}{{ end }}{{ with .altInk }}{{ $altInk = . }}{{ end }}{{ end }}{{ end -}}
 {{- $roster := index (hugo.Data.rosters | default dict) $id -}}
 {{- $short := dict "1" "Bi-D" "2" "Area" "3" "Reg" "4" "Reg F" "5" "Semi" "6" "State" -}}
-<div class="sv ink-{{ $ink }}" style="--team:{{ $team | safeCSS }}{{ with $alt }};--alt:{{ . | safeCSS }}{{ end }}">
+<div class="sv ink-{{ $ink }} alt-{{ $altInk }}" style="--team:{{ $team | safeCSS }}{{ with $alt }};--alt:{{ . | safeCSS }}{{ end }}">
   <header class="sv-hero">
     <div class="wrap sv-hero-in">
       <nav class="crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › <a href="/schools/">Schools</a> › <a href="{{ .du }}">{{ .dl }}</a></nav>
@@ -39,6 +40,11 @@
   </header>
 
   <div class="wrap">
+  {{- /* a plain-language summary built from the data, for readers and search engines */ -}}
+  <p class="sv-intro">The {{ $s.n }} {{ $s.m }} play {{ partial "class-label.html" $s.cl }} football in {{ $.dl }}, Region {{ $s.r }}, out of {{ $s.c }}, Texas{{ with $s.co }} in {{ . }} County{{ end }}.
+    {{- with $s.st }} Home games are at {{ . }}{{ with $s.cap }}, which seats {{ lang.FormatNumber 0 . }}{{ end }}.{{ end }}
+    {{- with $sum }}{{ if .games }} The program is {{ partial "record.html" .all }} all-time over {{ .seasonCount }} seasons on record since {{ .first }}, with {{ .playoffs.apps }} playoff appearance{{ if ne (int .playoffs.apps) 1 }}s{{ end }}
+      {{- with .playoffs.titles }} and {{ if gt (len .) 1 }}state championships{{ else }}a state championship{{ end }} in {{ delimit . ", " " and " }}{{ end }}.{{ end }}{{ end }}</p>
   {{- with $sum }}{{ if .games }}
     {{- $cov := where (where site.RegularPages "Section" "stories") "Params.teams" "intersect" (slice $id) -}}
     {{ with $cov }}<section class="block"><h2>PINES coverage</h2><ul class="rows">{{ range .ByDate.Reverse }}{{ partial "row.html" . }}{{ end }}</ul></section>{{ end }}

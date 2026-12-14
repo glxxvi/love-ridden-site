@@ -377,3 +377,23 @@ article[style*="--accent"] .prose a{color:var(--accent)}
   .home-grid.one .lead .match{height:100%;min-height:300px}
   .home-grid.one .lead .txt{padding:32px 36px;align-self:center}
 }
+/* Story list pages (sport, season, week, playoffs) */
+.list-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.list-nav a{padding:8px 14px;border-radius:999px;background:var(--chip);color:var(--ink);text-decoration:none;font:600 14px var(--body)}
+.list-nav a:hover{background:var(--accent);color:var(--green-ink)}
+.list-h{font:400 26px/1.1 var(--disp);letter-spacing:.01em;margin:30px 0 8px}
+.story-crumbs{margin:0 0 10px}
+/* Front page: regional intro, featured programs, FAQ */
+.region-intro{max-width:70ch}
+.feat-h{font:700 15px var(--body);margin:22px 0 10px}
+.feat{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.feat a{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;font:600 14px/1.25 var(--body);background:var(--bg)}
+.feat a:hover{border-color:var(--accent)}
+.feat img{width:32px;height:32px;object-fit:contain;flex:none}
+.faq{margin:28px 0 10px}
+.faq h2{font:400 28px/1.1 var(--disp);letter-spacing:.01em;margin:0 0 10px}
+.faq details{border-bottom:1.5px solid var(--line);padding:12px 0}
+.faq summary{cursor:pointer;font:700 17px var(--body)}
+.faq details p{margin:10px 0 0;color:var(--mute);line-height:1.6;max-width:70ch}
+.sv-intro{max-width:72ch;font-size:17px;line-height:1.65;color:var(--mute);margin:22px 0 4px}
+.sv.alt-dark .flag.district{color:#151412}

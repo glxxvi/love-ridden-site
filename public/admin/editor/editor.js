@@ -428,6 +428,22 @@ $('#cssSrc').addEventListener('input', () => changed());
 $$('.snips [data-css]').forEach(b => b.addEventListener('click', () => { const t = $('#cssSrc'); t.value = (t.value.trim() ? t.value.trim() + '\n' : '') + b.dataset.css; changed(); }));
 $$('#htmlSrc, #cssSrc').forEach(t => t.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); const s = t.selectionStart; t.setRangeText('  ', s, t.selectionEnd, 'end'); changed(); } }));
 
+// ---------- sport, season, week, round (mirrors src/story-paths.js) ----------
+const SPAN = ['basketball', 'soccer'], FALL = ['football', 'volleyball'];
+function defaultSeason(sport) {
+  const d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1;
+  if (SPAN.includes(sport)) { const st = m >= 7 ? y : y - 1; return `${st}-${String((st + 1) % 100).padStart(2, '0')}`; }
+  return String(FALL.includes(sport) && m <= 2 ? y - 1 : y);
+}
+const seasonNow = () => (/^\d{4}(-\d{2})?$/.test($('#season').value.trim()) ? $('#season').value.trim() : defaultSeason($('#sport').value));
+const storyPath = () => `/${$('#sport').value}/${seasonNow()}/${$('#slug').value || (cur && cur.slug)}/`;
+const drawBase = () => { $('#slugBase').textContent = `pines.loveridden.com/${$('#sport').value}/${seasonNow()}/`; };
+$('#week').insertAdjacentHTML('beforeend', Array.from({ length: 16 }, (_, i) => `<option value="${i}">Week ${i}</option>`).join(''));
+$('#sport').addEventListener('change', () => { if (!cur || !cur.published_at) $('#season').value = defaultSeason($('#sport').value); drawBase(); changed(); });
+$('#season').addEventListener('input', () => { drawBase(); changed(); });
+$('#week').addEventListener('change', () => { if ($('#week').value) $('#round').value = ''; changed(); });
+$('#round').addEventListener('change', () => { if ($('#round').value) $('#week').value = ''; changed(); });
+
 // ---------- details ----------
 let teams = [];
 function drawTeams() {
@@ -502,6 +518,7 @@ function gather() {
     title: $('#title').value.trim(), slug: $('#slug').value.trim(), html, css: $('#cssSrc').value,
     data: {
       label: $('#label').value.trim(), district: $('#district').value.trim(), summary: $('#summary').value.trim(), author: $('#author').value.trim(), seoTitle: $('#seoTitle').value.trim(),
+      sport: $('#sport').value, season: seasonNow(), week: $('#week').value === '' ? null : +$('#week').value, round: $('#round').value,
       teams, featured: $('#featured').checked, hideDate: $('#hideDate').checked, game: gameNow(), template: cur ? cur.data.template || '' : '',
       image: lead ? { src: lead.src, alt: $('#leadAlt').value.trim(), caption: $('#leadCap').value.trim(), credit: $('#leadCredit').value.trim(), focus: $('#leadFocus').value } : null,
       theme: $('#stTeam').value,
@@ -513,8 +530,10 @@ function fill(a) {
   cur = a; const d = a.data || {};
   $('#title').value = a.title === 'Untitled story' ? '' : a.title; $('#summary').value = d.summary || ''; setTimeout(() => { fit($('#summary')); fit($('#title')); });
   $('#slug').value = a.slug; $('#slug').disabled = !!a.published_at;
-  $('#slugNote').textContent = a.published_at ? "Fixed now that it's been published, so links keep working." : 'Follows the headline until you change it.';
+  $('#slugNote').textContent = a.published_at ? "Sport, season and address are fixed now that it's been published, so links keep working." : 'Follows the headline until you change it.';
   cur.autoSlug = !a.published_at && a.slug === slugify(a.title);
+  $('#sport').value = d.sport || 'football'; $('#season').value = d.season || defaultSeason($('#sport').value); $('#week').value = d.week == null ? '' : String(d.week); $('#round').value = d.round || '';
+  $('#sport').disabled = $('#season').disabled = !!a.published_at; drawBase();
   $('#label').value = d.label || ''; $('#district').value = d.district || ''; $('#author').value = d.author || ''; $('#seoTitle').value = d.seoTitle || '';
   $('#featured').checked = !!d.featured; $('#hideDate').checked = !!d.hideDate;
   teams = [...(d.teams || [])]; drawTeams();
@@ -655,7 +674,7 @@ async function publish() {
   const local = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
   const schedAt = st === 'scheduled' ? new Date(cur.publish_at * 1000) : new Date(Date.now() + 3600000);
   const body = `<ul class="checks">${list0.map(([k, t]) => `<li class="${k}">${esc(t)}</li>`).join('')}</ul>
-    <p class="muted">It goes live at <b>pines.loveridden.com/${esc(cur.slug)}/</b> and shows on the PINES front page${g.data.teams.includes('san-augustine-wolves') ? ', The Wolf Den' : ''} and in tickers right away. The next build saves it into the site.</p>
+    <p class="muted">It goes live at <b>pines.loveridden.com${esc(storyPath())}</b> and shows on the PINES front page${g.data.teams.includes('san-augustine-wolves') ? ', The Wolf Den' : ''} and in tickers right away. The next build saves it into the site.</p>
     ${st === 'published' ? '' : `<label class="check"><input type="checkbox" id="pLater" ${st === 'scheduled' ? 'checked' : ''}> Publish later</label><label id="pWhenL" ${st === 'scheduled' ? '' : 'hidden'}>Date and time<input type="datetime-local" id="pWhen" value="${local(schedAt)}"></label>`}`;
   const p = dialog(st === 'published' ? 'Update the live story' : 'Publish', (st === 'published' ? '<p>Your changes replace what readers see now. The story keeps its original date.</p>' : '') + body, [{ label: 'Cancel', ghost: true }, { label: st === 'published' ? 'Update' : 'Publish', default: true, run: async () => {
     const later = $('#pLater') && $('#pLater').checked;
@@ -670,6 +689,11 @@ async function publish() {
   $('#slug').disabled = !!cur.published_at;
   drawState(); drawList();
   toast(r.scheduled ? `Scheduled for ${when(cur.publish_at)}.` : st === 'published' ? 'The live story is updated.' : 'Published. It\'s live on PINES.');
+  // a first publish goes to the accounts set to share new stories automatically (Admin → Sharing)
+  if (!r.scheduled && st !== 'published') api('/api/admin/share', 'POST', { kind: 'story', id: cur.id, auto: true }).then(s => {
+    const ok = s.results.filter(x => x.status === 'posted'), bad = s.results.filter(x => x.status === 'failed');
+    if (ok.length || bad.length) toast(`${ok.length ? 'Shared to ' + ok.map(x => x.platform).join(', ') + '.' : ''}${bad.length ? ' Sharing failed on ' + bad.map(x => x.platform).join(', ') + ' (see Admin → Sharing).' : ''}`);
+  }).catch(() => {});
   preview(true);
 }
 $('#pubBtn').addEventListener('click', publish);
@@ -677,6 +701,23 @@ $('#pubBtn').addEventListener('click', publish);
 // ---------- more menu ----------
 const MORE = {
   new: newStory,
+  async share() {
+    if (statusOf(cur) !== 'published') return toast('Publish the story first, then share it.');
+    await save();
+    let info, pv;
+    try { [info, pv] = await Promise.all([api('/api/admin/share'), api('/api/admin/share/preview', 'POST', { kind: 'story', id: cur.id })]); } catch (err) { return toast(err.message); }
+    const on = info.platforms.filter(p => p.connected);
+    if (!on.length) return dialog('No accounts connected', '<p>Connect PINES\' social accounts in Admin → Sharing first.</p>', [{ label: 'OK' }]);
+    const done = new Set(info.recent.filter(r => r.kind === 'story' && r.ref === String(cur.id) && r.status === 'posted').map(r => r.platform));
+    const body = `<p class="muted">Edit the text for each account. Readers see the link as a preview card where the platform supports it.</p>` + on.map(p => `<label class="check"><input type="checkbox" data-sp="${p.id}" ${done.has(p.id) ? '' : 'checked'}> ${esc(p.label)}${done.has(p.id) ? ' <span class="muted">(already shared)</span>' : ''}</label><textarea data-st="${p.id}" rows="4">${esc(pv.texts[p.id])}</textarea>`).join('');
+    const r = await dialog('Share to social', body, [{ label: 'Cancel', ghost: true }, { label: 'Post', default: true, run: async () => {
+      const platforms = [...$('#dlgBody').querySelectorAll('[data-sp]:checked')].map(i => i.dataset.sp);
+      if (!platforms.length) throw new Error('Pick at least one account.');
+      const texts = Object.fromEntries([...$('#dlgBody').querySelectorAll('[data-st]')].map(t => [t.dataset.st, t.value]));
+      return api('/api/admin/share', 'POST', { kind: 'story', id: cur.id, platforms, texts, again: true });
+    } }]);
+    if (r && r.results) toast(r.results.map(x => `${x.platform}: ${x.status === 'posted' ? 'posted' : x.error || x.status}`).join(' · '));
+  },
   async versions() {
     await save();
     const r = await api(`/api/admin/articles/${cur.id}`);
@@ -710,7 +751,7 @@ const MORE = {
     clearTimeout(saveT); dirty = false;
     const r = await api(`/api/admin/articles/${cur.id}/discard`, 'POST', {}); store.set('lr-ed-backup-' + cur.id, null); fill(r.article); preview(true); toast('Back to the live version.');
   },
-  open() { window.open(`https://pines.loveridden.com/${cur.slug}/`, '_blank', 'noopener'); },
+  open() { window.open(`https://pines.loveridden.com${storyPath()}`, '_blank', 'noopener'); },
   async unpublish() {
     const ok = await dialog('Take down', '<p>The story comes off PINES, The Wolf Den and tickers right away. It stays here as a draft you can publish again.</p>', [{ label: 'Cancel', ghost: true }, { label: 'Take down', value: true, bad: true }]);
     if (!ok) return;

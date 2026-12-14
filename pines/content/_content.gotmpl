@@ -1,0 +1,20 @@
+{{- /* Story list pages, from pines/data/storyindex.json (scripts/pines-data.mjs):
+     /<sport>/  /<sport>/<season>/  /<sport>/<season>/week-<n>/  /<sport>/<season>/playoffs/ */ -}}
+{{- $ix := hugo.Data.storyindex | default dict -}}
+{{- $names := $ix.sports | default dict -}}
+{{- $done := dict -}}
+{{- range $ix.seasons -}}
+  {{- $sp := .sport -}}{{- $label := index $names $sp | default (title $sp) -}}
+  {{- if not (index $done $sp) -}}
+    {{- $done = merge $done (dict $sp true) -}}
+    {{- $.AddPage (dict "kind" "section" "path" $sp "title" (printf "%s stories" $label) "params" (dict "listing" (dict "sport" $sp))) -}}
+  {{- end -}}
+  {{- $.AddPage (dict "kind" "section" "path" (printf "%s/%s" $sp .season) "title" (printf "%s %s" .season $label) "params" (dict "listing" (dict "sport" $sp "season" .season))) -}}
+  {{- $season := .season -}}
+  {{- range .weeks -}}
+    {{- $.AddPage (dict "kind" "page" "path" (printf "%s/%s/week-%d" $sp $season .) "layout" "storylist" "title" (printf "%s %s, week %d" $season $label .) "params" (dict "listing" (dict "sport" $sp "season" $season "week" .)) "content" (dict "mediaType" "text/markdown" "value" "")) -}}
+  {{- end -}}
+  {{- if .playoffs -}}
+    {{- $.AddPage (dict "kind" "page" "path" (printf "%s/%s/playoffs" $sp $season) "layout" "storylist" "title" (printf "%s %s playoffs" $season $label) "params" (dict "listing" (dict "sport" $sp "season" $season "playoffs" true)) "content" (dict "mediaType" "text/markdown" "value" "")) -}}
+  {{- end -}}
+{{- end -}}

@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { teamColor, themeCss, logoSvg, PALETTE } from '../src/team-theme.js';
+import { SPORTS, ROUNDS as STORY_ROUNDS, defaultSeason, cleanSport, cleanSeason, cleanWeek, cleanRound, storyPath } from '../src/story-paths.js';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)); // works on Windows paths with spaces too
@@ -72,7 +73,8 @@ function pageColors(s) {
   const hero = luma(list[0]) > 0.85 && list[1] ? list[1] : list[0];
   const ink = luma(hero) > 0.6 ? 'dark' : 'light';
   const alt = list.find(c => c !== hero && far(c, hero)) || null;
-  return { hero: hero.slice(0, 3), ink, alt: alt ? alt.slice(0, 3) : null };
+  // altInk: text on the second color (white or near-white second colors get dark text)
+  return { hero: hero.slice(0, 3), ink, alt: alt ? alt.slice(0, 3) : null, altInk: alt && luma(alt) > 0.6 ? 'dark' : 'light' };
 }
 
 // District standings need every school's district games, so collect them first
@@ -250,3 +252,26 @@ console.log(`Team colors: ${schools.length} schools → pines/data/themes.json, 
 const search = schools.map(s => [s.id, s.n, s.m, s.c || '', s.co || '', s.cl, s.d, (s.k || []).join(' ')]);
 writeFileSync(join(ROOT, 'pines/static/search.json'), JSON.stringify(search));
 console.log(`Search: ${search.length} schools → pines/static/search.json`);
+
+// Story index: which sport / season / week / playoff list pages to build (pines/content/_content.gotmpl),
+// plus the sport and round names the templates show. Reads each story's front matter.
+{
+  const dir = join(ROOT, 'pines/content/stories');
+  const fm = (txt, k) => { const m = txt.match(new RegExp(`^${k}:\\s*(.+)$`, 'm')); return m ? m[1].trim().replace(/^["']|["']$/g, '') : ''; };
+  const seen = new Map();
+  for (const f of readdirSync(dir).filter(f => /\.(md|html)$/.test(f) && !f.startsWith('_'))) {
+    const txt = readFileSync(join(dir, f), 'utf8'), head = txt.slice(0, txt.indexOf('\n---', 4) + 1);
+    if (/^draft:\s*true/m.test(head)) continue;
+    const sport = cleanSport(fm(head, 'sport')), date = fm(head, 'date');
+    const season = cleanSeason(fm(head, 'season')) || defaultSeason(sport, date);
+    const week = cleanWeek(fm(head, 'week')), round = cleanRound(fm(head, 'round'));
+    const url = fm(head, 'url'), slug = fm(head, 'slug') || f.replace(/\.\w+$/, '');
+    if (sport !== 'football' && !url) console.log(`  note: ${f} is ${sport} but has no url, so it lands under /football/. Add url: ${storyPath(slug, { sport, season })}`);
+    const k = `${sport}/${season}`;
+    if (!seen.has(k)) seen.set(k, { sport, season, weeks: new Set(), playoffs: false });
+    const e = seen.get(k); if (week != null) e.weeks.add(week); if (round) e.playoffs = true;
+  }
+  const index = [...seen.values()].map(e => ({ sport: e.sport, season: e.season, weeks: [...e.weeks].sort((a, b) => a - b), playoffs: e.playoffs }));
+  writeFileSync(join(ROOT, 'pines/data/storyindex.json'), JSON.stringify({ seasons: index, sports: Object.fromEntries(Object.entries(SPORTS).map(([k, v]) => [k, v.label])), rounds: STORY_ROUNDS, roundOrder: Object.keys(STORY_ROUNDS) }));
+  console.log(`Story lists: ${index.length} sport season${index.length === 1 ? '' : 's'} → pines/data/storyindex.json`);
+}

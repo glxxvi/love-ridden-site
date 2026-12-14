@@ -34,7 +34,7 @@
     chips.forEach(x=>x.setAttribute('aria-pressed',x===c));
     const id=c.dataset.team;
     document.querySelectorAll('[data-teams]').forEach(el=>el.classList.toggle('hide',!!id&&!el.dataset.teams.split(' ').includes(id)));
-    const none=document.getElementById('nomatch');if(none)none.hidden=[...document.querySelectorAll('[data-teams]')].some(el=>!el.classList.contains('hide'));
+    const none=document.getElementById('nomatch');if(none){none.hidden=[...document.querySelectorAll('[data-teams]')].some(el=>!el.classList.contains('hide'));none.textContent=none.hidden?'':'No stories for that team yet.';}
   }));
 }
 </script>

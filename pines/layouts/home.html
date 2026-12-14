@@ -45,10 +45,16 @@
     </a>
     <div>
       <ul class="rows">{{ range $stories }}{{ if ne .RelPermalink $lead.RelPermalink }}{{ partial "row.html" . }}{{ end }}{{ end }}</ul>
-      <p class="by" id="nomatch" hidden>No stories for that team yet.</p>
+      <p class="by" id="nomatch" hidden></p>
     </div>
   </div>
   {{ partial "explore.html" . }}
+  <section class="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h">About PINES Network</h2>
+    <details><summary>What is PINES Network?</summary><p>PINES Network is an independent Deep East Texas high school sports publication from Love Ridden, covering Pineywoods football first with game recaps, previews, playoff coverage and all-time program records.</p></details>
+    <details><summary>What part of the Pineywoods does PINES cover?</summary><p>Stories focus on Deep East Texas, including Angelina, Nacogdoches, San Augustine, Shelby, Sabine, Cherokee and Jasper counties. The records database covers every UIL football program in Texas.</p></details>
+    <details><summary>Where do the historical records come from?</summary><p>Game results come from public schedules and score archives, checked and corrected over time. Early seasons may be incomplete; if you spot a mistake, let us know.</p></details>
+  </section>
 </div>
 {{- end }}
 <script>

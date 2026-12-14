@@ -1,6 +1,12 @@
 <section class="explore" aria-label="Search the database">
   <h2>Every Texas program, all-time</h2>
-  <p>Records, playoff runs, state titles and stadiums for {{ lang.FormatNumber 0 (len hugo.Data.schools) }} UIL football programs.</p>
+  <p class="region-intro">PINES Network covers Pineywoods sports and Deep East Texas high school football, from Friday night recaps and UIL playoff runs to the records behind them, across Angelina, Nacogdoches, San Augustine, Shelby, Sabine, Cherokee and Jasper counties. Look up records, playoff runs, state titles and stadiums for all {{ lang.FormatNumber 0 (len hugo.Data.schools) }} UIL football programs in Texas.</p>
   <form action="/schools/" method="get" role="search"><label class="sr" for="eq">Search schools</label><input id="eq" name="q" type="search" placeholder="School, mascot or city"><button>Search</button></form>
-  <div class="links"><a href="/schools/">All schools</a><a href="/districts/">All districts</a><a href="/map/">Stadium map</a><a href="/schools/san-augustine-wolves/">San Augustine Wolves</a></div>
+  <h3 class="feat-h">Pineywoods programs</h3>
+  <ul class="feat">
+    {{- range slice "lufkin-panthers" "nacogdoches-dragons" "center-roughriders" "jasper-bulldogs" "diboll-lumberjacks" "huntington-red-devils" "san-augustine-wolves" "timpson-bears" "garrison-bulldogs" "shelbyville-dragons" "hemphill-hornets" "tenaha-tigers" }}
+      {{- with partial "team.html" . }}<li><a href="/schools/{{ .id }}/"><img src="/logos/schools/{{ .logo }}" alt="" width="32" height="32" loading="lazy">{{ .n }} {{ .m }}</a></li>{{ end }}
+    {{- end }}
+  </ul>
+  <div class="links"><a href="/schools/">All schools</a><a href="/districts/">All districts</a><a href="/map/">Stadium map</a><a href="/football/">Football stories</a></div>
 </section>

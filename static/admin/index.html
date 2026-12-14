@@ -25,6 +25,7 @@
     <button role="tab" id="tab-users" aria-controls="p-users" aria-selected="true">Users</button>
     <button role="tab" id="tab-locks" aria-controls="p-locks" aria-selected="false">Locked pages</button>
     <button role="tab" id="tab-home" aria-controls="p-home" aria-selected="false">Homepage</button>
+    <button role="tab" id="tab-share" aria-controls="p-share" aria-selected="false">Sharing</button>
     <button role="tab" id="tab-activity" aria-controls="p-activity" aria-selected="false">Activity <span class="pill" id="actN" hidden></span></button>
   </div>
 
@@ -124,6 +125,27 @@
   </section>
 
   <!-- Locks -->
+  <!-- Sharing -->
+  <section id="p-share" role="tabpanel" aria-labelledby="tab-share" hidden>
+    <div class="panel">
+      <h2>Sharing</h2>
+      <p class="muted">Post stories and final scores to PINES' social accounts. Accounts connect with Wrangler secrets (see below); nothing about them is stored in the site files.</p>
+      <div id="shPlat"></div>
+      <h3 style="margin-top:22px">Share automatically</h3>
+      <p class="muted">When a story is published, or a final is saved in Scores, it goes to the accounts checked here. You can still share anything by hand from the story editor or the Scores list.</p>
+      <div class="grid2"><div><b>New stories</b><div id="shStories"></div></div><div><b>Final scores</b><div id="shFinals"></div></div></div>
+      <label class="check" style="display:flex;gap:10px;align-items:center;margin-top:14px"><input type="checkbox" id="shTags" style="width:20px;min-height:20px"> Add a hashtag for the sport (#txhsfb, #txhsbb…)</label>
+      <div class="row" style="margin-top:12px"><button class="btn solid" id="shSave">Save</button></div>
+      <p class="msg" id="shMsg"></p>
+      <h3 style="margin-top:26px">Recent posts</h3>
+      <div id="shRecent"></div>
+      <details style="margin-top:22px"><summary>How to connect an account</summary>
+        <p class="muted" style="margin-top:10px">Each account needs its keys added as secrets from the site folder, one at a time, for example <code>npx wrangler secret put BSKY_HANDLE</code>, then paste the value when asked. Then redeploy. Bluesky is the easiest: your handle plus an app password from Bluesky's Settings → Privacy and security → App passwords. Facebook and Threads keys come from a free Meta developer app; X keys from a developer.x.com project with read and write access.</p>
+        <div id="shKeys"></div>
+      </details>
+    </div>
+  </section>
+
   <!-- Activity -->
   <section id="p-activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
     <style>
@@ -143,7 +165,7 @@
       <h2>Activity</h2>
       <p class="muted">Every change to loveridden.com, The Wolf Den and PINES: stories, photos, hidden and locked pages, scores, game history, the ticker, the homepage, accounts and builds. Repeated edits within half an hour show as one line.</p>
       <div class="act-f">
-        <div><label for="a-kind">What</label><select id="a-kind"><option value="">Everything</option><option value="story">Stories</option><option value="photo">Photos</option><option value="page">Hidden and locked pages</option><option value="scores">Scores and schedule</option><option value="history">Game history</option><option value="live">Live scores</option><option value="ticker">Ticker</option><option value="home">Homepage</option><option value="user">Accounts</option><option value="build">Builds</option><option value="other">Other</option></select></div>
+        <div><label for="a-kind">What</label><select id="a-kind"><option value="">Everything</option><option value="story">Stories</option><option value="photo">Photos</option><option value="page">Hidden and locked pages</option><option value="scores">Scores and schedule</option><option value="history">Game history</option><option value="live">Live scores</option><option value="ticker">Ticker</option><option value="home">Homepage</option><option value="user">Accounts</option><option value="build">Builds</option><option value="share">Sharing</option><option value="other">Other</option></select></div>
         <div><label for="a-user">Who</label><select id="a-user"><option value="">Anyone</option></select></div>
         <div><label for="a-q">Search</label><input id="a-q" type="search" placeholder="Carlisle, Timpson, a headline…"></div>
       </div>
@@ -203,7 +225,7 @@ const say = (el, text, ok) => { el.textContent = text; el.className = 'msg ' + (
 const when = t => t ? new Date(t * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Never';
 
 // tabs (kept in the #hash so a reload lands on the same tab)
-const tabs = ['scores', 'history', 'ticker', 'users', 'locks', 'home', 'activity'];
+const tabs = ['scores', 'history', 'ticker', 'users', 'locks', 'home', 'share', 'activity'];
 const pick = t => { tabs.forEach(x => { $('#tab-' + x).setAttribute('aria-selected', x === t); $('#p-' + x).hidden = x !== t; }); if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t); };
 tabs.forEach(t => $('#tab-' + t).onclick = () => pick(t));
 // #history:<school-id> (from admin mode on a school page) opens that school's history
@@ -352,7 +374,7 @@ async function loadScores() {
   $('#pending').onclick = async e => {
     const it = e.target.closest('.item'); if (!it) return;
     try {
-      if (e.target.matches('[data-save]')) await api('/api/admin/schedule/' + it.dataset.id, 'PATCH', { homeScore: it.querySelector('[data-s=home]').value, awayScore: it.querySelector('[data-s=away]').value });
+      if (e.target.matches('[data-save]')) { await api('/api/admin/schedule/' + it.dataset.id, 'PATCH', { homeScore: it.querySelector('[data-s=home]').value, awayScore: it.querySelector('[data-s=away]').value }); autoShare('final', it.dataset.id); }
       else if (e.target.matches('[data-cancel]')) await api('/api/admin/schedule/' + it.dataset.id, 'PATCH', { status: 'canceled' });
       else return;
       loadScores(); loadEdits();
@@ -361,7 +383,7 @@ async function loadScores() {
   $('#sched').innerHTML = games.map(g => `<tr data-id="${g.id}"><td>${esc(fmtKick(g.kickoffIso))}${g.week ? `<br><span class="muted">Week ${g.week}</span>` : ''}</td>
     <td>${tlogo(g.homeLogo)} ${esc(g.home_name)} vs ${tlogo(g.awayLogo)} ${esc(g.away_name)}${g.round ? `<br><span class="muted">${esc(g.round)}</span>` : ''}${!g.home_id || !g.away_id ? '<br><span class="pill off">Team not matched to a school</span>' : ''}</td>
     <td>${g.status === 'final' ? `<b>${g.home_score}-${g.away_score}</b>` : g.status === 'canceled' ? '<span class="pill off">Canceled</span>' : g.needsScore ? '<span class="pill" style="border-color:#ff8a80;color:#ff8a80">Needs score</span>' : '<span class="muted">Upcoming</span>'}</td>
-    <td><div class="row">${g.status === 'final' ? '<button class="btn small" data-fix>Fix score</button>' : ''}<button class="btn small danger" data-del>Delete</button></div></td></tr>`).join('') || '<tr><td colspan="4" class="muted">No games yet. Paste a schedule above.</td></tr>';
+    <td><div class="row">${g.status === 'final' ? '<button class="btn small" data-fix>Fix score</button><button class="btn small" data-share>Share</button>' : ''}<button class="btn small danger" data-del>Delete</button></div></td></tr>`).join('') || '<tr><td colspan="4" class="muted">No games yet. Paste a schedule above.</td></tr>';
   $('#sched').onclick = async e => {
     const tr = e.target.closest('tr[data-id]'); if (!tr) return;
     const g = games.find(x => x.id === +tr.dataset.id);
@@ -369,6 +391,7 @@ async function loadScores() {
       if (e.target.matches('[data-del]')) {
         if (!await ask('Delete this game?', `<p>${esc(g.home_name)} vs ${esc(g.away_name)} is removed from the schedule.</p>`, [['Cancel', false], ['Delete', true, 'danger']])) return;
         await api('/api/admin/schedule/' + g.id, 'DELETE', {});
+      } else if (e.target.matches('[data-share]')) { return shareDialog('final', g.id);
       } else if (e.target.matches('[data-fix]')) {
         const html = `<div class="grid2"><div><label for="fx1">${esc(g.home_name)}</label><input id="fx1" type="number" value="${g.home_score}"></div><div><label for="fx2">${esc(g.away_name)}</label><input id="fx2" type="number" value="${g.away_score}"></div></div>`;
         if (!await ask('Fix the score', html, [['Cancel', false], ['Save', true, 'solid']])) return;
@@ -501,10 +524,50 @@ async function gameForm(g, v) {
   } catch (err) { await ask('That didn\'t save', `<p>${esc(err.message)}</p>`, [['OK', true]]); gameForm(g, { date: typedDate, opp: oppText, pf: isNaN(game.pf) ? '' : game.pf, pa: isNaN(game.pa) ? '' : game.pa, round: game.round, district: game.district }); }
 }
 
+// ---------- Sharing ----------
+let SH = null;
+const shName = p => (SH && SH.platforms.find(x => x.id === p) || { label: p }).label;
+async function loadShare() {
+  try { SH = await api('/api/admin/share'); } catch (err) { say($('#shMsg'), err.message); return; }
+  $('#shPlat').innerHTML = '<div class="row" style="flex-wrap:wrap;gap:8px">' + SH.platforms.map(p => `<span class="pill${p.connected ? '' : ' off'}">${esc(p.label)}: ${p.connected ? 'connected' : 'not connected'}</span>`).join('') + '<span class="pill off">Instagram: waits for the score card picture</span></div>';
+  const boxes = (key) => SH.platforms.map(p => `<label class="check" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-k="${key}" value="${p.id}" style="width:18px;min-height:18px" ${SH.settings[key].includes(p.id) ? 'checked' : ''} ${p.connected ? '' : 'disabled'}> ${esc(p.label)}${p.connected ? '' : ' <span class="muted">(not connected)</span>'}</label>`).join('');
+  $('#shStories').innerHTML = boxes('stories'); $('#shFinals').innerHTML = boxes('finals');
+  $('#shTags').checked = SH.settings.hashtags;
+  $('#shKeys').innerHTML = SH.platforms.map(p => `<p style="margin:6px 0"><b>${esc(p.label)}:</b> <code>${p.keys.join('</code>, <code>')}</code></p>`).join('');
+  $('#shRecent').innerHTML = SH.recent.length ? '<ul class="act">' + SH.recent.map(r => `<li><time>${new Date(r.at * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</time><div><span class="k ${r.status === 'posted' ? 'story' : 'live'}">${esc(shName(r.platform))}</span>${r.post_url ? `<a href="${esc(r.post_url)}">${esc(r.text.split('\n')[0])}</a>` : esc(r.text.split('\n')[0])}${r.error ? `<div class="who" style="color:#ff8a80">${esc(r.error)}</div>` : ''}<div class="who">${esc(r.by_name || '')}</div></div></li>`).join('') + '</ul>' : '<p class="muted">Nothing shared yet.</p>';
+}
+$('#tab-share').addEventListener('click', loadShare);
+$('#shSave').onclick = async () => {
+  const pick = k => [...document.querySelectorAll(`[data-k=${k}]:checked`)].map(i => i.value);
+  try { await api('/api/admin/share/settings', 'PUT', { stories: pick('stories'), finals: pick('finals'), hashtags: $('#shTags').checked }); say($('#shMsg'), 'Saved.', true); loadShare(); } catch (err) { say($('#shMsg'), err.message); }
+};
+// After a final is saved: share it to the automatic accounts, if any
+async function autoShare(kind, id) {
+  try {
+    const r = await api('/api/admin/share', 'POST', { kind, id, auto: true });
+    const ok = r.results.filter(x => x.status === 'posted'), bad = r.results.filter(x => x.status === 'failed');
+    if (ok.length || bad.length) ask(bad.length ? 'Shared with problems' : 'Shared', `<p>${ok.length ? 'Posted to ' + ok.map(x => esc(shName(x.platform))).join(', ') + '.' : ''}${bad.length ? ' Failed on ' + bad.map(x => `${esc(shName(x.platform))} (${esc(x.error)})`).join(', ') + '.' : ''}</p>`, [['OK', true]]);
+  } catch {}
+}
+// Share one final by hand: pick accounts, edit the text per account
+async function shareDialog(kind, id) {
+  if (!SH) await loadShare();
+  let pv; try { pv = await api('/api/admin/share/preview', 'POST', { kind, id }); } catch (err) { return ask('Can\'t share that yet', `<p>${esc(err.message)}</p>`, [['OK', true]]); }
+  const on = SH.platforms.filter(p => p.connected);
+  if (!on.length) return ask('No accounts connected', '<p>Connect an account first: see Admin → Sharing → How to connect an account.</p>', [['OK', true]]);
+  const html = on.map(p => `<label class="check" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" data-sp="${p.id}" checked style="width:18px;min-height:18px"> ${esc(p.label)}</label><textarea data-st="${p.id}" rows="4" style="width:100%">${esc(pv.texts[p.id])}</textarea>`).join('');
+  if (!await ask('Share ' + (kind === 'final' ? 'this final' : 'this story'), html, [['Cancel', false], ['Post', true, 'solid']])) return;
+  const platforms = [...document.querySelectorAll('[data-sp]:checked')].map(i => i.dataset.sp), texts = Object.fromEntries([...document.querySelectorAll('[data-st]')].map(t => [t.dataset.st, t.value]));
+  try {
+    const r = await api('/api/admin/share', 'POST', { kind, id, platforms, texts, again: true });
+    ask('Shared', '<p>' + r.results.map(x => `${esc(shName(x.platform))}: ${x.status === 'posted' ? (x.post_url ? `<a href="${esc(x.post_url)}">posted</a>` : 'posted') : esc(x.error || x.status)}`).join('<br>') + '</p>', [['OK', true]]);
+  } catch (err) { ask('That didn\'t post', `<p>${esc(err.message)}</p>`, [['OK', true]]); }
+}
+
 // ---------- Activity ----------
 let actOldest = 0, actSeen = +(localStorage.getItem('lr-act-seen') || 0), actTop = 0;
 const dayName = t => { const d = new Date(t * 1000), today = new Date(), y = new Date(Date.now() - 864e5); const same = (a, b) => a.toDateString() === b.toDateString(); return same(d, today) ? 'Today' : same(d, y) ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' }); };
-const KIND = { story: 'Story', photo: 'Photo', page: 'Page', user: 'Account', home: 'Homepage', ticker: 'Ticker', scores: 'Scores', history: 'History', live: 'Live', build: 'Build', other: 'Other' };
+const KIND = { share: 'Shared', story: 'Story', photo: 'Photo', page: 'Page', user: 'Account', home: 'Homepage', ticker: 'Ticker', scores: 'Scores', history: 'History', live: 'Live', build: 'Build', other: 'Other' };
 let actEntries = [];
 async function loadActivity(more) {
   const p = new URLSearchParams();

@@ -2,7 +2,11 @@
 title: "Wolves stun unbeaten Carlisle 40–35, punch ticket to the state semifinals"
 date: 2026-12-05T09:00:00-06:00
 draft: false
-slug: "san-augustine-beats-carlisle-region-final-2026"
+slug: "san-augustine-carlisle-region-final"
+aliases: ["/san-augustine-beats-carlisle-region-final-2026/"]
+sport: "football"
+season: "2026"
+round: "region-final"
 label: "Recap"
 district: "Class 2A Division I · Region III final"
 summary: "D'Adrian Renfro scored four touchdowns, Max Renfro ran in the winner, and San Augustine came back from a fourth-quarter deficit to hand Carlisle its first loss and win the region."

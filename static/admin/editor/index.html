@@ -23,6 +23,7 @@
     <button class="ed-btn ghost" id="moreBtn" aria-haspopup="true" aria-expanded="false">More</button>
     <div class="ed-pop" id="morePop" hidden>
       <button data-act="new">New story</button>
+      <button data-act="share">Share to social…</button>
       <button data-act="versions">Versions</button>
       <button data-act="saveVersion">Save a version now</button>
       <button data-act="template">Save as template</button>
@@ -116,7 +117,11 @@
           <datalist id="labels"><option>Recap</option><option>Preview</option><option>Playoffs</option><option>Feature</option><option>Column</option><option>Photos</option><option>Notebook</option><option>Recruiting</option><option>News</option><option>Season preview</option></datalist>
           <label>District or event line<input id="district" maxlength="80" placeholder="Region III final"></label>
           <label>Author<input id="author" maxlength="80" placeholder="PINES staff"></label>
-          <label>Web address<span class="slugrow"><span class="muted">pines.loveridden.com/</span><input id="slug" maxlength="90" pattern="[a-z0-9-]+"></span><small id="slugNote" class="muted"></small></label>
+          <label>Sport<select id="sport"><option value="football">Football</option><option value="basketball">Basketball</option><option value="volleyball">Volleyball</option><option value="baseball">Baseball</option><option value="softball">Softball</option><option value="soccer">Soccer</option><option value="track">Track and field</option><option value="news">News (not one sport)</option></select></label>
+          <label>Season<input id="season" maxlength="7" placeholder="2026 or 2026-27" pattern="\d{4}(-\d{2})?"></label>
+          <label>Regular-season week<select id="week"><option value="">Not a weekly game story</option></select></label>
+          <label>Playoff round<select id="round"><option value="">Not a playoff story</option><option value="bi-district">Bi-district</option><option value="area">Area</option><option value="regional-quarterfinal">Regional quarterfinal</option><option value="regional-semifinal">Regional semifinal</option><option value="regional">Regional</option><option value="region-final">Region final</option><option value="state-semifinal">State semifinal</option><option value="state-final">State final</option></select></label>
+          <label>Web address<span class="slugrow"><span class="muted" id="slugBase">pines.loveridden.com/football/2026/</span><input id="slug" maxlength="90" pattern="[a-z0-9-]+"></span><small id="slugNote" class="muted"></small></label>
           <label>Search and share title (optional)<input id="seoTitle" maxlength="90" placeholder="Shorter headline for Google and links"></label>
           <label class="check"><input type="checkbox" id="featured"> Lead story on the PINES front page</label>
           <label class="check"><input type="checkbox" id="hideDate"> Hide the date on the story</label>

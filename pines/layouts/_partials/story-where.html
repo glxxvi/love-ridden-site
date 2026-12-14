@@ -1,0 +1,9 @@
+{{- /* A story's sport and season (src/story-paths.js rules): dict sport, season */ -}}
+{{- $sp := .Params.sport | default "football" -}}
+{{- $y := .Date.Year -}}{{- $m := int .Date.Month -}}
+{{- $season := "" -}}
+{{- if .Params.season }}{{ $season = string .Params.season }}
+{{- else if in (slice "basketball" "soccer") $sp }}{{ $start := cond (ge $m 7) $y (sub $y 1) }}{{ $season = printf "%d-%02d" $start (mod (add $start 1) 100) }}
+{{- else if and (in (slice "football" "volleyball") $sp) (le $m 2) }}{{ $season = string (sub $y 1) }}
+{{- else }}{{ $season = string $y }}{{ end -}}
+{{- return dict "sport" $sp "season" $season -}}

@@ -8,8 +8,8 @@
 {{- $org := dict "@type" "NewsMediaOrganization" "name" "PINES Network" "url" site.Home.Permalink "logo" (dict "@type" "ImageObject" "url" $img) "parentOrganization" (dict "@type" "Organization" "name" "Love Ridden" "url" site.Params.mainSite) -}}
 
 {{- if .IsHome -}}
-  {{- $title = "PINES Network | Deep East Texas High School Football & Sports" -}}
-  {{- $desc = "Deep East Texas high school football: game recaps, previews and scores, plus all-time records and playoff history for every Texas program. From Love Ridden." -}}
+  {{- $title = "PINES Network | Pineywoods Sports & Deep East Texas High School Football" -}}
+  {{- $desc = printf "PINES Network covers Pineywoods sports and Deep East Texas high school football, with game recaps, UIL playoff coverage, stadium guides and all-time records for %s Texas programs." (lang.FormatNumber 0 (len hugo.Data.schools)) -}}
   {{- $ld = $ld | append (dict "@context" "https://schema.org" "@type" "WebSite" "name" "PINES Network" "url" site.Home.Permalink "publisher" $org "potentialAction" (dict "@type" "SearchAction" "target" (printf "%sschools/?q={search_term_string}" site.Home.Permalink) "query-input" "required name=search_term_string")) -}}
   {{- $ld = $ld | append (merge $org (dict "@context" "https://schema.org" "areaServed" "Deep East Texas" "description" $desc)) -}}
 
@@ -19,6 +19,14 @@
   {{- with .Params.image }}{{ $img = . | absURL }}{{ $card = "summary_large_image" }}{{ end -}}
   {{- $about := slice }}{{ range partial "teams-of.html" . }}{{ with partial "team.html" . }}{{ $about = $about | append (dict "@type" "SportsTeam" "name" (printf "%s %s" .n .m) "url" (printf "%sschools/%s/" site.Home.Permalink .id)) }}{{ end }}{{ end -}}
   {{- $ld = $ld | append (dict "@context" "https://schema.org" "@type" "NewsArticle" "headline" .Title "description" $desc "datePublished" (.Date.Format "2006-01-02T15:04:05-07:00") "dateModified" (.Lastmod.Format "2006-01-02T15:04:05-07:00") "author" (dict "@type" (cond (isset .Params "author") "Person" "Organization") "name" (.Params.author | default site.Params.defaultAuthor)) "publisher" $org "mainEntityOfPage" .Permalink "image" (slice $img) "about" $about "articleSection" (.Params.label | default "Sports")) -}}
+
+  {{- $w := partial "story-where.html" . }}{{ $ix := hugo.Data.storyindex | default dict -}}
+  {{- $sl := index ($ix.sports | default dict) $w.sport | default (title $w.sport) -}}
+  {{- $ld = $ld | append (dict "@context" "https://schema.org" "@type" "BreadcrumbList" "itemListElement" (slice (dict "@type" "ListItem" "position" 1 "name" "PINES" "item" site.Home.Permalink) (dict "@type" "ListItem" "position" 2 "name" $sl "item" (printf "%s%s/" site.Home.Permalink $w.sport)) (dict "@type" "ListItem" "position" 3 "name" $w.season "item" (printf "%s%s/%s/" site.Home.Permalink $w.sport $w.season)) (dict "@type" "ListItem" "position" 4 "name" .Title "item" .Permalink))) -}}
+
+{{- else if .Params.listing -}}
+  {{- $l := .Params.listing }}{{ $sl := index (hugo.Data.storyindex.sports | default dict) $l.sport -}}
+  {{- $desc = printf "%s from PINES Network: Deep East Texas and Pineywoods %s game recaps, previews and playoff coverage." .Title (lower $sl) -}}
 
 {{- else if eq .Section "schools" -}}
   {{- if .IsPage -}}

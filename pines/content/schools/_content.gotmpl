@@ -1,9 +1,9 @@
-{{- /* One page per program in static/tools/football/schools.json → /schools/<id>/ */ -}}
+{{- /* One page per program in static/tools/football/schools.json → /schools/<id>/
+     lastmod = the date of its latest game, so the sitemap only changes when a result is added */ -}}
 {{- range hugo.Data.schools -}}
-  {{- $.AddPage (dict
-      "kind" "page"
-      "path" .id
-      "title" (printf "%s %s" .n .m)
-      "params" (dict "school" .id)
-      "content" (dict "mediaType" "text/markdown" "value" "")) -}}
+  {{- $p := dict "kind" "page" "path" .id "title" (printf "%s %s" .n .m) "params" (dict "school" .id) "content" (dict "mediaType" "text/markdown" "value" "") -}}
+  {{- with index (hugo.Data.summaries | default dict) .id }}{{ with .latest }}{{ with .games }}{{ with (index (last 1 .) 0).date }}
+    {{- if eq (len .) 10 }}{{ $p = merge $p (dict "dates" (dict "lastmod" (time .))) }}{{ end -}}
+  {{- end }}{{ end }}{{ end }}{{ end -}}
+  {{- $.AddPage $p -}}
 {{- end -}}

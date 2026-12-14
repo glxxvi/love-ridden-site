@@ -2,10 +2,12 @@
 // The Worker runs each write request through record(): it reads the request and the reply and writes one
 // readable line. Changes with no description of their own still get a plain "method path" line, so nothing is missed.
 
+import { storyPath } from './story-paths.js';
+
 const SITE = 'https://pines.loveridden.com';
 const FOLD = new Set(['story.edit', 'live.update', 'home.edit', 'ticker.defaults', 'history.draft', 'photo.upload']); // folded when repeated
 const FOLD_SECS = 30 * 60;
-const SKIP = [/^\/api\/(login|logout|setup|me)$/, /^\/api\/account\//, /^\/api\/ticker\/prefs$/, /^\/api\/admin\/articles\/render$/, /^\/api\/admin\/activity/];
+const SKIP = [/^\/api\/admin\/share\/preview$/, /^\/api\/(login|logout|setup|me)$/, /^\/api\/account\//, /^\/api\/ticker\/prefs$/, /^\/api\/admin\/articles\/render$/, /^\/api\/admin\/activity/];
 
 const parse = s => { try { return JSON.parse(s); } catch { return null; } };
 const nm = (byId, id) => (byId && byId.get(id) ? byId.get(id).n : id);
@@ -47,7 +49,7 @@ export function describe(path, m, b, r, pre, byId) {
   let x;
   const story = a => a ? `“${a.title}”` : 'a story';
   const ed = id => `/admin/editor/?id=${id}`;
-  const live = a => (a && a.slug ? `${SITE}/${a.slug}/` : '');
+  const live = a => (a && a.slug ? SITE + storyPath(a.slug, a.data) : '');
   if (path === '/api/admin/articles' && m === 'POST') return { kind: 'story', action: 'story.create', summary: `Started a new story: ${story(r.article)}`, target: `article:${r.article.id}`, link: ed(r.article.id) };
   if ((x = path.match(/^\/api\/admin\/articles\/(\d+)(\/[a-z]+)?$/))) {
     const id = +x[1], sub = x[2] || '', a = r.article, t = `article:${id}`;
@@ -59,6 +61,13 @@ export function describe(path, m, b, r, pre, byId) {
     if (sub === '/duplicate') return { kind: 'story', action: 'story.create', summary: `Made a copy: ${story(a)}`, target: `article:${a.id}`, link: ed(a.id) };
     if (!sub && m === 'DELETE') return { kind: 'story', action: 'story.delete', summary: `Deleted ${story(pre)}`, target: t };
   }
+  if (path === '/api/admin/share' && m === 'POST') {
+    const done = (r.results || []).filter(x => x.status === 'posted'), bad = (r.results || []).filter(x => x.status === 'failed');
+    if (!done.length && !bad.length) return null;
+    const names = l => l.map(x => ({ facebook: 'Facebook', threads: 'Threads', bluesky: 'Bluesky', mastodon: 'Mastodon', x: 'X' }[x.platform] || x.platform)).join(', ');
+    return { kind: 'share', action: 'share.post', summary: `${done.length ? `Shared “${r.title}” to ${names(done)}` : `Couldn't share “${r.title}”`}${bad.length && done.length ? `; failed on ${names(bad)}` : bad.length ? ` to ${names(bad)}` : ''}`, target: `${b.kind === 'story' ? 'article' : b.kind === 'final' ? 'game' : 'live'}:${b.id}`, link: (done[0] && done[0].post_url) || '' };
+  }
+  if (path === '/api/admin/share/settings') return { kind: 'share', action: 'share.settings', summary: `Changed automatic sharing: stories to ${(r.settings && r.settings.stories.join(', ')) || 'nowhere'}, finals to ${(r.settings && r.settings.finals.join(', ')) || 'nowhere'}`, target: 'share' };
   if (path === '/api/admin/media' && m === 'POST') return { kind: 'photo', action: 'photo.upload', summary: `Uploaded photos${b.credit ? ` (${b.credit})` : ''}`, target: b.articleId ? `article:${b.articleId}` : 'media', link: r.src || '' };
   if (path === '/api/admin/article-templates' && m === 'POST') return { kind: 'story', action: 'template.add', summary: `Saved a story template: “${b.name}”`, target: 'templates' };
   if (path.startsWith('/api/admin/article-templates/') && m === 'DELETE') return { kind: 'story', action: 'template.delete', summary: `Deleted the story template “${pre ? pre.name : ''}”`, target: 'templates' };

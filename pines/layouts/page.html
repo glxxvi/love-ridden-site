@@ -2,6 +2,10 @@
 <article{{ with .Params.online_id }} data-article="{{ . }}"{{ end }}{{ with .Params.article_class }} class="{{ . }}"{{ end }}{{ with .Params.accent }} style="--accent:{{ . | safeCSS }}"{{ end }}>
   {{ with .Params.game }}<div class="story-hero"><div class="wrap story-wrap">{{ partial "matchup.html" $ }}</div></div>{{ end }}
   <div class="wrap story-wrap story-head">
+    {{- if eq .Section "stories" }}{{ $w := partial "story-where.html" . }}{{ $ix := hugo.Data.storyindex | default dict }}
+    <nav class="crumbs story-crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › <a href="/{{ $w.sport }}/">{{ index ($ix.sports | default dict) $w.sport | default (title $w.sport) }}</a> › <a href="/{{ $w.sport }}/{{ $w.season }}/">{{ $w.season }}</a>
+      {{- with .Params.round }} › <a href="/{{ $w.sport }}/{{ $w.season }}/playoffs/#{{ . }}">{{ index ($ix.rounds | default dict) . }}</a>{{ else }}{{ with .Params.week }} › <a href="/{{ $w.sport }}/{{ $w.season }}/week-{{ . }}/">Week {{ . }}</a>{{ end }}{{ end }}</nav>
+    {{- end }}
     {{ partial "kicker.html" . }}
     <h1>{{ .Title }}</h1>
     {{ with .Params.summary }}<p class="dek">{{ . }}</p>{{ end }}

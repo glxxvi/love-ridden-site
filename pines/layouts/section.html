@@ -1,4 +1,22 @@
 {{ define "main" }}
+{{- with .Params.listing }}
+{{- $l := . -}}{{- $ix := hugo.Data.storyindex -}}{{- $label := index $ix.sports $l.sport -}}
+<div class="wrap story-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › <a href="/{{ $l.sport }}/">{{ $label }}</a>{{ with $l.season }} › {{ . }}{{ end }}</nav>
+  <div class="story-head"><h1>{{ $.Title }}</h1></div>
+  {{- /* season pages link to their weeks and playoffs; sport pages to their seasons */ -}}
+  {{- if $l.season }}
+    {{- range where $ix.seasons "sport" $l.sport }}{{ if eq .season $l.season }}
+    {{- if or .weeks .playoffs }}<p class="list-nav">{{ range .weeks }}<a href="week-{{ . }}/">Week {{ . }}</a>{{ end }}{{ if .playoffs }}<a href="playoffs/">Playoffs</a>{{ end }}</p>{{ end }}
+    {{- end }}{{ end }}
+  {{- else }}
+    <p class="list-nav">{{ range where $ix.seasons "sport" $l.sport }}<a href="{{ .season }}/">{{ .season }}</a>{{ end }}</p>
+  {{- end }}
+  {{- $pages := partial "story-list.html" (dict "listing" $l) -}}
+  <ul class="rows">{{ range $pages.ByDate.Reverse }}{{ partial "row.html" . }}{{ end }}</ul>
+</div>
+{{- else }}
 <div class="wrap story-wrap"><div class="story-head"><h1>All stories</h1></div>
 <ul class="rows">{{ range .Pages.ByDate.Reverse }}{{ partial "row.html" . }}{{ end }}</ul></div>
+{{- end }}
 {{ end }}

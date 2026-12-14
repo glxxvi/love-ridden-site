@@ -1,0 +1,12 @@
+{{- /* Stories for a list page. Context: dict listing (sport, season?, week?, playoffs?) */ -}}
+{{- $l := .listing -}}
+{{- $out := slice -}}
+{{- range where site.RegularPages "Section" "stories" -}}
+  {{- $w := partial "story-where.html" . -}}
+  {{- if and (eq $w.sport $l.sport) (or (not $l.season) (eq $w.season $l.season)) -}}
+    {{- if $l.week }}{{ if and (isset .Params "week") (eq (int .Params.week) (int $l.week)) }}{{ $out = $out | append . }}{{ end }}
+    {{- else if $l.playoffs }}{{ if .Params.round }}{{ $out = $out | append . }}{{ end }}
+    {{- else }}{{ $out = $out | append . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

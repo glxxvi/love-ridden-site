@@ -37,7 +37,9 @@ disableKinds = ["taxonomy", "term"]
   home = ["HTML", "RSS", "SAFeed", "StoriesFeed"]
 
 [permalinks.page]
-  stories = "/:slug/"
+  # stories live at /<sport>/<season>/<slug>/ (src/story-paths.js). Football is the default;
+  # a story for another sport, or a season that differs from its date, sets `url` in its front matter.
+  stories = "/football/:year/:slug/"
 
 [markup.goldmark.renderer]
   unsafe = false

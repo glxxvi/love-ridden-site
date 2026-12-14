@@ -1,0 +1,18 @@
+{{ define "main" }}
+{{- $l := .Params.listing -}}
+{{- $ix := hugo.Data.storyindex -}}
+{{- $label := index $ix.sports $l.sport -}}
+<div class="wrap story-wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › <a href="/{{ $l.sport }}/">{{ $label }}</a> › <a href="/{{ $l.sport }}/{{ $l.season }}/">{{ $l.season }}</a></nav>
+  <div class="story-head"><h1>{{ .Title }}</h1></div>
+  {{- $pages := partial "story-list.html" (dict "listing" $l) -}}
+  {{- if $l.playoffs }}
+    {{- range $key := $ix.roundOrder }}{{ $name := index $ix.rounds $key }}
+      {{- $in := where $pages "Params.round" $key -}}
+      {{- with $in }}<h2 class="list-h" id="{{ $key }}">{{ $name }}</h2><ul class="rows">{{ range .ByDate.Reverse }}{{ partial "row.html" . }}{{ end }}</ul>{{ end }}
+    {{- end }}
+  {{- else }}
+  <ul class="rows">{{ range $pages.ByDate.Reverse }}{{ partial "row.html" . }}{{ end }}</ul>
+  {{- end }}
+</div>
+{{ end }}

@@ -61,10 +61,10 @@ function ask(title, text, yes, bad) {
 
 // ---------- what's on this page ----------
 function context() {
-  const p = location.pathname, art = document.querySelector('article[data-article]');
+  const p = location.pathname, art = document.querySelector('article[data-article]'); let m0;
   const c = { path: p, served: served(p) };
   if (art && /^\d+$/.test(art.dataset.article)) c.articleId = +art.dataset.article;
-  else if (onPines && document.querySelector('.story-head') && p.split('/').filter(Boolean).length === 1) c.repoStory = p.split('/')[1];
+  else if (onPines && document.querySelector('.story-crumbs') && (m0 = p.match(/^\/[a-z]+\/\d{4}(?:-\d{2})?\/([a-z0-9-]+)\/$/))) c.repoStory = m0[1];
   let m;
   if (onPines && (m = p.match(/^\/schools\/([a-z0-9-]+)\/$/))) c.school = m[1];
   if (!onPines && p.startsWith('/wolf-den')) c.school = 'san-augustine-wolves';
@@ -76,7 +76,8 @@ function context() {
 let me, ctx, articles = [], hidden = [], locks = [], recent = [], on = store.get('lr-admin-mode') !== 'off';
 const bySlug = () => new Map(articles.map(a => [a.slug, a]));
 const hiddenSet = () => new Set(hidden.map(h => h.path));
-const slugOf = href => { try { const u = new URL(href, location.href); if (!u.hostname.startsWith('pines.')) return null; const parts = u.pathname.split('/').filter(Boolean); return parts.length === 1 ? parts[0] : null; } catch { return null; } };
+// a story link: /<sport>/<season>/<slug>/ → { slug, path }
+const slugOf = href => { try { const u = new URL(href, location.href); if (!u.hostname.startsWith('pines.')) return null; const m = u.pathname.match(/^\/[a-z]+\/\d{4}(?:-\d{2})?\/([a-z0-9-]+)\/$/); return m && !/^(playoffs|week-\d+)$/.test(m[1]) ? { slug: m[1], path: u.pathname } : null; } catch { return null; } };
 
 async function load() {
   const r = await Promise.all([api('/api/admin/articles').catch(() => ({ articles: [] })), api('/api/admin/hidden').catch(() => ({ hidden: [] })), api('/api/admin/locks').catch(() => ({ locks: [] }))]);
@@ -155,8 +156,9 @@ function decorate() {
   const map = bySlug(), hid = hiddenSet();
   document.querySelectorAll('.rows li, a.lead, .sc, .story-card, .stories li').forEach(el => {
     const a = el.matches('a') ? el : el.querySelector('a[href]'); if (!a) return;
-    const slug = slugOf(a.href); if (!slug || ['schools', 'districts', 'map', 'stories'].includes(slug)) return;
-    const art = map.get(slug), isHid = hid.has(`/pines/${slug}/`);
+    const sl = slugOf(a.href); if (!sl) return;
+    const slug = sl.slug, hidPath = '/pines' + sl.path;
+    const art = map.get(slug), isHid = hid.has(hidPath);
     const host = el.matches('a') ? el : el; host.classList.add('lra-host');
     if (isHid) host.classList.add('lra-gone');
     const t = document.createElement('span'); t.className = 'lra-tools';
@@ -168,8 +170,8 @@ function decorate() {
       if (x === 'edit') return (location.href = `${MAIN}/admin/editor/?id=${art.id}`);
       try {
         if (x === 'down') { if (!await ask('Take down this story?', 'It comes off the site right away and stays in the editor as a draft.', 'Take down')) return; await api(`/api/admin/articles/${art.id}/unpublish`, 'POST', {}); el.remove(); return; }
-        if (x === 'hide') await api('/api/admin/hidden', 'POST', { path: `/pines/${slug}/`, note: (el.querySelector('h2,h3') || a).textContent.trim().slice(0, 200) });
-        if (x === 'unhide') await api('/api/admin/hidden', 'DELETE', { path: `/pines/${slug}/` });
+        if (x === 'hide') await api('/api/admin/hidden', 'POST', { path: hidPath, note: (el.querySelector('h2,h3') || a).textContent.trim().slice(0, 200) });
+        if (x === 'unhide') await api('/api/admin/hidden', 'DELETE', { path: hidPath });
         await refresh();
       } catch (err) { alert(err.message); }
     });

@@ -31,7 +31,7 @@
 <script>try{var t=localStorage.getItem('pines-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/pines-all.min.a455b5b3abd171d4d8095aedcb9b1b514988a638a13cef975c12a53d7bba722e.css" integrity="sha256-pFW1s6vRcdTYCVrty5sbUUmIpjihPO&#43;XXBKlPXu6ci4=">
+<link rel="stylesheet" href="/pines-all.min.a46815f8e57c175c0b848b93e06031f561f696e0844036761326df454da425a9.css" integrity="sha256-pGgV&#43;OV8F1wLhIuT4GAx9WH2luCEQDZ2EybfRU2kJak=">
 <link rel="stylesheet" href="/ticker/ticker.css">
 <script src="/ticker/ticker.js" data-site="pines" defer></script>
 <script src="/header.js" defer></script>
@@ -64,55 +64,226 @@
 </div>
 </header>
 
-<main>
-<div class="wrap story-wrap">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › <a href="/schools/">Schools</a> › <a href="/districts/13-4a-1/">District 13-4A Division I</a></nav>
-  <header class="school-head">
-    <img src="/logos/schools/san-antonio-comal-davenport-wolves.png" alt="San Antonio Comal Davenport Wolves logo" width="120" height="120">
-    <div>
-      <h1>San Antonio Comal Davenport Wolves football</h1>
-      <p class="sub">San Antonio, Texas · Comal County</p>
-      <div class="swatches" aria-hidden="true"><i style="background:rgb(87 41 49)"></i><i style="background:rgb(255 255 255)"></i><i style="background:rgb(162 169 173)"></i></div>
-    </div>
+<main><div class="sv ink-light alt-dark" style="--team:87 41 49;--alt:255 255 255">
+  <header class="sv-hero">
+    <div class="wrap sv-hero-in">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › <a href="/schools/">Schools</a> › <a href="/districts/13-4a-1/">District 13-4A Division I</a></nav>
+      <div class="sv-id">
+        <img class="sv-logo" src="/logos/schools/san-antonio-comal-davenport-wolves.png" alt="San Antonio Comal Davenport Wolves logo" width="132" height="132">
+        <div>
+          <p class="sv-town">San Antonio, Texas · Comal County</p>
+          <h1><span>San Antonio Comal Davenport</span> <em>Wolves</em></h1>
+          <ul class="sv-tags">
+            <li>Class 4A Division I</li>
+            <li>Region 4</li>
+            <li><a href="/districts/13-4a-1/">District 13-4A Division I</a></li>
+            
+          </ul>
+        </div>
+      </div>
+      <dl class="sv-totals">
+        <div><dt>All-time</dt><dd>68-17</dd></div>
+        <div><dt>Playoffs</dt><dd>5 trips · 12-4</dd></div>
+        <div><dt>Seasons</dt><dd>7 <small>2020–2026</small></dd></div>
+      </dl>
+      <div class="sv-flags" role="list" aria-label="Titles">
+        <div class="flag district" role="listitem"><span class="flag-school">San Antonio Comal Davenport</span><span class="flag-t">District champions</span><b>2025</b><span class="flag-r">6–0 district</span></div><div class="flag district" role="listitem"><span class="flag-school">San Antonio Comal Davenport</span><span class="flag-t">District champions</span><b>2024</b><span class="flag-r">6–0 district</span></div><div class="flag region" role="listitem"><span class="flag-school">San Antonio Comal Davenport</span><span class="flag-t">Region champions</span><b>2023</b><span class="flag-r">11-4</span></div><div class="flag district" role="listitem"><span class="flag-school">San Antonio Comal Davenport</span><span class="flag-t">District co-champions</span><b>2023</b><span class="flag-r">4–1 district</span></div>
+      </div>
+      
+      </div>
   </header>
 
-  <dl class="facts">
-    <div><dt>Classification</dt><dd>Class 4A Division I</dd></div>
-    <div><dt>District</dt><dd><a href="/districts/13-4a-1/">District 13-4A Division I</a></dd></div>
-    <div><dt>Region</dt><dd>Region 4</dd></div>
+  <div class="wrap"><p class="sv-intro">The San Antonio Comal Davenport Wolves play Class 4A Division I football in District 13-4A Division I, Region 4, out of San Antonio, Texas in Comal County. The program is 68-17 all-time over 7 seasons on record since 2020, with 5 playoff appearances.</p>
+
+    <section class="block sv-seasons" aria-labelledby="sv-h">
+      <h2 id="sv-h">Season by season</h2>
+      <div class="sv-filter" role="group" aria-label="Show seasons">
+        <button type="button" class="chip" data-f="all" aria-pressed="true">All</button>
+        <button type="button" class="chip" data-f="win" aria-pressed="false">Winning</button>
+        <button type="button" class="chip" data-f="po" aria-pressed="false">Playoffs</button>
+        <button type="button" class="chip" data-f="title" aria-pressed="false">Titles</button>
+        <input type="search" id="sv-q" placeholder="Find an opponent" aria-label="Find seasons against an opponent">
+      </div>
+      <p class="sv-count" id="sv-count" aria-live="polite">7 seasons</p>
+      <ol class="sv-list">
+      <li class="sv-row" data-win="1" data-po="1" data-title="" data-opps="long creek|leander glenn|boerne|comal canyon lake|tivy|austin johnson|fredericksburg|taylor|austin travis|austin northeast|somerset|corpus christi miller|comal canyon lake">
+          <details>
+            <summary>
+              <span class="sv-y">2026</span>
+              <span class="sv-rec">10<i>–</i>3</span>
+              <span class="sv-dist">3rd (tie) <small>in district · 5–2</small></span>
+              <span class="sv-run">
+                <span class="sv-run-t">Won the regional semifinal</span>
+                <span class="ladder" aria-hidden="true"><span class="st w"><i></i>Bi-D</span><span class="st w"><i></i>Area</span><span class="st w"><i></i>Reg</span><span class="st "><i></i>Reg F</span><span class="st "><i></i>Semi</span><span class="st "><i></i>State</span></span>
+              </span>
+              <span class="sv-chev" aria-hidden="true"></span>
+            </summary>
+            <div class="sv-games">
+              <p class="sv-pts">660–321 points · District 5–2</p>
+              <table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th></th></tr></thead><tbody>
+              <tr><td>Aug 28</td><td><a href="/schools/new-braunfels-long-creek-dragons/">Long Creek</a></td><td class="res w">W 37–26</td><td class="rd"></td></tr><tr><td>Sep 4</td><td><a href="/schools/leander-glenn-grizzlies/">Leander Glenn</a></td><td class="res w">W 58–20</td><td class="rd"></td></tr><tr><td>Sep 11</td><td><a href="/schools/boerne-greyhounds/">Boerne</a></td><td class="res l">L 21–30</td><td class="rd"></td></tr><tr><td>Sep 24</td><td><a href="/schools/fischer-comal-canyon-lake-hawks/">Comal Canyon Lake</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 56–41</td><td class="rd"></td></tr><tr><td>Oct 2</td><td><a href="/schools/kerrville-tivy-antlers/">Tivy</a> <abbr class="d" title="District game">D</abbr></td><td class="res l">L 66–70</td><td class="rd"></td></tr><tr><td>Oct 9</td><td><a href="/schools/austin-johnson-jaguars/">Austin Johnson</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 35–7</td><td class="rd"></td></tr><tr><td>Oct 16</td><td><a href="/schools/fredericksburg-battlin-billies/">Fredericksburg</a> <abbr class="d" title="District game">D</abbr></td><td class="res l">L 31–36</td><td class="rd"></td></tr><tr><td>Oct 23</td><td><a href="/schools/taylor-ducks/">Taylor</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 77–10</td><td class="rd"></td></tr><tr><td>Oct 30</td><td><a href="/schools/austin-travis-rebels/">Austin Travis</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 58–0</td><td class="rd"></td></tr><tr><td>Nov 5</td><td><a href="/schools/austin-northeast-raiders/">Austin Northeast</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 90–0</td><td class="rd"></td></tr><tr><td>Nov 13</td><td><a href="/schools/somerset-bulldogs/">Somerset</a></td><td class="res w">W 35–32</td><td class="rd">Bi-district</td></tr><tr><td>Nov 20</td><td><a href="/schools/corpus-christi-miller-buccaneers/">Corpus Christi Miller</a></td><td class="res w">W 38–28</td><td class="rd">Area</td></tr><tr><td>Nov 27</td><td><a href="/schools/fischer-comal-canyon-lake-hawks/">Comal Canyon Lake</a></td><td class="res w">W 58–21</td><td class="rd">Regional</td></tr>
+              </tbody></table>
+            </div>
+          </details>
+        </li>
+      <li class="sv-row" data-win="1" data-po="1" data-title="" data-opps="san antonio veterans memorial|tivy|comal pieper|del rio|pleasanton|san antonio kennedy|fredericksburg|somerset|uvalde|comal canyon lake|austin eastside|calhoun|bay city|la vernia">
+          <details>
+            <summary>
+              <span class="sv-y">2025</span>
+              <span class="sv-rec">13<i>–</i>1</span>
+              <span class="sv-dist">1st <small>in district · 6–0</small></span>
+              <span class="sv-run">
+                <span class="sv-run-t">Lost in the region final</span>
+                <span class="ladder" aria-hidden="true"><span class="st w"><i></i>Bi-D</span><span class="st w"><i></i>Area</span><span class="st w"><i></i>Reg</span><span class="st l"><i></i>Reg F</span><span class="st "><i></i>Semi</span><span class="st "><i></i>State</span></span>
+              </span>
+              <span class="sv-chev" aria-hidden="true"></span>
+            </summary>
+            <div class="sv-games">
+              <p class="sv-pts">650–219 points · District 6–0</p>
+              <table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th></th></tr></thead><tbody>
+              <tr><td>Aug 29</td><td><a href="/schools/san-antonio-veterans-memorial-patriots/">San Antonio Veterans Memorial</a></td><td class="res w">W 51–13</td><td class="rd"></td></tr><tr><td>Sep 5</td><td><a href="/schools/kerrville-tivy-antlers/">Tivy</a></td><td class="res w">W 66–13</td><td class="rd"></td></tr><tr><td>Sep 12</td><td><a href="/schools/comal-pieper-warriors/">Comal Pieper</a></td><td class="res w">W 47–44</td><td class="rd"></td></tr><tr><td>Sep 19</td><td><a href="/schools/del-rio-rams/">Del Rio</a></td><td class="res w">W 49–0</td><td class="rd"></td></tr><tr><td>Sep 26</td><td><a href="/schools/pleasanton-eagles/">Pleasanton</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 63–7</td><td class="rd"></td></tr><tr><td>Oct 3</td><td><a href="/schools/san-antonio-kennedy-rockets/">San Antonio Kennedy</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 57–0</td><td class="rd"></td></tr><tr><td>Oct 10</td><td><a href="/schools/fredericksburg-battlin-billies/">Fredericksburg</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 23–0</td><td class="rd"></td></tr><tr><td>Oct 17</td><td><a href="/schools/somerset-bulldogs/">Somerset</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 47–23</td><td class="rd"></td></tr><tr><td>Oct 24</td><td><a href="/schools/uvalde-coyotes/">Uvalde</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 40–20</td><td class="rd"></td></tr><tr><td>Oct 31</td><td><a href="/schools/fischer-comal-canyon-lake-hawks/">Comal Canyon Lake</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 46–14</td><td class="rd"></td></tr><tr><td>Nov 13</td><td><a href="/schools/austin-eastside-panthers/">Austin Eastside</a></td><td class="res w">W 62–0</td><td class="rd">Bi-district</td></tr><tr><td>Nov 21</td><td><a href="/schools/port-lavaca-calhoun-sandcrabs/">Calhoun</a></td><td class="res w">W 38–28</td><td class="rd">Area</td></tr><tr><td>Nov 28</td><td><a href="/schools/bay-city-black-cats/">Bay City</a></td><td class="res w">W 34–19</td><td class="rd">Regional</td></tr><tr><td>Dec 5</td><td><a href="/schools/la-vernia-bears/">La Vernia</a></td><td class="res l">L 27–38</td><td class="rd">Quarterfinal</td></tr>
+              </tbody></table>
+            </div>
+          </details>
+        </li>
+      <li class="sv-row" data-win="1" data-po="1" data-title="" data-opps="san antonio veterans memorial|tivy|comal pieper|del rio|pleasanton|san antonio kennedy|fredericksburg|somerset|uvalde|comal canyon lake|manor new tech|calhoun">
+          <details>
+            <summary>
+              <span class="sv-y">2024</span>
+              <span class="sv-rec">10<i>–</i>2</span>
+              <span class="sv-dist">1st <small>in district · 6–0</small></span>
+              <span class="sv-run">
+                <span class="sv-run-t">Lost in the area round</span>
+                <span class="ladder" aria-hidden="true"><span class="st w"><i></i>Bi-D</span><span class="st l"><i></i>Area</span><span class="st "><i></i>Reg</span><span class="st "><i></i>Reg F</span><span class="st "><i></i>Semi</span><span class="st "><i></i>State</span></span>
+              </span>
+              <span class="sv-chev" aria-hidden="true"></span>
+            </summary>
+            <div class="sv-games">
+              <p class="sv-pts">578–286 points · District 6–0</p>
+              <table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th></th></tr></thead><tbody>
+              <tr><td>Aug 30</td><td><a href="/schools/san-antonio-veterans-memorial-patriots/">San Antonio Veterans Memorial</a></td><td class="res w">W 32–15</td><td class="rd"></td></tr><tr><td>Sep 6</td><td><a href="/schools/kerrville-tivy-antlers/">Tivy</a></td><td class="res w">W 52–34</td><td class="rd"></td></tr><tr><td>Sep 13</td><td><a href="/schools/comal-pieper-warriors/">Comal Pieper</a></td><td class="res l">L 7–42</td><td class="rd"></td></tr><tr><td>Sep 20</td><td><a href="/schools/del-rio-rams/">Del Rio</a></td><td class="res w">W 35–10</td><td class="rd"></td></tr><tr><td>Sep 26</td><td><a href="/schools/pleasanton-eagles/">Pleasanton</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 49–13</td><td class="rd"></td></tr><tr><td>Oct 4</td><td><a href="/schools/san-antonio-kennedy-rockets/">San Antonio Kennedy</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 77–15</td><td class="rd"></td></tr><tr><td>Oct 11</td><td><a href="/schools/fredericksburg-battlin-billies/">Fredericksburg</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 35–17</td><td class="rd"></td></tr><tr><td>Oct 18</td><td><a href="/schools/somerset-bulldogs/">Somerset</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 55–14</td><td class="rd"></td></tr><tr><td>Oct 25</td><td><a href="/schools/uvalde-coyotes/">Uvalde</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 56–24</td><td class="rd"></td></tr><tr><td>Nov 1</td><td><a href="/schools/fischer-comal-canyon-lake-hawks/">Comal Canyon Lake</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 61–42</td><td class="rd"></td></tr><tr><td>Nov 14</td><td><a href="/schools/manor-new-tech-titans/">Manor New Tech</a></td><td class="res w">W 91–18</td><td class="rd">Bi-district</td></tr><tr><td>Nov 22</td><td><a href="/schools/port-lavaca-calhoun-sandcrabs/">Calhoun</a></td><td class="res l">L 28–42</td><td class="rd">Area</td></tr>
+              </tbody></table>
+            </div>
+          </details>
+        </li>
+      <li class="sv-row" data-win="1" data-po="1" data-title="1" data-opps="west|tivy|comal pieper|lockhart|devine|taylor|comal canyon lake|lampasas|burnet|marble falls|fredericksburg|jones|la vernia|calhoun|chapel hill">
+          <details>
+            <summary>
+              <span class="sv-y">2023</span>
+              <span class="sv-rec">11<i>–</i>4</span>
+              <span class="sv-dist">1st (tie) <small>in district · 4–1</small></span>
+              <span class="sv-run">
+                <span class="sv-run-t">Lost in the state semifinal</span>
+                <span class="ladder" aria-hidden="true"><span class="st w"><i></i>Bi-D</span><span class="st w"><i></i>Area</span><span class="st w"><i></i>Reg</span><span class="st w"><i></i>Reg F</span><span class="st l"><i></i>Semi</span><span class="st "><i></i>State</span></span>
+              </span>
+              <span class="sv-chev" aria-hidden="true"></span>
+            </summary>
+            <div class="sv-games">
+              <p class="sv-pts">712–401 points · District 4–1</p>
+              <table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th></th></tr></thead><tbody>
+              <tr><td>Aug 25</td><td><a href="/schools/victoria-west-warriors/">West</a></td><td class="res w">W 60–28</td><td class="rd"></td></tr><tr><td>Sep 1</td><td><a href="/schools/kerrville-tivy-antlers/">Tivy</a></td><td class="res l">L 10–28</td><td class="rd"></td></tr><tr><td>Sep 8</td><td><a href="/schools/comal-pieper-warriors/">Comal Pieper</a></td><td class="res l">L 31–34</td><td class="rd"></td></tr><tr><td>Sep 15</td><td><a href="/schools/lockhart-lions/">Lockhart</a></td><td class="res w">W 65–38</td><td class="rd"></td></tr><tr><td>Sep 29</td><td><a href="/schools/devine-warhorses/">Devine</a></td><td class="res w">W 41–0</td><td class="rd"></td></tr><tr><td>Oct 6</td><td><a href="/schools/taylor-ducks/">Taylor</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 59–42</td><td class="rd"></td></tr><tr><td>Oct 13</td><td><a href="/schools/fischer-comal-canyon-lake-hawks/">Comal Canyon Lake</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 70–13</td><td class="rd"></td></tr><tr><td>Oct 20</td><td><a href="/schools/lampasas-badgers/">Lampasas</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 56–21</td><td class="rd"></td></tr><tr><td>Oct 27</td><td><a href="/schools/burnet-bulldogs/">Burnet</a> <abbr class="d" title="District game">D</abbr></td><td class="res l">L 34–41</td><td class="rd"></td></tr><tr><td>Nov 3</td><td><a href="/schools/marble-falls-mustangs/">Marble Falls</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 28–7</td><td class="rd"></td></tr><tr><td>Nov 9</td><td><a href="/schools/fredericksburg-battlin-billies/">Fredericksburg</a></td><td class="res w">W 62–14</td><td class="rd">Bi-district</td></tr><tr><td>Nov 17</td><td><a href="/schools/beeville-jones-trojans/">Jones</a></td><td class="res w">W 63–28</td><td class="rd">Area</td></tr><tr><td>Nov 24</td><td><a href="/schools/la-vernia-bears/">La Vernia</a></td><td class="res w">W 45–31</td><td class="rd">Regional</td></tr><tr><td>Dec 1</td><td><a href="/schools/port-lavaca-calhoun-sandcrabs/">Calhoun</a></td><td class="res w">W 55–20</td><td class="rd">Quarterfinal</td></tr><tr><td>Dec 8</td><td><a href="/schools/tyler-chapel-hill-bulldogs/">Chapel Hill</a></td><td class="res l">L 33–56</td><td class="rd">Semifinal</td></tr>
+              </tbody></table>
+            </div>
+          </details>
+        </li>
+      <li class="sv-row" data-win="1" data-po="1" data-title="" data-opps="west|tivy|comal pieper|lockhart|devine|taylor|comal canyon lake|lampasas|burnet|marble falls|fredericksburg|corpus christi calallen">
+          <details>
+            <summary>
+              <span class="sv-y">2022</span>
+              <span class="sv-rec">10<i>–</i>2</span>
+              <span class="sv-dist">2nd <small>in district · 4–1</small></span>
+              <span class="sv-run">
+                <span class="sv-run-t">Lost in the area round</span>
+                <span class="ladder" aria-hidden="true"><span class="st w"><i></i>Bi-D</span><span class="st l"><i></i>Area</span><span class="st "><i></i>Reg</span><span class="st "><i></i>Reg F</span><span class="st "><i></i>Semi</span><span class="st "><i></i>State</span></span>
+              </span>
+              <span class="sv-chev" aria-hidden="true"></span>
+            </summary>
+            <div class="sv-games">
+              <p class="sv-pts">489–331 points · District 4–1</p>
+              <table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th></th></tr></thead><tbody>
+              <tr><td>Aug 26</td><td><a href="/schools/victoria-west-warriors/">West</a></td><td class="res w">W 33–26</td><td class="rd"></td></tr><tr><td>Sep 2</td><td><a href="/schools/kerrville-tivy-antlers/">Tivy</a></td><td class="res w">W 31–28</td><td class="rd"></td></tr><tr><td>Sep 9</td><td><a href="/schools/comal-pieper-warriors/">Comal Pieper</a></td><td class="res w">W 37–23</td><td class="rd"></td></tr><tr><td>Sep 16</td><td><a href="/schools/lockhart-lions/">Lockhart</a></td><td class="res w">W 62–42</td><td class="rd"></td></tr><tr><td>Sep 30</td><td><a href="/schools/devine-warhorses/">Devine</a></td><td class="res w">W 63–48</td><td class="rd"></td></tr><tr><td>Oct 7</td><td><a href="/schools/taylor-ducks/">Taylor</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 32–29</td><td class="rd"></td></tr><tr><td>Oct 14</td><td><a href="/schools/fischer-comal-canyon-lake-hawks/">Comal Canyon Lake</a> <abbr class="d" title="District game">D</abbr></td><td class="res l">L 35–38</td><td class="rd"></td></tr><tr><td>Oct 21</td><td><a href="/schools/lampasas-badgers/">Lampasas</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 55–34</td><td class="rd"></td></tr><tr><td>Oct 28</td><td><a href="/schools/burnet-bulldogs/">Burnet</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 42–28</td><td class="rd"></td></tr><tr><td>Nov 4</td><td><a href="/schools/marble-falls-mustangs/">Marble Falls</a> <abbr class="d" title="District game">D</abbr></td><td class="res w">W 49–7</td><td class="rd"></td></tr><tr><td>Nov 11</td><td><a href="/schools/fredericksburg-battlin-billies/">Fredericksburg</a></td><td class="res w">W 36–6</td><td class="rd">Bi-district</td></tr><tr><td>Nov 18</td><td><a href="/schools/corpus-christi-calallen-wildcats/">Corpus Christi Calallen</a></td><td class="res l">L 14–22</td><td class="rd">Area</td></tr>
+              </tbody></table>
+            </div>
+          </details>
+        </li>
+      <li class="sv-row" data-win="1" data-po="" data-title="" data-opps="blanco|austin st. michael&#39;s|shiner|katy jordan|lockhart|san antonio holy cross|austin lasa|comal pieper|lake belton|katy jordan">
+          <details>
+            <summary>
+              <span class="sv-y">2021</span>
+              <span class="sv-rec">6<i>–</i>4</span>
+              <span class="sv-dist"></span>
+              <span class="sv-run">
+                <span class="sv-run-t">Missed the playoffs</span>
+                
+              </span>
+              <span class="sv-chev" aria-hidden="true"></span>
+            </summary>
+            <div class="sv-games">
+              <p class="sv-pts">405–289 points</p>
+              <table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th></th></tr></thead><tbody>
+              <tr><td>Aug 27</td><td><a href="/schools/blanco-panthers/">Blanco</a></td><td class="res w">W 41–27</td><td class="rd"></td></tr><tr><td>Sep 3</td><td>Austin St. Michael&#39;s</td><td class="res w">W 34–24</td><td class="rd"></td></tr><tr><td>Sep 10</td><td><a href="/schools/shiner-comanches/">Shiner</a></td><td class="res l">L 14–28</td><td class="rd"></td></tr><tr><td>Sep 17</td><td><a href="/schools/katy-jordan-warriors/">Katy Jordan</a></td><td class="res w">W 52–45</td><td class="rd"></td></tr><tr><td>Sep 24</td><td><a href="/schools/lockhart-lions/">Lockhart</a></td><td class="res l">L 41–63</td><td class="rd"></td></tr><tr><td>Sep 30</td><td>San Antonio Holy Cross</td><td class="res w">W 34–6</td><td class="rd"></td></tr><tr><td>Oct 15</td><td><a href="/schools/austin-lasa-raptors/">Austin LASA</a></td><td class="res w">W 77–0</td><td class="rd"></td></tr><tr><td>Oct 22</td><td><a href="/schools/comal-pieper-warriors/">Comal Pieper</a></td><td class="res w">W 57–6</td><td class="rd"></td></tr><tr><td>Oct 29</td><td><a href="/schools/lake-belton-broncos/">Lake Belton</a></td><td class="res l">L 34–48</td><td class="rd"></td></tr><tr><td>Nov 6</td><td><a href="/schools/katy-jordan-warriors/">Katy Jordan</a></td><td class="res l">L 21–42</td><td class="rd"></td></tr>
+              </tbody></table>
+            </div>
+          </details>
+        </li>
+      <li class="sv-row" data-win="1" data-po="" data-title="" data-opps="fredericksburg jv|lake belton|uvalde jv|dripping springs jv|boerne jv|sa antonian prep jv|austin lasa|converse judson jv|lake belton">
+          <details>
+            <summary>
+              <span class="sv-y">2020</span>
+              <span class="sv-rec">8<i>–</i>1</span>
+              <span class="sv-dist"></span>
+              <span class="sv-run">
+                <span class="sv-run-t">Missed the playoffs</span>
+                
+              </span>
+              <span class="sv-chev" aria-hidden="true"></span>
+            </summary>
+            <div class="sv-games">
+              <p class="sv-pts">374–89 points</p>
+              <table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th></th></tr></thead><tbody>
+              <tr><td>Aug 28</td><td>Fredericksburg JV</td><td class="res w">W 35–0</td><td class="rd"></td></tr><tr><td>Sep 4</td><td><a href="/schools/lake-belton-broncos/">Lake Belton</a></td><td class="res w">W 42–35</td><td class="rd"></td></tr><tr><td>Sep 17</td><td>Uvalde JV</td><td class="res w">W 54–6</td><td class="rd"></td></tr><tr><td>Sep 24</td><td>Dripping Springs JV</td><td class="res w">W 40–0</td><td class="rd"></td></tr><tr><td>Oct 2</td><td>Boerne JV</td><td class="res w">W 37–0</td><td class="rd"></td></tr><tr><td>Oct 8</td><td>SA Antonian Prep JV</td><td class="res w">W 54–6</td><td class="rd"></td></tr><tr><td>Oct 16</td><td><a href="/schools/austin-lasa-raptors/">Austin LASA</a></td><td class="res w">W 69–0</td><td class="rd"></td></tr><tr><td>Oct 23</td><td>Converse Judson JV</td><td class="res w">W 28–12</td><td class="rd"></td></tr><tr><td>Oct 30</td><td><a href="/schools/lake-belton-broncos/">Lake Belton</a></td><td class="res l">L 15–30</td><td class="rd"></td></tr>
+              </tbody></table>
+            </div>
+          </details>
+        </li>
+      
+      </ol>
+    </section>
+
     
-  </dl>
-  <section class="bigstats" aria-label="Program totals">
-    <div><b>68-17</b><span>All-time record (80%)</span></div>
-    <div><b>7</b><span>Seasons on record, 2020–2026</span></div>
-    <div><b>5</b><span>Playoff appearances (12-4)</span></div>
-    <div><b>0</b><span>State titles</span></div>
-  </section>
-  <p class="note">Deepest playoff run: Semifinal (2023).</p>
-  
-  
-  <section class="block"><h2>2026 season</h2>
-    <div class="scroll"><table class="tbl"><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th>Playoffs</th></tr></thead><tbody>
-    <tr><td>Aug 28</td><td><a href="/schools/new-braunfels-long-creek-dragons/">Long Creek</a></td><td class="res w">W 37-26</td><td></td></tr><tr><td>Sep 4</td><td><a href="/schools/leander-glenn-grizzlies/">Leander Glenn</a></td><td class="res w">W 58-20</td><td></td></tr><tr><td>Sep 11</td><td><a href="/schools/boerne-greyhounds/">Boerne</a></td><td class="res l">L 21-30</td><td></td></tr><tr><td>Sep 24</td><td><a href="/schools/fischer-comal-canyon-lake-hawks/">Comal Canyon Lake</a></td><td class="res w">W 56-41</td><td></td></tr><tr><td>Oct 2</td><td><a href="/schools/kerrville-tivy-antlers/">Tivy</a></td><td class="res l">L 66-70</td><td></td></tr><tr><td>Oct 9</td><td><a href="/schools/austin-johnson-jaguars/">Austin Johnson</a></td><td class="res w">W 35-7</td><td></td></tr><tr><td>Oct 16</td><td><a href="/schools/fredericksburg-battlin-billies/">Fredericksburg</a></td><td class="res l">L 31-36</td><td></td></tr><tr><td>Oct 23</td><td><a href="/schools/taylor-ducks/">Taylor</a></td><td class="res w">W 77-10</td><td></td></tr><tr><td>Oct 30</td><td><a href="/schools/austin-travis-rebels/">Austin Travis</a></td><td class="res w">W 58-0</td><td></td></tr><tr><td>Nov 5</td><td><a href="/schools/austin-northeast-raiders/">Austin Northeast</a></td><td class="res w">W 90-0</td><td></td></tr><tr><td>Nov 13</td><td><a href="/schools/somerset-bulldogs/">Somerset</a></td><td class="res w">W 35-32</td><td>Bi-district</td></tr><tr><td>Nov 20</td><td><a href="/schools/corpus-christi-miller-buccaneers/">Corpus Christi Miller</a></td><td class="res w">W 38-28</td><td>Area</td></tr><tr><td>Nov 27</td><td><a href="/schools/fischer-comal-canyon-lake-hawks/">Comal Canyon Lake</a></td><td class="res w">W 58-21</td><td>Regional</td></tr>
-    </tbody></table></div></section>
-  
 
-  <section class="block"><h2>Season by season</h2>
-    <div class="scroll"><table class="tbl"><thead><tr><th>Season</th><th>Record</th><th>Points</th><th>Playoffs</th></tr></thead><tbody>
-    <tr><td>2026</td><td>10-3</td><td>660-321</td><td>Regional</td></tr><tr><td>2025</td><td>13-1</td><td>650-219</td><td>Quarterfinal</td></tr><tr><td>2024</td><td>10-2</td><td>578-286</td><td>Area</td></tr><tr><td>2023</td><td>11-4</td><td>712-401</td><td>Semifinal</td></tr><tr><td>2022</td><td>10-2</td><td>489-331</td><td>Area</td></tr><tr><td>2021</td><td>6-4</td><td>405-289</td><td></td></tr><tr><td>2020</td><td>8-1</td><td>374-89</td><td></td></tr>
-    </tbody></table></div></section>
-
-  
-  <section class="block"><h2>Most-played opponents</h2>
-    <div class="scroll"><table class="tbl"><thead><tr><th>Opponent</th><th>Games</th><th>Record</th><th>Span</th></tr></thead><tbody>
-    <tr><td><a href="/schools/fischer-comal-canyon-lake-hawks/">Comal Canyon Lake Hawks</a></td><td>6</td><td>5-1</td><td>2022–2026</td></tr><tr><td><a href="/schools/kerrville-tivy-antlers/">Tivy Antlers</a></td><td>5</td><td>3-2</td><td>2022–2026</td></tr><tr><td><a href="/schools/fredericksburg-battlin-billies/">Fredericksburg Battlin&#39; Billies</a></td><td>5</td><td>4-1</td><td>2022–2026</td></tr><tr><td><a href="/schools/comal-pieper-warriors/">Comal Pieper Warriors</a></td><td>5</td><td>3-2</td><td>2021–2025</td></tr><tr><td><a href="/schools/taylor-ducks/">Taylor Ducks</a></td><td>3</td><td>3-0</td><td>2022–2026</td></tr><tr><td><a href="/schools/somerset-bulldogs/">Somerset Bulldogs</a></td><td>3</td><td>3-0</td><td>2024–2026</td></tr><tr><td><a href="/schools/port-lavaca-calhoun-sandcrabs/">Calhoun Sandcrabs</a></td><td>3</td><td>2-1</td><td>2023–2025</td></tr><tr><td><a href="/schools/lockhart-lions/">Lockhart Lions</a></td><td>3</td><td>2-1</td><td>2021–2023</td></tr><tr><td><a href="/schools/lake-belton-broncos/">Lake Belton Broncos</a></td><td>3</td><td>1-2</td><td>2020–2021</td></tr><tr><td><a href="/schools/la-vernia-bears/">La Vernia Bears</a></td><td>2</td><td>1-1</td><td>2023–2025</td></tr><tr><td><a href="/schools/san-antonio-veterans-memorial-patriots/">San Antonio Veterans Memorial Patriots</a></td><td>2</td><td>2-0</td><td>2024–2025</td></tr><tr><td><a href="/schools/del-rio-rams/">Del Rio Rams</a></td><td>2</td><td>2-0</td><td>2024–2025</td></tr>
-    </tbody></table></div></section>
-  
+    
+    <section class="block"><h2>Most-played opponents</h2>
+      <div class="scroll"><table class="tbl"><thead><tr><th>Opponent</th><th>Games</th><th>Record</th><th>Span</th></tr></thead><tbody>
+      <tr><td><a href="/schools/fischer-comal-canyon-lake-hawks/">Comal Canyon Lake Hawks</a></td><td>6</td><td>5-1</td><td>2022–2026</td></tr><tr><td><a href="/schools/kerrville-tivy-antlers/">Tivy Antlers</a></td><td>5</td><td>3-2</td><td>2022–2026</td></tr><tr><td><a href="/schools/fredericksburg-battlin-billies/">Fredericksburg Battlin&#39; Billies</a></td><td>5</td><td>4-1</td><td>2022–2026</td></tr><tr><td><a href="/schools/comal-pieper-warriors/">Comal Pieper Warriors</a></td><td>5</td><td>3-2</td><td>2021–2025</td></tr><tr><td><a href="/schools/taylor-ducks/">Taylor Ducks</a></td><td>3</td><td>3-0</td><td>2022–2026</td></tr><tr><td><a href="/schools/somerset-bulldogs/">Somerset Bulldogs</a></td><td>3</td><td>3-0</td><td>2024–2026</td></tr><tr><td><a href="/schools/port-lavaca-calhoun-sandcrabs/">Calhoun Sandcrabs</a></td><td>3</td><td>2-1</td><td>2023–2025</td></tr><tr><td><a href="/schools/lockhart-lions/">Lockhart Lions</a></td><td>3</td><td>2-1</td><td>2021–2023</td></tr><tr><td><a href="/schools/lake-belton-broncos/">Lake Belton Broncos</a></td><td>3</td><td>1-2</td><td>2020–2021</td></tr><tr><td><a href="/schools/la-vernia-bears/">La Vernia Bears</a></td><td>2</td><td>1-1</td><td>2023–2025</td></tr><tr><td><a href="/schools/san-antonio-veterans-memorial-patriots/">San Antonio Veterans Memorial Patriots</a></td><td>2</td><td>2-0</td><td>2024–2025</td></tr><tr><td><a href="/schools/del-rio-rams/">Del Rio Rams</a></td><td>2</td><td>2-0</td><td>2024–2025</td></tr>
+      </tbody></table></div></section>
+    
   <section class="block"><h2>District 13-4A Division I</h2>
-    <ul class="mates"><li><a href="/schools/austin-johnson-jaguars/"><img src="/logos/schools/austin-johnson-jaguars.png" alt="" loading="lazy">Austin Johnson Jaguars</a></li><li><a href="/schools/austin-northeast-raiders/"><img src="/logos/schools/austin-northeast-raiders.png" alt="" loading="lazy">Austin Northeast Raiders</a></li><li><a href="/schools/austin-travis-rebels/"><img src="/logos/schools/austin-travis-rebels.png" alt="" loading="lazy">Austin Travis Rebels</a></li><li><a href="/schools/fischer-comal-canyon-lake-hawks/"><img src="/logos/schools/fischer-comal-canyon-lake-hawks.png" alt="" loading="lazy">Comal Canyon Lake Hawks</a></li><li><a href="/schools/fredericksburg-battlin-billies/"><img src="/logos/schools/fredericksburg-battlin-billies.png" alt="" loading="lazy">Fredericksburg Battlin&#39; Billies</a></li><li><a href="/schools/taylor-ducks/"><img src="/logos/schools/taylor-ducks.png" alt="" loading="lazy">Taylor Ducks</a></li><li><a href="/schools/kerrville-tivy-antlers/"><img src="/logos/schools/kerrville-tivy-antlers.png" alt="" loading="lazy">Tivy Antlers</a></li></ul>
-  </section>
-  <p class="note">Records come from the PINES database and may be incomplete for early seasons. Spot a mistake? Tell us.</p>
+      <ul class="mates"><li><a href="/schools/austin-johnson-jaguars/"><img src="/logos/schools/austin-johnson-jaguars.png" alt="" loading="lazy">Austin Johnson Jaguars</a></li><li><a href="/schools/austin-northeast-raiders/"><img src="/logos/schools/austin-northeast-raiders.png" alt="" loading="lazy">Austin Northeast Raiders</a></li><li><a href="/schools/austin-travis-rebels/"><img src="/logos/schools/austin-travis-rebels.png" alt="" loading="lazy">Austin Travis Rebels</a></li><li><a href="/schools/fischer-comal-canyon-lake-hawks/"><img src="/logos/schools/fischer-comal-canyon-lake-hawks.png" alt="" loading="lazy">Comal Canyon Lake Hawks</a></li><li><a href="/schools/fredericksburg-battlin-billies/"><img src="/logos/schools/fredericksburg-battlin-billies.png" alt="" loading="lazy">Fredericksburg Battlin&#39; Billies</a></li><li><a href="/schools/taylor-ducks/"><img src="/logos/schools/taylor-ducks.png" alt="" loading="lazy">Taylor Ducks</a></li><li><a href="/schools/kerrville-tivy-antlers/"><img src="/logos/schools/kerrville-tivy-antlers.png" alt="" loading="lazy">Tivy Antlers</a></li></ul>
+    </section>
+    <p class="note">Records come from the PINES database and may be incomplete for early seasons. Spot a mistake? Tell us.</p>
+  </div>
 </div>
+<script>
+(() => {
+  const rows = [...document.querySelectorAll('.sv-row')], chips = [...document.querySelectorAll('.sv-filter .chip')], q = document.getElementById('sv-q'), count = document.getElementById('sv-count');
+  let f = 'all';
+  function apply() {
+    const t = q.value.trim().toLowerCase(); let n = 0;
+    rows.forEach(r => {
+      const ok = (f === 'all' || r.dataset[f] === '1') && (!t || r.dataset.opps.split('|').some(o => o.includes(t)));
+      r.hidden = !ok; if (ok) n++;
+      if (t && ok) r.querySelector('details').open = true;
+    });
+    count.textContent = n === 1 ? '1 season' : n + ' seasons';
+  }
+  chips.forEach(c => c.onclick = () => { f = c.dataset.f; chips.forEach(x => x.setAttribute('aria-pressed', x === c)); apply(); });
+  q.oninput = apply;
+  const ry = document.getElementById('ro-y');
+  if (ry) ry.onchange = () => document.querySelectorAll('.ro-season').forEach(s => s.hidden = s.dataset.y !== ry.value);
+})();
+</script>
+
 </main>
 <footer class="foot"><div class="wrap">
   <img src="/brand/pines-b1-green.svg" alt="PINES Network" width="200" height="120">
@@ -130,7 +301,7 @@
     chips.forEach(x=>x.setAttribute('aria-pressed',x===c));
     const id=c.dataset.team;
     document.querySelectorAll('[data-teams]').forEach(el=>el.classList.toggle('hide',!!id&&!el.dataset.teams.split(' ').includes(id)));
-    const none=document.getElementById('nomatch');if(none)none.hidden=[...document.querySelectorAll('[data-teams]')].some(el=>!el.classList.contains('hide'));
+    const none=document.getElementById('nomatch');if(none){none.hidden=[...document.querySelectorAll('[data-teams]')].some(el=>!el.classList.contains('hide'));none.textContent=none.hidden?'':'No stories for that team yet.';}
   }));
 }
 </script>

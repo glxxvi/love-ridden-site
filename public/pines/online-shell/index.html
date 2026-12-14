@@ -15,7 +15,7 @@
 <script>try{var t=localStorage.getItem('pines-theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/pines-all.min.a455b5b3abd171d4d8095aedcb9b1b514988a638a13cef975c12a53d7bba722e.css" integrity="sha256-pFW1s6vRcdTYCVrty5sbUUmIpjihPO&#43;XXBKlPXu6ci4=">
+<link rel="stylesheet" href="/pines-all.min.a46815f8e57c175c0b848b93e06031f561f696e0844036761326df454da425a9.css" integrity="sha256-pGgV&#43;OV8F1wLhIuT4GAx9WH2luCEQDZ2EybfRU2kJak=">
 <link rel="stylesheet" href="/ticker/ticker.css">
 <script src="/ticker/ticker.js" data-site="pines" defer></script>
 <script src="/header.js" defer></script>
@@ -65,7 +65,7 @@
     chips.forEach(x=>x.setAttribute('aria-pressed',x===c));
     const id=c.dataset.team;
     document.querySelectorAll('[data-teams]').forEach(el=>el.classList.toggle('hide',!!id&&!el.dataset.teams.split(' ').includes(id)));
-    const none=document.getElementById('nomatch');if(none)none.hidden=[...document.querySelectorAll('[data-teams]')].some(el=>!el.classList.contains('hide'));
+    const none=document.getElementById('nomatch');if(none){none.hidden=[...document.querySelectorAll('[data-teams]')].some(el=>!el.classList.contains('hide'));none.textContent=none.hidden?'':'No stories for that team yet.';}
   }));
 }
 </script>

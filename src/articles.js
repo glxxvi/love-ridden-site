@@ -6,6 +6,7 @@
 // pines/content/stories/ as regular pages, photos included.
 
 import { teamColor, storyTeam, PALETTE } from './team-theme.js';
+import { SPORTS, ROUNDS, storyPath, STORY_PATH, cleanSport, cleanSeason, cleanWeek, cleanRound, defaultSeason } from './story-paths.js';
 
 const SITE = 'https://pines.loveridden.com';
 const RESERVED = new Set(['schools', 'districts', 'map', 'stories', 'feeds', 'images', 'icons', 'brand', 'online-shell', 'media', 'api', 'account', 'admin', 'home', 'logos', 'ticker']);
@@ -90,13 +91,23 @@ function cleanData(d, has) {
     ? { src: d.image.src, alt: cleanText(d.image.alt, 300), caption: cleanText(d.image.caption, 400), credit: cleanText(d.image.credit, 120), focus: cleanText(d.image.focus, 20) } : null;
   return {
     label: cleanText(d.label, 40), district: cleanText(d.district, 80), summary: cleanText(d.summary, 400), author: cleanText(d.author, 80),
+    sport: cleanSport(d.sport), season: cleanSeason(d.season) || defaultSeason(cleanSport(d.sport)), week: cleanWeek(d.week), round: cleanRound(d.round),
     teams, featured: !!d.featured, game, image: img, template: cleanText(d.template, 40), seoTitle: cleanText(d.seoTitle, 90), hideDate: !!d.hideDate,
     style: styleOf(d.style),
     theme: d.theme === 'none' ? 'none' : has(String(d.theme || '')) ? String(d.theme) : '',
   };
 }
 
+// A story's address; stories saved before seasons were recorded take the season of their publish date
+export const pathOf = a => storyPath(a.slug, a.data || {}, ((a.published_at || a.publish_at || a.created_at || Date.now() / 1000)) * 1000);
+
 // ---------- rendering ----------
+// PINES › Football › 2026 › Region final (same as pines/layouts/page.html)
+function crumbs(d) {
+  const sp = cleanSport(d.sport), se = cleanSeason(d.season) || defaultSeason(sp), base = `/${sp}/${se}/`;
+  const last = d.round ? ` › <a href="${base}playoffs/#${d.round}">${ROUNDS[d.round]}</a>` : d.week != null ? ` › <a href="${base}week-${d.week}/">Week ${d.week}</a>` : '';
+  return `<nav class="crumbs story-crumbs" aria-label="Breadcrumb"><a href="/">PINES</a> › <a href="/${sp}/">${SPORTS[sp].label}</a> › <a href="${base}">${se}</a>${last}</nav>`;
+}
 const words = html => String(html).replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
 const longDate = t => new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(t * 1000));
 const rgb = c => (Array.isArray(c) && c.length >= 3 ? `rgb(${c[0]} ${c[1]} ${c[2]})` : 'rgb(31 66 49)');
@@ -113,7 +124,7 @@ const smallOf = src => (/^\/media\/\d+\.webp$/.test(src) ? src.replace('.webp', 
 // The article's head tags and main markup (same structure as PINES' page layout)
 export function renderArticle(a, byId, { preview = false } = {}) {
   const d = a.data, id = a.id || 'preview', when = a.publish_at || a.updated_at || Math.floor(Date.now() / 1000);
-  const url = `${SITE}/${a.slug}/`;
+  const url = SITE + pathOf(a);
   const desc = d.summary || String(a.html).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
   const img = d.image ? (d.image.src.startsWith('http') ? d.image.src : SITE + d.image.src) : 'https://loveridden.com/home/courthouse.jpg';
   const title = `${d.seoTitle || a.title} | PINES Network`;
@@ -132,7 +143,7 @@ ${preview ? `<base href="${SITE}/" target="_blank"><meta name="robots" content="
   const css = a.css ? `<style>${scopeCss(a.css, id)}</style>` : '';
   const main = `${preview ? '<div class="preview-bar" style="position:sticky;top:0;z-index:30;background:#e7c25b;color:#1b1408;text-align:center;font:700 14px Inter,system-ui,sans-serif;padding:8px">Preview: only admins can see this</div>' : ''}<article data-article="${esc(id)}"${look.cls ? ` class="${look.cls}"` : ''}${look.accent ? ` style="--accent:${look.accent}"` : ''}>
   ${d.game ? `<div class="story-hero"><div class="wrap story-wrap">${matchup(d.game, byId)}</div></div>` : ''}
-  <div class="wrap story-wrap story-head">${kick ? `<p class="kick">${kick}</p>` : ''}<h1>${esc(a.title || 'Untitled')}</h1>${d.summary ? `<p class="dek">${esc(d.summary)}</p>` : ''}
+  <div class="wrap story-wrap story-head">${crumbs(d)}${kick ? `<p class="kick">${kick}</p>` : ''}<h1>${esc(a.title || 'Untitled')}</h1>${d.summary ? `<p class="dek">${esc(d.summary)}</p>` : ''}
     <p class="by">${esc(d.author || 'PINES staff')}${d.hideDate ? '' : ` · ${esc(longDate(when))}`} · ${mins} min read</p>
     ${(d.teams || []).length ? `<p class="story-schools">${d.teams.map(id => byId.get(id)).filter(Boolean).map(s => `<a href="/schools/${esc(s.id)}/"><img src="/logos/schools/${esc(s.logo)}" alt="" width="22" height="22">${esc(s.n)}</a>`).join('')}</p>` : ''}</div>
   ${lead}
@@ -145,7 +156,7 @@ async function assetText(env, path) {
   try { const r = await env.ASSETS.fetch(new Request('https://assets.invalid' + path)); return r.ok ? await r.text() : null; } catch { return null; }
 }
 let schoolsCache = null;
-async function schoolMap(env) {
+export async function schoolMap(env) {
   if (schoolsCache && Date.now() - schoolsCache.at < 3600000) return schoolsCache.map;
   let list = []; try { list = JSON.parse((await assetText(env, '/tools/football/schools.json')) || '[]'); } catch {}
   schoolsCache = { at: Date.now(), map: new Map(list.map(s => [s.id, s])) };
@@ -171,22 +182,30 @@ const visible = (r, now) => r.status === 'published' && (r.publish_at || 0) <= n
 // ---------- public ----------
 // pines.loveridden.com/<slug>/ for editor articles; null = let the static site answer
 export async function articlePage(req, env, path) {
-  const m = path.match(/^\/([a-z0-9][a-z0-9-]{1,89})\/?$/);
-  if (!m || RESERVED.has(m[1]) || !env.DB || req.method !== 'GET') return null;
+  if (!env.DB || req.method !== 'GET') return null;
+  const m = path.match(STORY_PATH), old = !m && path.match(/^\/([a-z0-9][a-z0-9-]{1,89})\/?$/);
+  if (!m && !(old && !RESERVED.has(old[1]))) return null;
+  const slug = m ? m[3] : old[1];
   let row = null;
-  try { row = await env.DB.prepare('SELECT * FROM articles WHERE slug = ?').bind(m[1]).first(); } catch { return null; }
+  try { row = await env.DB.prepare('SELECT * FROM articles WHERE slug = ?').bind(slug).first(); } catch { return null; }
   if (!row) return null;
+  const a = rowOf(row), want = pathOf(a);
   const now = Math.floor(Date.now() / 1000);
+  // an old one-part address (or a season/sport that changed): send readers to the story's address
+  if (path !== want && (old || path.replace(/\/?$/, '/') !== want)) {
+    if (!visible(row, now) && !row.published_at) return null;
+    return new Response(null, { status: 301, headers: { location: want, 'cache-control': 'public, max-age=3600' } });
+  }
   if (!visible(row, now)) {
     if (!row.published_at) return null; // never public: leave the path to the static site
     return new Response('<!DOCTYPE html><title>Not found | PINES</title><meta name="robots" content="noindex"><p style="font:18px system-ui;padding:40px">This story isn\'t available. <a href="/">PINES front page</a></p>', { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' } });
   }
   const changed = !row.synced_at || row.updated_at > row.synced_at;
   if (!changed) {
-    const r = await env.ASSETS.fetch(new Request(new URL(`/pines/${m[1]}/`, req.url)));
+    const r = await env.ASSETS.fetch(new Request(new URL(`/pines${want}`, req.url)));
     if (r.ok) return null; // the built page is current
   }
-  return pageFor(env, rowOf(row));
+  return pageFor(env, a);
 }
 
 // /media/<id>.webp and /media/<id>-800.webp
@@ -208,7 +227,7 @@ export async function recentArticles(env, { unsyncedOnly = false, limit = 20 } =
   return rows.filter(r => !unsyncedOnly || !r.synced_at || r.updated_at > r.synced_at).map(r => {
     const d = parse(r.data);
     const teams = d.game ? d.game.teams : d.teams || [];
-    return { id: r.id, title: r.title, url: `${SITE}/${r.slug}/`, path: `/${r.slug}/`, date: new Date((r.publish_at || r.updated_at) * 1000).toISOString().slice(0, 10), label: d.label || '', excerpt: d.summary || '', image: d.image ? (d.image.src.startsWith('http') ? d.image.src : SITE + d.image.src) : '', credit: d.image ? d.image.credit : '', game: d.game, teams, logos: teams.slice(0, 2).map(id => (byId.get(id) || {}).logo).filter(Boolean) };
+    return { id: r.id, title: r.title, url: SITE + pathOf({ ...r, data: d }), path: pathOf({ ...r, data: d }), date: new Date((r.publish_at || r.updated_at) * 1000).toISOString().slice(0, 10), label: d.label || '', excerpt: d.summary || '', image: d.image ? (d.image.src.startsWith('http') ? d.image.src : SITE + d.image.src) : '', credit: d.image ? d.image.credit : '', game: d.game, teams, logos: teams.slice(0, 2).map(id => (byId.get(id) || {}).logo).filter(Boolean) };
   });
 }
 
@@ -276,6 +295,7 @@ export async function articlesApi(path, m, req, env, ctx) {
         slug = await uniqueSlug(b.slug, a.id);
       }
       const data = cleanData(b.data ?? e.data, has), html = cleanHtml(b.html ?? e.html), css = String(b.css ?? e.css).slice(0, 60000);
+      if (a.published_at) { data.sport = cleanSport(e.data.sport); data.season = cleanSeason(e.data.season) || data.season; } // its address stays put once published
       if (b.revision) await revision(e, String(b.revision).slice(0, 80));
       if (a.status === 'published' && (a.publish_at || 0) <= now()) {
         // Live stories: hold the edits until "Update" so half-finished changes never show to readers
@@ -296,7 +316,7 @@ export async function articlesApi(path, m, req, env, ctx) {
       await revision(e, live ? 'Updated live story' : at > now() ? 'Scheduled' : 'Published');
       await applyPending(a);
       await env.DB.prepare('UPDATE articles SET status = \'published\', publish_at = ?, published_at = COALESCE(published_at, ?), updated_at = ?, updated_by = ? WHERE id = ?').bind(at, at, now(), user.id, a.id).run();
-      return json({ ok: true, article: editing(await get(a.id)), url: `${SITE}/${a.slug}/`, scheduled: at > now(), updated: live });
+      return json({ ok: true, article: editing(await get(a.id)), url: SITE + pathOf(a), scheduled: at > now(), updated: live });
     }
     if (sub === '/discard' && m === 'POST') {
       await env.DB.prepare('UPDATE articles SET pending = NULL WHERE id = ?').bind(a.id).run();

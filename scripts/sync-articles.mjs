@@ -16,6 +16,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 import { scopeCss, styleAttrs } from '../src/articles.js';
+import { storyPath, cleanSport, cleanSeason, defaultSeason } from '../src/story-paths.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const STORIES = join(ROOT, 'pines/content/stories');
@@ -46,7 +47,8 @@ async function removeDeleted() {
   catch { return; } // table not set up yet or offline: the articles step reports it
   const done = [];
   for (const { path } of gone) {
-    const m = path.match(/^\/pines\/([a-z0-9-]+)\/$/);
+    // /pines/<sport>/<season>/<slug>/ (or an old one-part /pines/<slug>/)
+    const m = path.match(/^\/pines\/(?:[a-z]+\/\d{4}(?:-\d{2})?\/)?([a-z0-9-]+)\/$/);
     if (!m) continue;
     const slug = m[1];
     const file = readdirSync(STORIES).filter(f => /\.(md|html)$/.test(f)).find(f => {
@@ -114,6 +116,11 @@ for (const r of rows) {
     `lastmod: ${yaml(new Date(r.updated_at * 1000).toISOString())}`,
     'draft: false',
     `slug: ${yaml(r.slug)}`,
+    `url: ${yaml(storyPath(r.slug, d, (r.published_at || r.publish_at || r.updated_at) * 1000))}`,
+    `sport: ${yaml(cleanSport(d.sport))}`,
+    `season: ${yaml(cleanSeason(d.season) || defaultSeason(cleanSport(d.sport), (r.published_at || r.publish_at || r.updated_at) * 1000))}`,
+    d.week != null ? `week: ${+d.week}` : '',
+    d.round ? `round: ${yaml(d.round)}` : '',
     `online_id: ${r.id}`,
     d.label ? `label: ${yaml(d.label)}` : '',
     d.district ? `district: ${yaml(d.district)}` : '',

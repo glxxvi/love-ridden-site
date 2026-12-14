@@ -3,6 +3,7 @@ import { editsApi, liveRows } from './edits.js';
 import { articlesApi, articlePage, mediaFile, recentArticles } from './articles.js';
 import { hiddenApi, isHidden, hiddenUrls, notAvailable } from './hidden.js';
 import { record, activityApi } from './activity.js';
+import { shareApi } from './share.js';
 
 // Love Ridden site worker
 // Runs in front of the static site (public/). Handles accounts, admin tools,
@@ -255,6 +256,9 @@ async function api(req, env, url) {
   if (tick) return withCookie(tick);
 
   // --- public ---
+  // Score card data for finals and stories (src/share.js)
+  if (path.startsWith('/api/cards/')) return withCookie(await shareApi(path, m, req, env, { json, fail, body, now }));
+
   // Published editor articles (front page, The Wolf Den, anything that wants the newest stories)
   if (path === '/api/articles/recent' && m === 'GET') {
     return withCookie(json({ articles: await recentArticles(env, { unsyncedOnly: url.searchParams.has('new'), limit: 12 }), hidden: await hiddenUrls(env) }, 200, { 'cache-control': 'public, max-age=60' }));
@@ -343,6 +347,9 @@ async function api(req, env, url) {
   // --- admin ---
   if (!path.startsWith('/api/admin/')) return fail(404, 'Not found.');
   if (user.role !== 'admin') return fail(403, 'Admins only.');
+
+  // Admin -> Sharing: post stories and finals to social accounts (src/share.js)
+  if (path.startsWith('/api/admin/share')) return await shareApi(path, m, req, env, { user, json, fail, body, now });
 
   // Admin -> Activity (src/activity.js)
   {
