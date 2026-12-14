@@ -27,7 +27,7 @@ export const PLATFORMS = {
   mastodon: { label: 'Mastodon', keys: ['MASTODON_URL', 'MASTODON_TOKEN'], limit: 500 },
   x:        { label: 'X', keys: ['X_API_KEY', 'X_API_SECRET', 'X_ACCESS_TOKEN', 'X_ACCESS_SECRET'], limit: 280 },
 };
-const connected = (E, p) => PLATFORMS[p].keys.every(k => E[k]);
+const connected = (E, p) => !!((p === 'x' && E.X_OAUTH2_TOKEN) || PLATFORMS[p].keys.every(k => E[k]));
 
 // ---------- stored accounts (encrypted) ----------
 const te = new TextEncoder();
@@ -56,7 +56,7 @@ async function saveAccounts(env, acc, user) {
 // Everything posting needs: stored accounts, with any Wrangler secrets on top
 async function creds(env) {
   const acc = await loadAccounts(env), E = {};
-  for (const p of Object.keys(PLATFORMS)) Object.assign(E, (acc[p] && acc[p].keys) || {});
+  for (const p of Object.keys(PLATFORMS)) Object.assign(E, (acc[p] && acc[p].keys) || {}); // includes X_OAUTH2_* for X
   for (const p of Object.values(PLATFORMS)) for (const k of p.keys) if (env[k]) E[k] = env[k];
   return { E, acc };
 }
@@ -182,12 +182,13 @@ async function oauth1(method, url, k) {
 }
 async function postX(env, text) {
   const url = 'https://api.x.com/2/tweets';
-  const r = await fetch(url, { method: 'POST', headers: { authorization: await oauth1('POST', url, env), 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+  const auth = env.X_OAUTH2_TOKEN ? `Bearer ${env.X_OAUTH2_TOKEN}` : await oauth1('POST', url, env);
+  const r = await fetch(url, { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
   const b = await json(r); if (!r.ok || !b.data) fail(r, b);
   return `https://x.com/i/web/status/${b.data.id}`;
 }
 const POST = { facebook: postFacebook, threads: postThreads, bluesky: postBluesky, mastodon: postMastodon, x: postX };
-export const _testing = { POST, postText, fit };
+export const _testing = { POST, postText, fit, saveAccounts, refreshX };
 
 // ---------- settings and API ----------
 const SETTINGS_KEY = 'share';
@@ -221,7 +222,8 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
         choices: id === 'facebook' && acc.facebook && acc.facebook.choices ? acc.facebook.choices.map(c => ({ id: c.id, name: c.name })) : undefined,
         expires: (acc[id] && acc[id].expires) || null })),
       meta: { facebook: !!(acc.meta && acc.meta.facebook), threads: !!(acc.meta && acc.meta.threads),
-        redirects: { facebook: `${origin}/api/admin/share/oauth/facebook/callback`, threads: `${origin}/api/admin/share/oauth/threads/callback` } },
+        x: !!(acc.meta && acc.meta.x), xOauth2: !!(acc.x && acc.x.oauth2),
+        redirects: { facebook: `${origin}/api/admin/share/oauth/facebook/callback`, threads: `${origin}/api/admin/share/oauth/threads/callback`, x: `${origin}/api/admin/share/oauth/x/callback` } },
       settings: await getSettings(env), recent: results || [], keysReady: !!env.SETUP_KEY,
     });
   }
@@ -248,6 +250,7 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
     const results = [];
     for (const p of want) {
       if (p === 'threads' && acc.threads && acc.threads.expires && acc.threads.expires < Date.now() / 1000 + 7 * 86400) { await refreshThreads(env, acc).catch(() => {}); ({ E, acc } = await creds(env)); }
+      if (p === 'x' && acc.x && acc.x.oauth2 && acc.x.expires < Date.now() / 1000 + 120) { await refreshX(env, acc).catch(() => {}); ({ E, acc } = await creds(env)); }
       if (!connected(E, p)) { results.push({ platform: p, status: 'skipped', error: `${PLATFORMS[p].label} isn't connected.` }); continue; }
       if (!b.again) {
         const done = await env.DB.prepare("SELECT post_url FROM shares WHERE kind = ? AND ref = ? AND platform = ? AND status = 'posted' LIMIT 1").bind(b.kind, String(b.id), p).first();
@@ -292,14 +295,15 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
   }
   // Meta developer app (for the Facebook and Threads sign-in buttons)
   if (path === '/api/admin/share/meta' && m === 'PUT') {
-    const b = await body(req), which = b.which === 'threads' ? 'threads' : 'facebook';
+    const b = await body(req), which = ['threads', 'x'].includes(b.which) ? b.which : 'facebook';
     const id = String(b.appId || '').trim(), secret = String(b.appSecret || '').trim();
-    if (!/^\d{6,20}$/.test(id) || secret.length < 16) return bad(400, 'Paste the app ID (numbers only) and the app secret from the Meta developer dashboard.');
+    if (which === 'x' ? (!/^[A-Za-z0-9_-]{10,100}$/.test(id) || secret.length < 20) : (!/^\d{6,20}$/.test(id) || secret.length < 16))
+      return bad(400, which === 'x' ? 'Paste the OAuth 2.0 Client ID and Client Secret from the X developer portal (Keys and tokens).' : 'Paste the app ID (numbers only) and the app secret from the Meta developer dashboard.');
     const acc = await loadAccounts(env); acc.meta = { ...(acc.meta || {}), [which]: { id, secret } };
     await saveAccounts(env, acc, user);
     return out({ ok: true, which });
   }
-  const om = path.match(/^\/api\/admin\/share\/oauth\/(facebook|threads)\/(start|callback)$/);
+  const om = path.match(/^\/api\/admin\/share\/oauth\/(facebook|threads|x)\/(start|callback)$/);
   if (om && m === 'GET') return oauth(om[1], om[2], req, env, user);
   return bad(404, 'Not found.');
 }
@@ -338,28 +342,53 @@ const back = (req, q) => new Response(null, { status: 302, headers: { location: 
 async function oauth(p, step, req, env, user) {
   const url = new URL(req.url), acc = await loadAccounts(env), app = acc.meta && acc.meta[p];
   const redirect = `${url.origin}/api/admin/share/oauth/${p}/callback`;
-  if (!app) return back(req, 'shareError=' + encodeURIComponent(`Add the ${p === 'threads' ? 'Threads' : 'Facebook'} app ID and secret first.`));
+  const LABEL = { facebook: 'Facebook', threads: 'Threads', x: 'X' }[p];
+  if (!app) return back(req, 'shareError=' + encodeURIComponent(`Save the ${LABEL} app ID and secret on the ${LABEL} card first.`));
   if (step === 'start') {
     const state = await stateFor(env, user);
     const to = p === 'facebook'
-      ? `https://www.facebook.com/v21.0/dialog/oauth?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, state, scope: 'pages_show_list,pages_read_engagement,pages_manage_posts' })}`
+      ? `https://www.facebook.com/v21.0/dialog/oauth?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, state, scope: 'pages_show_list,pages_read_engagement,pages_manage_posts,business_management' })}`
+      : p === 'x'
+      ? `https://x.com/i/oauth2/authorize?${new URLSearchParams({ response_type: 'code', client_id: app.id, redirect_uri: redirect, state, scope: 'tweet.read tweet.write users.read offline.access', code_challenge: await pkce(env, state), code_challenge_method: 'S256' })}`
       : `https://threads.net/oauth/authorize?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, state, scope: 'threads_basic,threads_content_publish', response_type: 'code' })}`;
     return new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store' } });
   }
   if (url.searchParams.get('error')) return back(req, 'shareError=' + encodeURIComponent(url.searchParams.get('error_description') || 'Sign-in was cancelled.'));
-  if (!(await stateOk(env, user, url.searchParams.get('state')))) return back(req, 'shareError=' + encodeURIComponent('That sign-in link expired. Try Connect again.'));
+  const state = url.searchParams.get('state');
+  if (!(await stateOk(env, user, state))) return back(req, 'shareError=' + encodeURIComponent('That sign-in link expired. Try Connect again.'));
   const code = url.searchParams.get('code') || '';
   try {
     if (p === 'facebook') {
       const short = await getJson(`https://graph.facebook.com/v21.0/oauth/access_token?${new URLSearchParams({ client_id: app.id, client_secret: app.secret, redirect_uri: redirect, code })}`);
       const long = await getJson(`https://graph.facebook.com/v21.0/oauth/access_token?${new URLSearchParams({ grant_type: 'fb_exchange_token', client_id: app.id, client_secret: app.secret, fb_exchange_token: short.access_token })}`);
-      const pages = (await getJson(`https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token&limit=100&access_token=${encodeURIComponent(long.access_token)}`)).data || [];
-      if (!pages.length) return back(req, 'shareError=' + encodeURIComponent('No Facebook Pages found on that account. Make the PINES Page first, or sign in with the account that runs it.'));
+      const tok = encodeURIComponent(long.access_token);
+      let pages = (await getJson(`https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token&limit=100&access_token=${tok}`)).data || [];
+      // Pages owned by a business portfolio don't always show up there: look through the businesses too
+      if (!pages.length) {
+        const biz = (await getJson(`https://graph.facebook.com/v21.0/me/businesses?fields=owned_pages{id,name,access_token},client_pages{id,name,access_token}&limit=50&access_token=${tok}`).catch(() => ({}))).data || [];
+        for (const bz of biz) for (const x of [...((bz.owned_pages || {}).data || []), ...((bz.client_pages || {}).data || [])]) if (x.access_token && !pages.some(y => y.id === x.id)) pages.push(x);
+      }
+      if (!pages.length) {
+        const granted = ((await getJson(`https://graph.facebook.com/v21.0/me/permissions?access_token=${tok}`).catch(() => ({}))).data || []).filter(x => x.status === 'granted').map(x => x.permission);
+        const missing = ['pages_show_list', 'pages_manage_posts'].filter(x => !granted.includes(x));
+        return back(req, 'shareError=' + encodeURIComponent(missing.length
+          ? `Facebook signed you in but didn't grant ${missing.join(' and ')}. Add them to the app's "Manage everything on your Page" use case, then Connect again and allow the PINES Page.`
+          : `Facebook signed you in but shared no Pages. Connect again and, when Facebook asks which Pages the app can use, select the PINES Page. (Granted: ${granted.join(', ') || 'none'})`));
+      }
       const choices = pages.map(x => ({ id: x.id, name: x.name, token: x.access_token }));
       acc.facebook = choices.length === 1 ? { name: choices[0].name, keys: { FB_PAGE_ID: choices[0].id, FB_PAGE_TOKEN: choices[0].token } } : { choices };
       await saveAccounts(env, acc, user);
       await logConnect(env, user, 'Facebook', acc.facebook.name || 'pick a Page');
       return back(req, 'shareConnected=facebook');
+    }
+    if (p === 'x') {
+      const t = await getJson('https://api.x.com/2/oauth2/token', { method: 'POST', headers: { authorization: 'Basic ' + btoa(`${app.id}:${app.secret}`), 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: await pkceVerifier(env, state), client_id: app.id }) });
+      const me = await getJson('https://api.x.com/2/users/me', { headers: { authorization: `Bearer ${t.access_token}` } });
+      acc.x = { name: '@' + me.data.username, oauth2: true, expires: Math.floor(Date.now() / 1000) + (t.expires_in || 7200), keys: { X_OAUTH2_TOKEN: t.access_token, X_OAUTH2_REFRESH: t.refresh_token || '' } };
+      await saveAccounts(env, acc, user);
+      await logConnect(env, user, 'X', acc.x.name);
+      return back(req, 'shareConnected=x');
     }
     const short = await getJson('https://graph.threads.net/oauth/access_token', { method: 'POST', body: new URLSearchParams({ client_id: app.id, client_secret: app.secret, grant_type: 'authorization_code', redirect_uri: redirect, code }) });
     const long = await getJson(`https://graph.threads.net/access_token?${new URLSearchParams({ grant_type: 'th_exchange_token', client_secret: app.secret, access_token: short.access_token })}`);
@@ -368,8 +397,24 @@ async function oauth(p, step, req, env, user) {
     await saveAccounts(env, acc, user);
     await logConnect(env, user, 'Threads', acc.threads.name);
     return back(req, 'shareConnected=threads');
-  } catch (e) { return back(req, 'shareError=' + encodeURIComponent(`${p === 'facebook' ? 'Facebook' : 'Threads'} sign-in didn't finish: ${e.message}`)); }
+  } catch (e) { return back(req, 'shareError=' + encodeURIComponent(`${LABEL} sign-in didn't finish: ${e.message}`)); }
 }
+// X sign-in (OAuth 2.0 with PKCE): the verifier is derived from the signed state, so nothing has to be stored mid-sign-in
+async function pkceVerifier(env, state) {
+  return b64(await crypto.subtle.sign('HMAC', await derive(env, 'x-pkce', 'hmac'), te.encode(String(state)))).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' }[c]));
+}
+async function pkce(env, state) {
+  return b64(await crypto.subtle.digest('SHA-256', te.encode(await pkceVerifier(env, state)))).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' }[c]));
+}
+// X sign-ins last two hours; the site renews them with the refresh token (which X replaces each time)
+async function refreshX(env, acc) {
+  const app = acc.meta && acc.meta.x; if (!app || !acc.x.keys.X_OAUTH2_REFRESH) return;
+  const t = await getJson('https://api.x.com/2/oauth2/token', { method: 'POST', headers: { authorization: 'Basic ' + btoa(`${app.id}:${app.secret}`), 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: acc.x.keys.X_OAUTH2_REFRESH, client_id: app.id }) });
+  acc.x = { ...acc.x, expires: Math.floor(Date.now() / 1000) + (t.expires_in || 7200), keys: { X_OAUTH2_TOKEN: t.access_token, X_OAUTH2_REFRESH: t.refresh_token || acc.x.keys.X_OAUTH2_REFRESH } };
+  await saveAccounts(env, acc, null);
+}
+
 // Threads sign-ins last 60 days; refreshed automatically when one is used in its last week
 async function refreshThreads(env, acc) {
   const b = await getJson(`https://graph.threads.net/refresh_access_token?${new URLSearchParams({ grant_type: 'th_refresh_token', access_token: acc.threads.keys.THREADS_TOKEN })}`);

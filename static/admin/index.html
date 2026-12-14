@@ -559,7 +559,7 @@ const shName = p => (SH && SH.platforms.find(x => x.id === p) || { label: p }).l
 const HOW = {
   bluesky: ['In Bluesky: Settings → Privacy and security → App passwords → Add. Name it "PINES site".', 'Paste your handle (like pinesnetwork.bsky.social) and the app password below.'],
   mastodon: ['On your Mastodon server: Preferences → Development → New application. Name it "PINES site", keep only the write:statuses permission, save.', 'Open it and copy "Your access token". Paste it below with your server address (like https://mastodon.social).'],
-  x: ['At developer.x.com, sign in as the PINES account and create a Project and App (the free plan allows a small number of posts a month).', 'In the app\'s User authentication settings, set App permissions to Read and write and save.', 'Under Keys and tokens, copy the API Key and Secret, then generate the Access Token and Secret. Paste all four below.'],
+  x: ['Only for X apps made before December 2026, which still have OAuth 1.0a: copy the API Key and Secret and the Access Token and Secret from Keys and tokens.'],
   facebook: ['Easiest: use Connect with Facebook (set up below). Or paste a Page ID and a Page access token if you already have them.'],
   threads: ['Easiest: use Connect with Threads (set up below). Or paste the Threads user ID and an access token if you already have them.'],
 };
@@ -571,6 +571,14 @@ async function loadShare() {
   if (q.get('shareError')) say($('#shTop'), q.get('shareError'));
   if (q.has('shareConnected') || q.has('shareError')) history.replaceState(null, '', location.pathname + location.hash);
   if (!SH.keysReady) say($('#shTop'), 'The SETUP_KEY secret is missing, so keys can\'t be stored. Add it with: npx wrangler secret put SETUP_KEY');
+  const xApp = () => `<details${SH.meta.x ? '' : ' open'}><summary>${SH.meta.x ? 'X app saved' : 'Set up Connect with X (one time)'}</summary>
+    <ol><li>At developer.x.com (signed in as the PINES account), open your app and go to <b>User authentication settings</b> → Set up.</li>
+    <li>Type of app: <b>Web app, automated app or bot</b> (Confidential client). The App permissions section doesn't apply to new apps; skip it.</li>
+    <li>Callback URI / redirect URL:<br><code>${esc(SH.meta.redirects.x)}</code></li>
+    <li>Website URL: <code>https://pines.loveridden.com</code>. Organization name: PINES Network. The rest is optional. Save.</li>
+    <li>X then shows the <b>OAuth 2.0 Client ID and Client Secret</b> (also under Keys and tokens). Paste them here, save, then press Connect with X.</li></ol>
+    <div class="grid2"><div><label>Client ID</label><input data-meta-id="x"></div><div><label>Client Secret</label><input data-meta-secret="x" type="password" autocomplete="off"></div></div>
+    <div class="row" style="margin-top:8px"><button class="btn small" data-meta-save="x">Save app</button></div></details>`;
   const meta = w => `<details${SH.meta[w] ? '' : ' open'}><summary>${SH.meta[w] ? 'Meta app saved' : `Set up Connect with ${w === 'facebook' ? 'Facebook' : 'Threads'} (one time)`}</summary>
     <ol><li>At developers.facebook.com, create an app${w === 'facebook' ? ' (use case: manage everything on your Page)' : ' (use case: access the Threads API)'}.</li>
     <li>${w === 'facebook' ? 'In Facebook Login → Settings, add this to Valid OAuth Redirect URIs:' : 'In the Threads use case settings, add this as the Redirect Callback URL:'}<br><code>${esc(SH.meta.redirects[w])}</code></li>
@@ -579,10 +587,10 @@ async function loadShare() {
     <div class="row" style="margin-top:8px"><button class="btn small" data-meta-save="${w}">Save app</button></div></details>`;
   $('#shPlat').innerHTML = SH.platforms.map(p => {
     const on = p.connected, fromSecret = p.source === 'secret';
-    const status = on ? `Connected${p.account ? ' as ' + esc(p.account) : ''}${fromSecret ? ' (Wrangler secret)' : ''}${p.expires ? ` · renews automatically, good until ${new Date(p.expires * 1000).toLocaleDateString()}` : ''}` : p.choices ? 'Signed in: pick the Page to post to' : 'Not connected';
+    const status = on ? `Connected${p.account ? ' as ' + esc(p.account) : ''}${fromSecret ? ' (Wrangler secret)' : ''}${p.expires && p.id === 'threads' ? ` · renews automatically, good until ${new Date(p.expires * 1000).toLocaleDateString()}` : p.expires && p.id === 'x' ? ' · renews automatically' : ''}` : p.choices ? 'Signed in: pick the Page to post to' : 'Not connected';
     const pick = p.choices ? `<label>Your Pages</label><select data-pick>${p.choices.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><div class="row" style="margin-top:8px"><button class="btn small solid" data-pick-save>Use this Page</button></div>` : '';
-    const signIn = (p.id === 'facebook' || p.id === 'threads') ? `<div class="row" style="margin-top:8px"><a class="btn small${SH.meta[p.id] ? ' solid' : ''}" href="/api/admin/share/oauth/${p.id}/start" ${SH.meta[p.id] ? '' : 'aria-disabled="true" onclick="return false" style="opacity:.5"'}>${on ? 'Reconnect' : 'Connect'} with ${p.label}</a></div>${meta(p.id)}` : '';
-    const form = `<details${on || p.id === 'facebook' || p.id === 'threads' ? '' : ' open'}><summary>${on ? 'Replace keys' : p.id === 'facebook' || p.id === 'threads' ? 'Or paste keys' : 'Connect'}</summary><ol>${HOW[p.id].map(h => `<li>${esc(h)}</li>`).join('')}</ol>
+    const signIn = p.id === 'x' ? `<div class="row" style="margin-top:8px"><a class="btn small${SH.meta.x ? ' solid' : ''}" href="/api/admin/share/oauth/x/start" ${SH.meta.x ? '' : 'aria-disabled="true" onclick="return false" style="opacity:.5"'}>${on ? 'Reconnect' : 'Connect'} with X</a></div>${xApp()}` : (p.id === 'facebook' || p.id === 'threads') ? `<div class="row" style="margin-top:8px"><a class="btn small${SH.meta[p.id] ? ' solid' : ''}" href="/api/admin/share/oauth/${p.id}/start" ${SH.meta[p.id] ? '' : 'aria-disabled="true" onclick="return false" style="opacity:.5"'}>${on ? 'Reconnect' : 'Connect'} with ${p.label}</a></div>${meta(p.id)}` : '';
+    const form = `<details${on || ['facebook', 'threads', 'x'].includes(p.id) ? '' : ' open'}><summary>${on ? 'Replace keys' : p.id === 'x' ? 'Older X apps: paste keys' : p.id === 'facebook' || p.id === 'threads' ? 'Or paste keys' : 'Connect'}</summary><ol>${HOW[p.id].map(h => `<li>${esc(h)}</li>`).join('')}</ol>
       ${p.keys.map(k => `<label>${esc(FIELD[k] || k)}</label><input data-key="${k}" ${/SECRET|PASSWORD|TOKEN/.test(k) ? 'type="password" autocomplete="off"' : ''}>`).join('')}
       <div class="row" style="margin-top:8px"><button class="btn small solid" data-connect>Check and connect</button></div></details>`;
     return `<div class="sh-card" data-p="${p.id}"><h3>${esc(p.label)}</h3><div class="st${on ? ' on' : ''}">${status}</div>${pick}${signIn}${fromSecret ? '' : form}${on && !fromSecret ? '<div class="row" style="margin-top:10px"><button class="btn small danger" data-disconnect>Disconnect</button></div>' : ''}<p class="msg" data-msg></p></div>`;
