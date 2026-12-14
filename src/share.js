@@ -4,7 +4,9 @@
 //   GET /api/cards/final/<schedule game id>   GET /api/cards/live/<live game id>   GET /api/cards/story/<article id>
 // No picture yet: the look is still to be decided, and anything that draws cards reads this data.
 //
-// Sharing: posts a story or a final to the accounts connected with Wrangler secrets:
+// Sharing: posts a story or a final to PINES' accounts. Accounts connect in Admin → Sharing (keys pasted there are
+// stored encrypted in the database, with a key derived from the SETUP_KEY secret; Facebook and Threads can also
+// connect by signing in through Meta). Wrangler secrets with these names still work and take priority:
 //   Facebook Page  FB_PAGE_ID, FB_PAGE_TOKEN
 //   Threads        THREADS_USER_ID, THREADS_TOKEN
 //   Bluesky        BSKY_HANDLE, BSKY_APP_PASSWORD
@@ -25,7 +27,39 @@ export const PLATFORMS = {
   mastodon: { label: 'Mastodon', keys: ['MASTODON_URL', 'MASTODON_TOKEN'], limit: 500 },
   x:        { label: 'X', keys: ['X_API_KEY', 'X_API_SECRET', 'X_ACCESS_TOKEN', 'X_ACCESS_SECRET'], limit: 280 },
 };
-const connected = (env, p) => PLATFORMS[p].keys.every(k => env[k]);
+const connected = (E, p) => PLATFORMS[p].keys.every(k => E[k]);
+
+// ---------- stored accounts (encrypted) ----------
+const te = new TextEncoder();
+async function derive(env, info, usage) {
+  if (!env.SETUP_KEY) throw new Error('The SETUP_KEY secret is missing, so keys can\'t be stored safely. Add it with: npx wrangler secret put SETUP_KEY');
+  const base = await crypto.subtle.importKey('raw', te.encode(env.SETUP_KEY), 'HKDF', false, ['deriveKey']);
+  const alg = usage === 'hmac' ? { name: 'HMAC', hash: 'SHA-256', length: 256 } : { name: 'AES-GCM', length: 256 };
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: te.encode('lr-share-v1'), info: te.encode(info) }, base, alg, false, usage === 'hmac' ? ['sign', 'verify'] : ['encrypt', 'decrypt']);
+}
+const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+export async function loadAccounts(env) {
+  const r = await env.DB.prepare("SELECT value FROM content WHERE key = 'share-accounts'").first().catch(() => null);
+  if (!r) return {};
+  try {
+    const [iv, ct] = r.value.split('.').map(unb64);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await derive(env, 'share-accounts'), ct)));
+  } catch { return {}; } // SETUP_KEY changed: stored keys can't be read; connect again
+}
+async function saveAccounts(env, acc, user) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await derive(env, 'share-accounts'), te.encode(JSON.stringify(acc)));
+  await env.DB.prepare("INSERT INTO content (key, value, updated_at, updated_by) VALUES ('share-accounts', ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by")
+    .bind(`${b64(iv)}.${b64(ct)}`, Math.floor(Date.now() / 1000), user ? user.id : null).run();
+}
+// Everything posting needs: stored accounts, with any Wrangler secrets on top
+async function creds(env) {
+  const acc = await loadAccounts(env), E = {};
+  for (const p of Object.keys(PLATFORMS)) Object.assign(E, (acc[p] && acc[p].keys) || {});
+  for (const p of Object.values(PLATFORMS)) for (const k of p.keys) if (env[k]) E[k] = env[k];
+  return { E, acc };
+}
 
 // ---------- cards ----------
 function team(byId, id, name, score) {
@@ -139,14 +173,16 @@ async function postMastodon(env, text) {
 }
 // X: OAuth 1.0a user context, signed with HMAC-SHA1
 const pct = s => encodeURIComponent(s).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+async function oauth1(method, url, k) {
+  const o = { oauth_consumer_key: k.X_API_KEY, oauth_nonce: crypto.randomUUID().replace(/-/g, ''), oauth_signature_method: 'HMAC-SHA1', oauth_timestamp: String(Math.floor(Date.now() / 1000)), oauth_token: k.X_ACCESS_TOKEN, oauth_version: '1.0' };
+  const base = [method, pct(url), pct(Object.keys(o).sort().map(x => `${pct(x)}=${pct(o[x])}`).join('&'))].join('&');
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(`${pct(k.X_API_SECRET)}&${pct(k.X_ACCESS_SECRET)}`), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(base)))));
+  return 'OAuth ' + Object.entries({ ...o, oauth_signature: sig }).map(([x, v]) => `${pct(x)}="${pct(v)}"`).join(', ');
+}
 async function postX(env, text) {
   const url = 'https://api.x.com/2/tweets';
-  const o = { oauth_consumer_key: env.X_API_KEY, oauth_nonce: crypto.randomUUID().replace(/-/g, ''), oauth_signature_method: 'HMAC-SHA1', oauth_timestamp: String(Math.floor(Date.now() / 1000)), oauth_token: env.X_ACCESS_TOKEN, oauth_version: '1.0' };
-  const base = ['POST', pct(url), pct(Object.keys(o).sort().map(k => `${pct(k)}=${pct(o[k])}`).join('&'))].join('&');
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(`${pct(env.X_API_SECRET)}&${pct(env.X_ACCESS_SECRET)}`), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
-  const sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(base)))));
-  const auth = 'OAuth ' + Object.entries({ ...o, oauth_signature: sig }).map(([k, v]) => `${pct(k)}="${pct(v)}"`).join(', ');
-  const r = await fetch(url, { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+  const r = await fetch(url, { method: 'POST', headers: { authorization: await oauth1('POST', url, env), 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
   const b = await json(r); if (!r.ok || !b.data) fail(r, b);
   return `https://x.com/i/web/status/${b.data.id}`;
 }
@@ -177,7 +213,17 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
 
   if (path === '/api/admin/share' && m === 'GET') {
     const { results } = await env.DB.prepare('SELECT s.*, u.name AS by_name FROM shares s LEFT JOIN users u ON u.id = s.user_id ORDER BY s.id DESC LIMIT 60').all().catch(() => ({ results: [] }));
-    return out({ platforms: Object.entries(PLATFORMS).map(([id, p]) => ({ id, label: p.label, connected: connected(env, id), keys: p.keys })), settings: await getSettings(env), recent: results || [] });
+    const { E, acc } = await creds(env).catch(() => ({ E: {}, acc: {} }));
+    const origin = new URL(req.url).origin;
+    return out({
+      platforms: Object.entries(PLATFORMS).map(([id, p]) => ({ id, label: p.label, connected: connected(E, id), keys: p.keys,
+        source: p.keys.every(k => env[k]) ? 'secret' : acc[id] && acc[id].keys ? 'page' : '', account: (acc[id] && acc[id].name) || '',
+        choices: id === 'facebook' && acc.facebook && acc.facebook.choices ? acc.facebook.choices.map(c => ({ id: c.id, name: c.name })) : undefined,
+        expires: (acc[id] && acc[id].expires) || null })),
+      meta: { facebook: !!(acc.meta && acc.meta.facebook), threads: !!(acc.meta && acc.meta.threads),
+        redirects: { facebook: `${origin}/api/admin/share/oauth/facebook/callback`, threads: `${origin}/api/admin/share/oauth/threads/callback` } },
+      settings: await getSettings(env), recent: results || [], keysReady: !!env.SETUP_KEY,
+    });
   }
   if (path === '/api/admin/share/settings' && m === 'PUT') {
     const b = await body(req), list = x => (Array.isArray(x) ? [...new Set(x)].filter(p => PLATFORMS[p]) : []);
@@ -197,10 +243,12 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
     if (!card) return bad(404, "That story or final isn't ready to share yet.");
     if (card.kind === 'story' && !card.url) return bad(400, 'Publish the story first.');
     const settings = await getSettings(env);
+    let { E, acc } = await creds(env);
     const want = (Array.isArray(b.platforms) ? b.platforms : b.auto ? (b.kind === 'story' ? settings.stories : settings.finals) : []).filter(p => PLATFORMS[p]);
     const results = [];
     for (const p of want) {
-      if (!connected(env, p)) { results.push({ platform: p, status: 'skipped', error: `${PLATFORMS[p].label} isn't connected.` }); continue; }
+      if (p === 'threads' && acc.threads && acc.threads.expires && acc.threads.expires < Date.now() / 1000 + 7 * 86400) { await refreshThreads(env, acc).catch(() => {}); ({ E, acc } = await creds(env)); }
+      if (!connected(E, p)) { results.push({ platform: p, status: 'skipped', error: `${PLATFORMS[p].label} isn't connected.` }); continue; }
       if (!b.again) {
         const done = await env.DB.prepare("SELECT post_url FROM shares WHERE kind = ? AND ref = ? AND platform = ? AND status = 'posted' LIMIT 1").bind(b.kind, String(b.id), p).first();
         if (done) { results.push({ platform: p, status: 'already', post_url: done.post_url }); continue; }
@@ -208,7 +256,7 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
       const text = (b.texts && typeof b.texts[p] === 'string' && b.texts[p].trim()) ? b.texts[p].slice(0, PLATFORMS[p].limit * 4) : postText(card, p, settings);
       const link = card.kind === 'story' ? card.url : card.link;
       let row;
-      try { const url = await POST[p](env, text, link, card); row = { platform: p, status: 'posted', post_url: url || '' }; }
+      try { const url = await POST[p](E, text, link, card); row = { platform: p, status: 'posted', post_url: url || '' }; }
       catch (e) { row = { platform: p, status: 'failed', error: String(e.message || e).slice(0, 300) }; }
       await env.DB.prepare('INSERT INTO shares (at, user_id, kind, ref, platform, status, post_url, error, text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .bind(now(), user.id, b.kind, String(b.id), p, row.status, row.post_url || '', row.error || '', text).run();
@@ -216,5 +264,119 @@ export async function shareApi(path, m, req, env, { user, json: out, fail: bad, 
     }
     return out({ ok: true, results, title: card.title || card.headline });
   }
+  // ---- connecting accounts on the page ----
+  const am = path.match(/^\/api\/admin\/share\/accounts\/(facebook|threads|bluesky|mastodon|x)$/);
+  if (am && m === 'PUT') {
+    const p = am[1], b = await body(req), acc = await loadAccounts(env);
+    // Facebook: pick one of the Pages found when signing in
+    if (p === 'facebook' && b.pageId && acc.facebook && acc.facebook.choices) {
+      const pg = acc.facebook.choices.find(c => c.id === String(b.pageId));
+      if (!pg) return bad(400, 'Pick one of your Pages.');
+      acc.facebook = { name: pg.name, keys: { FB_PAGE_ID: pg.id, FB_PAGE_TOKEN: pg.token } };
+      await saveAccounts(env, acc, user);
+      return out({ ok: true, platform: p, account: pg.name });
+    }
+    const keys = {};
+    for (const k of PLATFORMS[p].keys) { const v = String((b.keys || {})[k] || '').trim(); if (!v) return bad(400, `Fill in ${k}.`); keys[k] = v.slice(0, 600); }
+    if (p === 'mastodon' && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/?$/i.test(keys.MASTODON_URL)) return bad(400, 'Use the server address, like https://mastodon.social');
+    let name = '';
+    try { name = await CHECK[p](keys); } catch (e) { if (!b.anyway) return bad(400, `${PLATFORMS[p].label} didn't accept those keys: ${e.message}`); }
+    acc[p] = { name, keys };
+    await saveAccounts(env, acc, user);
+    return out({ ok: true, platform: p, account: name });
+  }
+  if (am && m === 'DELETE') {
+    const acc = await loadAccounts(env); delete acc[am[1]];
+    await saveAccounts(env, acc, user);
+    return out({ ok: true, platform: am[1] });
+  }
+  // Meta developer app (for the Facebook and Threads sign-in buttons)
+  if (path === '/api/admin/share/meta' && m === 'PUT') {
+    const b = await body(req), which = b.which === 'threads' ? 'threads' : 'facebook';
+    const id = String(b.appId || '').trim(), secret = String(b.appSecret || '').trim();
+    if (!/^\d{6,20}$/.test(id) || secret.length < 16) return bad(400, 'Paste the app ID (numbers only) and the app secret from the Meta developer dashboard.');
+    const acc = await loadAccounts(env); acc.meta = { ...(acc.meta || {}), [which]: { id, secret } };
+    await saveAccounts(env, acc, user);
+    return out({ ok: true, which });
+  }
+  const om = path.match(/^\/api\/admin\/share\/oauth\/(facebook|threads)\/(start|callback)$/);
+  if (om && m === 'GET') return oauth(om[1], om[2], req, env, user);
   return bad(404, 'Not found.');
+}
+
+// ---------- checking keys ----------
+async function getJson(url, init) { const r = await fetch(url, init); const b = await json(r); if (!r.ok) fail(r, b); return b; }
+const CHECK = {
+  async bluesky(k) {
+    const b = await getJson('https://bsky.social/xrpc/com.atproto.server.createSession', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identifier: k.BSKY_HANDLE, password: k.BSKY_APP_PASSWORD }) });
+    return '@' + (b.handle || k.BSKY_HANDLE);
+  },
+  async mastodon(k) { const b = await getJson(`${k.MASTODON_URL.replace(/\/+$/, '')}/api/v1/accounts/verify_credentials`, { headers: { authorization: `Bearer ${k.MASTODON_TOKEN}` } }); return '@' + b.acct; },
+  async facebook(k) { const b = await getJson(`https://graph.facebook.com/v21.0/${encodeURIComponent(k.FB_PAGE_ID)}?fields=name&access_token=${encodeURIComponent(k.FB_PAGE_TOKEN)}`); return b.name; },
+  async threads(k) { const b = await getJson(`https://graph.threads.net/v1.0/me?fields=username&access_token=${encodeURIComponent(k.THREADS_TOKEN)}`); return '@' + b.username; },
+  async x(k) {
+    const url = 'https://api.x.com/2/users/me';
+    const b = await getJson(url, { headers: { authorization: await oauth1('GET', url, k) } });
+    return '@' + b.data.username;
+  },
+};
+
+// ---------- signing in through Meta (Facebook Page, Threads) ----------
+async function stateFor(env, user) {
+  const msg = `${user.id}.${Math.floor(Date.now() / 1000)}`;
+  const sig = b64(await crypto.subtle.sign('HMAC', await derive(env, 'oauth-state', 'hmac'), te.encode(msg))).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' }[c]));
+  return `${msg}.${sig}`;
+}
+async function stateOk(env, user, state) {
+  const [uid, ts, sig] = String(state || '').split('.');
+  if (+uid !== user.id || Date.now() / 1000 - +ts > 900) return false;
+  const good = (await stateFor(env, user)).split('.')[2];
+  const again = b64(await crypto.subtle.sign('HMAC', await derive(env, 'oauth-state', 'hmac'), te.encode(`${uid}.${ts}`))).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' }[c]));
+  return sig === again && !!good;
+}
+const back = (req, q) => new Response(null, { status: 302, headers: { location: `${new URL(req.url).origin}/admin/?${q}#share`, 'cache-control': 'no-store' } });
+async function oauth(p, step, req, env, user) {
+  const url = new URL(req.url), acc = await loadAccounts(env), app = acc.meta && acc.meta[p];
+  const redirect = `${url.origin}/api/admin/share/oauth/${p}/callback`;
+  if (!app) return back(req, 'shareError=' + encodeURIComponent(`Add the ${p === 'threads' ? 'Threads' : 'Facebook'} app ID and secret first.`));
+  if (step === 'start') {
+    const state = await stateFor(env, user);
+    const to = p === 'facebook'
+      ? `https://www.facebook.com/v21.0/dialog/oauth?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, state, scope: 'pages_show_list,pages_read_engagement,pages_manage_posts' })}`
+      : `https://threads.net/oauth/authorize?${new URLSearchParams({ client_id: app.id, redirect_uri: redirect, state, scope: 'threads_basic,threads_content_publish', response_type: 'code' })}`;
+    return new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store' } });
+  }
+  if (url.searchParams.get('error')) return back(req, 'shareError=' + encodeURIComponent(url.searchParams.get('error_description') || 'Sign-in was cancelled.'));
+  if (!(await stateOk(env, user, url.searchParams.get('state')))) return back(req, 'shareError=' + encodeURIComponent('That sign-in link expired. Try Connect again.'));
+  const code = url.searchParams.get('code') || '';
+  try {
+    if (p === 'facebook') {
+      const short = await getJson(`https://graph.facebook.com/v21.0/oauth/access_token?${new URLSearchParams({ client_id: app.id, client_secret: app.secret, redirect_uri: redirect, code })}`);
+      const long = await getJson(`https://graph.facebook.com/v21.0/oauth/access_token?${new URLSearchParams({ grant_type: 'fb_exchange_token', client_id: app.id, client_secret: app.secret, fb_exchange_token: short.access_token })}`);
+      const pages = (await getJson(`https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token&limit=100&access_token=${encodeURIComponent(long.access_token)}`)).data || [];
+      if (!pages.length) return back(req, 'shareError=' + encodeURIComponent('No Facebook Pages found on that account. Make the PINES Page first, or sign in with the account that runs it.'));
+      const choices = pages.map(x => ({ id: x.id, name: x.name, token: x.access_token }));
+      acc.facebook = choices.length === 1 ? { name: choices[0].name, keys: { FB_PAGE_ID: choices[0].id, FB_PAGE_TOKEN: choices[0].token } } : { choices };
+      await saveAccounts(env, acc, user);
+      await logConnect(env, user, 'Facebook', acc.facebook.name || 'pick a Page');
+      return back(req, 'shareConnected=facebook');
+    }
+    const short = await getJson('https://graph.threads.net/oauth/access_token', { method: 'POST', body: new URLSearchParams({ client_id: app.id, client_secret: app.secret, grant_type: 'authorization_code', redirect_uri: redirect, code }) });
+    const long = await getJson(`https://graph.threads.net/access_token?${new URLSearchParams({ grant_type: 'th_exchange_token', client_secret: app.secret, access_token: short.access_token })}`);
+    const me = await getJson(`https://graph.threads.net/v1.0/me?fields=username&access_token=${encodeURIComponent(long.access_token)}`);
+    acc.threads = { name: '@' + me.username, expires: Math.floor(Date.now() / 1000) + (long.expires_in || 5184000), keys: { THREADS_USER_ID: String(short.user_id || me.id), THREADS_TOKEN: long.access_token } };
+    await saveAccounts(env, acc, user);
+    await logConnect(env, user, 'Threads', acc.threads.name);
+    return back(req, 'shareConnected=threads');
+  } catch (e) { return back(req, 'shareError=' + encodeURIComponent(`${p === 'facebook' ? 'Facebook' : 'Threads'} sign-in didn't finish: ${e.message}`)); }
+}
+// Threads sign-ins last 60 days; refreshed automatically when one is used in its last week
+async function refreshThreads(env, acc) {
+  const b = await getJson(`https://graph.threads.net/refresh_access_token?${new URLSearchParams({ grant_type: 'th_refresh_token', access_token: acc.threads.keys.THREADS_TOKEN })}`);
+  acc.threads = { ...acc.threads, expires: Math.floor(Date.now() / 1000) + (b.expires_in || 5184000), keys: { ...acc.threads.keys, THREADS_TOKEN: b.access_token } };
+  await saveAccounts(env, acc, null);
+}
+async function logConnect(env, user, label, name) {
+  const { log } = await import('./activity.js');
+  await log(env, { kind: 'share', action: 'share.connect', summary: `Connected ${label}${name ? ` (${name})` : ''}`, target: 'share', user_id: user.id, user_name: user.name || user.email });
 }

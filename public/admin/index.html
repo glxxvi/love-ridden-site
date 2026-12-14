@@ -63,8 +63,14 @@
     </div>
     <div class="panel" id="edLivePanel" hidden>
       <h2>Submitted, waiting for the next build</h2>
-      <p class="muted">These already show on The Wolf Den and in the ticker. The next time you run <b>build.cmd</b> and deploy, they're written into the game files, and PINES pages, records, standings and pennants update.</p>
+      <p class="muted">These already show in the ticker and The Wolf Den's game tools. PINES school pages, records, standings, pennants and The Wolf Den homepage update after your next <b>build.cmd</b> and deploy, when they're written into the game files. Until then you can send them back to drafts.</p>
       <div id="edLive"></div>
+      <div class="row" style="margin-top:12px"><button class="btn small" id="edUnsubmitAll" type="button">Send all back to drafts</button></div>
+    </div>
+    <div class="panel" id="edDonePanel" hidden>
+      <h2>Already in the game files</h2>
+      <p class="muted">Changes from your recent builds. Undo adds the opposite change to your drafts, so you can check it and submit it like any other change.</p>
+      <div id="edDone"></div>
     </div>
     <div class="panel">
       <h2>School history</h2>
@@ -129,8 +135,18 @@
   <section id="p-share" role="tabpanel" aria-labelledby="tab-share" hidden>
     <div class="panel">
       <h2>Sharing</h2>
-      <p class="muted">Post stories and final scores to PINES' social accounts. Accounts connect with Wrangler secrets (see below); nothing about them is stored in the site files.</p>
-      <div id="shPlat"></div>
+      <p class="muted">Post stories and final scores to PINES' social accounts. Connect each account here: keys are checked with the platform, then stored encrypted. Nothing about them goes in the site files.</p>
+      <p class="msg" id="shTop"></p>
+      <div id="shPlat" class="sh-grid"></div>
+      <style>
+        .sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:12px}
+        .sh-card{border:1px solid var(--line);padding:14px}
+        .sh-card h3{margin:0 0 4px;font-size:20px}
+        .sh-card .st{font-size:14px;margin-bottom:10px}.sh-card .st.on{color:var(--ok)}
+        .sh-card label{margin-top:8px}.sh-card details{margin-top:10px}.sh-card summary{cursor:pointer;font-weight:700}
+        .sh-card ol{padding-left:20px;margin:8px 0;font-size:14px;color:var(--mute);line-height:1.5}
+        .sh-card code{word-break:break-all}
+      </style>
       <h3 style="margin-top:22px">Share automatically</h3>
       <p class="muted">When a story is published, or a final is saved in Scores, it goes to the accounts checked here. You can still share anything by hand from the story editor or the Scores list.</p>
       <div class="grid2"><div><b>New stories</b><div id="shStories"></div></div><div><b>Final scores</b><div id="shFinals"></div></div></div>
@@ -139,10 +155,7 @@
       <p class="msg" id="shMsg"></p>
       <h3 style="margin-top:26px">Recent posts</h3>
       <div id="shRecent"></div>
-      <details style="margin-top:22px"><summary>How to connect an account</summary>
-        <p class="muted" style="margin-top:10px">Each account needs its keys added as secrets from the site folder, one at a time, for example <code>npx wrangler secret put BSKY_HANDLE</code>, then paste the value when asked. Then redeploy. Bluesky is the easiest: your handle plus an app password from Bluesky's Settings → Privacy and security → App passwords. Facebook and Threads keys come from a free Meta developer app; X keys from a developer.x.com project with read and write access.</p>
-        <div id="shKeys"></div>
-      </details>
+
     </div>
   </section>
 
@@ -453,21 +466,37 @@ function readDate(v) {
   return v;
 }
 async function loadEdits() {
-  const { draft, submitted } = await api('/api/admin/edits');
+  const { draft, submitted, synced } = await api('/api/admin/edits');
   const n = $('#edN'); n.hidden = !draft.length; n.textContent = draft.length;
   $('#edPanel').hidden = !draft.length;
   $('#edSubmit').textContent = `Submit ${draft.length} change${draft.length === 1 ? '' : 's'}`;
   $('#edList').innerHTML = draft.map(e => `<div class="item" data-id="${e.id}"><b>${esc(e.summary)}</b><div class="muted" style="font-size:14px">${e.source === 'final' ? 'From a final score in Scores' : 'From School history'} · ${esc(when(e.created_at))}${e.by_name || e.by_email ? ' · ' + esc(e.by_name || e.by_email) : ''}</div><div class="row"><button class="btn small danger" data-discard>Discard</button></div></div>`).join('');
   $('#edLivePanel').hidden = !submitted.length;
-  $('#edLive').innerHTML = submitted.map(e => `<div class="item"><b>${esc(e.summary)}</b><div class="muted" style="font-size:14px">Submitted ${esc(when(e.submitted_at))}</div></div>`).join('');
+  $('#edLive').innerHTML = submitted.map(e => `<div class="item" data-id="${e.id}"><b>${esc(e.summary)}</b><div class="muted" style="font-size:14px">Submitted ${esc(when(e.submitted_at))}</div><div class="row" style="margin-top:8px"><button class="btn small" data-unsubmit>Send back to drafts</button></div></div>`).join('');
+  const done = (synced || []).slice(0, 30);
+  $('#edDonePanel').hidden = !done.length;
+  $('#edDone').innerHTML = done.map(e => { const p = (() => { try { return JSON.parse(e.payload); } catch { return {}; } })(); const can = !p.undoneBy && (e.kind === 'game_add' || p.before);
+    return `<div class="item" data-id="${e.id}"><b>${esc(e.summary)}</b><div class="muted" style="font-size:14px">In the files since ${esc(when(e.synced_at))}${p.undoneBy ? ' · undone' : ''}</div>${can ? '<div class="row" style="margin-top:8px"><button class="btn small" data-undo>Undo</button></div>' : p.undoneBy ? '' : '<div class="muted" style="font-size:13px;margin-top:6px">Made before undo existed: fix it in School history instead.</div>'}</div>`; }).join('');
 }
+$('#edLive').onclick = async e => {
+  const it = e.target.closest('[data-id]'); if (!it || !e.target.matches('[data-unsubmit]')) return;
+  try { await api('/api/admin/edits/' + it.dataset.id + '/unsubmit', 'POST', {}); await loadEdits(); if (hTeam) loadHistory(hTeam); } catch (err) { say($('#edMsg'), err.message); }
+};
+$('#edUnsubmitAll').onclick = async () => {
+  if (!await ask('Send the batch back?', '<p>Every submitted change goes back to your drafts and comes out of the ticker. Nothing is lost: you can discard some and submit the rest.</p>', [['Cancel', false], ['Send back', true, 'solid']])) return;
+  try { await api('/api/admin/edits/unsubmit', 'POST', {}); await loadEdits(); if (hTeam) loadHistory(hTeam); } catch (err) { say($('#edMsg'), err.message); }
+};
+$('#edDone').onclick = async e => {
+  const it = e.target.closest('[data-id]'); if (!it || !e.target.matches('[data-undo]')) return;
+  try { const r = await api('/api/admin/edits/' + it.dataset.id + '/undo', 'POST', {}); say($('#edMsg'), `Added to drafts: ${r.summary}. Submit it to make it count.`, true); await loadEdits(); if (hTeam) loadHistory(hTeam); } catch (err) { ask('Can\'t undo that', `<p>${esc(err.message)}</p>`, [['OK', true]]); }
+};
 $('#edList').onclick = async e => {
   const it = e.target.closest('[data-id]'); if (!it || !e.target.matches('[data-discard]')) return;
   try { await api('/api/admin/edits/' + it.dataset.id, 'DELETE', {}); await loadEdits(); if (hTeam) loadHistory(hTeam); } catch (err) { say($('#edMsg'), err.message); }
 };
 $('#edSubmit').onclick = async () => {
   const count = +$('#edN').textContent || 0;
-  if (!await ask('Submit these changes?', `<p>${count} change${count === 1 ? '' : 's'} will show on The Wolf Den and in the ticker right away, and go into the game files on your next build.</p>`, [['Cancel', false], ['Submit', true, 'solid']])) return;
+  if (!await ask('Submit these changes?', `<p>${count} change${count === 1 ? '' : 's'} will show in the ticker right away. PINES pages and The Wolf Den homepage update after your next build and deploy. You can send them back to drafts until then.</p>`, [['Cancel', false], ['Submit', true, 'solid']])) return;
   try { const r = await api('/api/admin/edits/submit', 'POST', {}); say($('#edMsg'), `Submitted ${r.submitted} change${r.submitted === 1 ? '' : 's'}.`, true); await loadEdits(); if (hTeam) loadHistory(hTeam); } catch (err) { say($('#edMsg'), err.message); }
 };
 
@@ -527,15 +556,65 @@ async function gameForm(g, v) {
 // ---------- Sharing ----------
 let SH = null;
 const shName = p => (SH && SH.platforms.find(x => x.id === p) || { label: p }).label;
+const HOW = {
+  bluesky: ['In Bluesky: Settings → Privacy and security → App passwords → Add. Name it "PINES site".', 'Paste your handle (like pinesnetwork.bsky.social) and the app password below.'],
+  mastodon: ['On your Mastodon server: Preferences → Development → New application. Name it "PINES site", keep only the write:statuses permission, save.', 'Open it and copy "Your access token". Paste it below with your server address (like https://mastodon.social).'],
+  x: ['At developer.x.com, sign in as the PINES account and create a Project and App (the free plan allows a small number of posts a month).', 'In the app\'s User authentication settings, set App permissions to Read and write and save.', 'Under Keys and tokens, copy the API Key and Secret, then generate the Access Token and Secret. Paste all four below.'],
+  facebook: ['Easiest: use Connect with Facebook (set up below). Or paste a Page ID and a Page access token if you already have them.'],
+  threads: ['Easiest: use Connect with Threads (set up below). Or paste the Threads user ID and an access token if you already have them.'],
+};
+const FIELD = { BSKY_HANDLE: 'Handle', BSKY_APP_PASSWORD: 'App password', MASTODON_URL: 'Server address', MASTODON_TOKEN: 'Access token', X_API_KEY: 'API Key', X_API_SECRET: 'API Key Secret', X_ACCESS_TOKEN: 'Access Token', X_ACCESS_SECRET: 'Access Token Secret', FB_PAGE_ID: 'Page ID', FB_PAGE_TOKEN: 'Page access token', THREADS_USER_ID: 'Threads user ID', THREADS_TOKEN: 'Access token' };
 async function loadShare() {
   try { SH = await api('/api/admin/share'); } catch (err) { say($('#shMsg'), err.message); return; }
-  $('#shPlat').innerHTML = '<div class="row" style="flex-wrap:wrap;gap:8px">' + SH.platforms.map(p => `<span class="pill${p.connected ? '' : ' off'}">${esc(p.label)}: ${p.connected ? 'connected' : 'not connected'}</span>`).join('') + '<span class="pill off">Instagram: waits for the score card picture</span></div>';
+  const q = new URLSearchParams(location.search);
+  if (q.get('shareConnected')) say($('#shTop'), `${shName(q.get('shareConnected'))} connected.`, true);
+  if (q.get('shareError')) say($('#shTop'), q.get('shareError'));
+  if (q.has('shareConnected') || q.has('shareError')) history.replaceState(null, '', location.pathname + location.hash);
+  if (!SH.keysReady) say($('#shTop'), 'The SETUP_KEY secret is missing, so keys can\'t be stored. Add it with: npx wrangler secret put SETUP_KEY');
+  const meta = w => `<details${SH.meta[w] ? '' : ' open'}><summary>${SH.meta[w] ? 'Meta app saved' : `Set up Connect with ${w === 'facebook' ? 'Facebook' : 'Threads'} (one time)`}</summary>
+    <ol><li>At developers.facebook.com, create an app${w === 'facebook' ? ' (use case: manage everything on your Page)' : ' (use case: access the Threads API)'}.</li>
+    <li>${w === 'facebook' ? 'In Facebook Login → Settings, add this to Valid OAuth Redirect URIs:' : 'In the Threads use case settings, add this as the Redirect Callback URL:'}<br><code>${esc(SH.meta.redirects[w])}</code></li>
+    <li>Copy the ${w === 'threads' ? 'Threads app ID and Threads app secret' : 'App ID and App secret (App settings → Basic)'} here, save, then press Connect.</li></ol>
+    <div class="grid2"><div><label>App ID</label><input data-meta-id="${w}" inputmode="numeric"></div><div><label>App secret</label><input data-meta-secret="${w}" type="password" autocomplete="off"></div></div>
+    <div class="row" style="margin-top:8px"><button class="btn small" data-meta-save="${w}">Save app</button></div></details>`;
+  $('#shPlat').innerHTML = SH.platforms.map(p => {
+    const on = p.connected, fromSecret = p.source === 'secret';
+    const status = on ? `Connected${p.account ? ' as ' + esc(p.account) : ''}${fromSecret ? ' (Wrangler secret)' : ''}${p.expires ? ` · renews automatically, good until ${new Date(p.expires * 1000).toLocaleDateString()}` : ''}` : p.choices ? 'Signed in: pick the Page to post to' : 'Not connected';
+    const pick = p.choices ? `<label>Your Pages</label><select data-pick>${p.choices.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><div class="row" style="margin-top:8px"><button class="btn small solid" data-pick-save>Use this Page</button></div>` : '';
+    const signIn = (p.id === 'facebook' || p.id === 'threads') ? `<div class="row" style="margin-top:8px"><a class="btn small${SH.meta[p.id] ? ' solid' : ''}" href="/api/admin/share/oauth/${p.id}/start" ${SH.meta[p.id] ? '' : 'aria-disabled="true" onclick="return false" style="opacity:.5"'}>${on ? 'Reconnect' : 'Connect'} with ${p.label}</a></div>${meta(p.id)}` : '';
+    const form = `<details${on || p.id === 'facebook' || p.id === 'threads' ? '' : ' open'}><summary>${on ? 'Replace keys' : p.id === 'facebook' || p.id === 'threads' ? 'Or paste keys' : 'Connect'}</summary><ol>${HOW[p.id].map(h => `<li>${esc(h)}</li>`).join('')}</ol>
+      ${p.keys.map(k => `<label>${esc(FIELD[k] || k)}</label><input data-key="${k}" ${/SECRET|PASSWORD|TOKEN/.test(k) ? 'type="password" autocomplete="off"' : ''}>`).join('')}
+      <div class="row" style="margin-top:8px"><button class="btn small solid" data-connect>Check and connect</button></div></details>`;
+    return `<div class="sh-card" data-p="${p.id}"><h3>${esc(p.label)}</h3><div class="st${on ? ' on' : ''}">${status}</div>${pick}${signIn}${fromSecret ? '' : form}${on && !fromSecret ? '<div class="row" style="margin-top:10px"><button class="btn small danger" data-disconnect>Disconnect</button></div>' : ''}<p class="msg" data-msg></p></div>`;
+  }).join('') + '<div class="sh-card"><h3>Instagram</h3><div class="st">Waits for the score card picture: every Instagram post needs an image.</div></div>';
   const boxes = (key) => SH.platforms.map(p => `<label class="check" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-k="${key}" value="${p.id}" style="width:18px;min-height:18px" ${SH.settings[key].includes(p.id) ? 'checked' : ''} ${p.connected ? '' : 'disabled'}> ${esc(p.label)}${p.connected ? '' : ' <span class="muted">(not connected)</span>'}</label>`).join('');
   $('#shStories').innerHTML = boxes('stories'); $('#shFinals').innerHTML = boxes('finals');
   $('#shTags').checked = SH.settings.hashtags;
-  $('#shKeys').innerHTML = SH.platforms.map(p => `<p style="margin:6px 0"><b>${esc(p.label)}:</b> <code>${p.keys.join('</code>, <code>')}</code></p>`).join('');
   $('#shRecent').innerHTML = SH.recent.length ? '<ul class="act">' + SH.recent.map(r => `<li><time>${new Date(r.at * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</time><div><span class="k ${r.status === 'posted' ? 'story' : 'live'}">${esc(shName(r.platform))}</span>${r.post_url ? `<a href="${esc(r.post_url)}">${esc(r.text.split('\n')[0])}</a>` : esc(r.text.split('\n')[0])}${r.error ? `<div class="who" style="color:#ff8a80">${esc(r.error)}</div>` : ''}<div class="who">${esc(r.by_name || '')}</div></div></li>`).join('') + '</ul>' : '<p class="muted">Nothing shared yet.</p>';
 }
+$('#shPlat').addEventListener('click', async e => {
+  const card = e.target.closest('[data-p]'); if (!card) return;
+  const p = card.dataset.p, msg = card.querySelector('[data-msg]');
+  try {
+    if (e.target.matches('[data-connect]')) {
+      const keys = Object.fromEntries([...card.querySelectorAll('[data-key]')].map(i => [i.dataset.key, i.value.trim()]));
+      say(msg, 'Checking with ' + shName(p) + '…', true);
+      let r;
+      try { r = await api(`/api/admin/share/accounts/${p}`, 'PUT', { keys }); }
+      catch (err) { if (!await ask('Connect anyway?', `<p>${esc(err.message)}</p><p>If you're sure the keys are right (some plans don't allow the check), you can save them anyway.</p>`, [['Cancel', false], ['Save anyway', true, 'solid']])) { say(msg, err.message); return; } r = await api(`/api/admin/share/accounts/${p}`, 'PUT', { keys, anyway: true }); }
+      await loadShare(); say($('#shTop'), `${shName(p)} connected${r.account ? ' as ' + r.account : ''}.`, true);
+    } else if (e.target.matches('[data-disconnect]')) {
+      if (!await ask('Disconnect ' + shName(p) + '?', '<p>The stored keys are deleted. Nothing already posted is touched.</p>', [['Cancel', false], ['Disconnect', true, 'danger']])) return;
+      await api(`/api/admin/share/accounts/${p}`, 'DELETE', {}); await loadShare();
+    } else if (e.target.matches('[data-pick-save]')) {
+      await api('/api/admin/share/accounts/facebook', 'PUT', { pageId: card.querySelector('[data-pick]').value }); await loadShare();
+    } else if (e.target.matches('[data-meta-save]')) {
+      const w = e.target.dataset.metaSave;
+      await api('/api/admin/share/meta', 'PUT', { which: w, appId: card.querySelector(`[data-meta-id=${w}]`).value.trim(), appSecret: card.querySelector(`[data-meta-secret=${w}]`).value.trim() });
+      await loadShare(); say($('#shTop'), 'Meta app saved. Now press Connect.', true);
+    }
+  } catch (err) { say(msg, err.message); }
+});
 $('#tab-share').addEventListener('click', loadShare);
 $('#shSave').onclick = async () => {
   const pick = k => [...document.querySelectorAll(`[data-k=${k}]:checked`)].map(i => i.value);
@@ -554,7 +633,7 @@ async function shareDialog(kind, id) {
   if (!SH) await loadShare();
   let pv; try { pv = await api('/api/admin/share/preview', 'POST', { kind, id }); } catch (err) { return ask('Can\'t share that yet', `<p>${esc(err.message)}</p>`, [['OK', true]]); }
   const on = SH.platforms.filter(p => p.connected);
-  if (!on.length) return ask('No accounts connected', '<p>Connect an account first: see Admin → Sharing → How to connect an account.</p>', [['OK', true]]);
+  if (!on.length) return ask('No accounts connected', '<p>Connect an account first in Admin → Sharing.</p>', [['OK', true]]);
   const html = on.map(p => `<label class="check" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" data-sp="${p.id}" checked style="width:18px;min-height:18px"> ${esc(p.label)}</label><textarea data-st="${p.id}" rows="4" style="width:100%">${esc(pv.texts[p.id])}</textarea>`).join('');
   if (!await ask('Share ' + (kind === 'final' ? 'this final' : 'this story'), html, [['Cancel', false], ['Post', true, 'solid']])) return;
   const platforms = [...document.querySelectorAll('[data-sp]:checked')].map(i => i.dataset.sp), texts = Object.fromEntries([...document.querySelectorAll('[data-st]')].map(t => [t.dataset.st, t.value]));
@@ -604,6 +683,7 @@ let aqT; $('#a-q').addEventListener('input', () => { clearTimeout(aqT); aqT = se
 $('#a-more').addEventListener('click', () => loadActivity(true));
 async function fillActivityPeople() { try { const { users } = await api('/api/admin/users'); $('#a-user').insertAdjacentHTML('beforeend', users.map(u => `<option value="${u.id}">${esc(u.name || u.email)}</option>`).join('')); } catch {} }
 
+if (hashTab === 'share') loadShare();
 Promise.all([fillActivityPeople(), loadUsers().then(() => hashTab === 'activity' ? loadActivity().then(() => setTimeout(seenActivity, 1500)) : activityCount()), loadScores(), loadTickerAdmin(), loadLocks(), loadContent(), loadSchools().then(() => { if (hashTab === 'history' && hashTeam && byId.has(hashTeam)) { $('#hSchool').value = label(byId.get(hashTeam)); loadHistory(hashTeam); } }), loadEdits()]).catch(err => { document.querySelector('main').insertAdjacentHTML('beforeend', `<p class="msg bad">${esc(err.message)}</p>`); });
 }
 </script>

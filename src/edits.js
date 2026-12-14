@@ -27,13 +27,14 @@ export async function liveEdits(env, fresh = false) {
   if (!env.DB) return [];
   if (!fresh && liveCache && Date.now() - liveCache.at < 30000) return liveCache.v;
   let v = [];
-  try { v = ((await env.DB.prepare(`SELECT * FROM edits WHERE status = 'submitted' ORDER BY id`).all()).results || []).map(parse); } catch { v = []; }
+  try { v = ((await env.DB.prepare(`SELECT * FROM edits WHERE status = 'submitted' OR (status = 'synced' AND synced_at > unixepoch() - 172800) ORDER BY id`).all()).results || []).map(parse); } catch { v = []; }
   liveCache = { at: Date.now(), v };
   return v;
 }
 export const dropLiveCache = () => { liveCache = null; };
 
-// A team's rows with submitted edits merged in
+// A team's rows with submitted edits merged in. Changes a build wrote into the files in the last two days are
+// merged too (harmless if the files already have them), so nothing drops out between build and deploy.
 export async function liveRows(env, id, rows) {
   const ed = (await liveEdits(env)).filter(e => teamsOf(e).includes(id));
   return ed.length ? applyEdits(rows, id, ed) : rows;
@@ -67,7 +68,7 @@ export async function addDraft(env, user, now, { kind, team, game, match }, sour
   team = String(team || '').toLowerCase();
   if (!schools.has(team)) return { status: 400, error: 'Pick a school first.' };
   if (!['game_add', 'game_edit', 'game_delete'].includes(kind)) return { status: 400, error: 'Unknown change.' };
-  const drafts = ((await env.DB.prepare(`SELECT * FROM edits WHERE status IN ('submitted','draft') ORDER BY id`).all()).results || []).map(parse);
+  const drafts = ((await env.DB.prepare(`SELECT * FROM edits WHERE status IN ('submitted','draft') OR (status = 'synced' AND synced_at > unixepoch() - 172800) ORDER BY id`).all()).results || []).map(parse);
   const current = applyEdits(await fileRows(env, team), team, drafts.filter(e => teamsOf(e).includes(team)));
   const payload = {};
   if (kind !== 'game_add') {
@@ -75,6 +76,7 @@ export async function addDraft(env, user, now, { kind, team, game, match }, sour
     const hit = findGame(current, String(m.date || ''), String(m.oppId || ''), String(m.oppName || ''));
     if (!hit) return { status: 404, error: 'That game isn\'t in this school\'s history anymore. Reload and try again.' };
     payload.match = { date: String(hit[0]), oppId: hit[1] || '', oppName: hit[1] ? '' : hit[2] || '' };
+    payload.before = hit.slice(0, 9); // the game as it was, so the change can be undone later
   }
   if (kind !== 'game_delete') {
     const c = cleanGame(game, id => schools.has(id));
@@ -129,9 +131,9 @@ export async function editsApi(path, m, req, env, ctx) {
     const team = hm[1], schools = await schoolMap(env);
     const s = schools.get(team);
     if (!s) return fail(404, 'No such school.');
-    const all = ((await env.DB.prepare(`SELECT * FROM edits WHERE status IN ('submitted','draft') ORDER BY id`).all()).results || []).map(parse).filter(e => teamsOf(e).includes(team));
+    const all = ((await env.DB.prepare(`SELECT * FROM edits WHERE status IN ('submitted','draft') OR (status = 'synced' AND synced_at > unixepoch() - 172800) ORDER BY id`).all()).results || []).map(parse).filter(e => teamsOf(e).includes(team));
     const file = await fileRows(env, team);
-    const live = applyEdits(file, team, all.filter(e => e.status === 'submitted'));
+    const live = applyEdits(file, team, all.filter(e => e.status !== 'draft'));
     const preview = applyEdits(live, team, all.filter(e => e.status === 'draft'));
     const nm = id => (schools.get(id) ? `${schools.get(id).n}` : '');
     const shape = rows => rows.map(r => ({ ...gameOf(r), oppLabel: r[1] ? nm(r[1]) || r[1] : r[2], season: seasonOf(r[0]), roundCanon: canonRound(r[5]) }));
@@ -163,11 +165,43 @@ export async function editsApi(path, m, req, env, ctx) {
     return json({ ok: true, submitted: r.meta?.changes ?? 0 });
   }
 
+  // Send the whole submitted batch back to drafts (before the build writes it into the files)
+  if (path === '/api/admin/edits/unsubmit' && m === 'POST') {
+    const r = await env.DB.prepare(`UPDATE edits SET status = 'draft', submitted_at = NULL, submitted_by = NULL WHERE status = 'submitted'`).run();
+    dropLiveCache();
+    return json({ ok: true, unsubmitted: r.meta?.changes ?? 0 });
+  }
+  const um = path.match(/^\/api\/admin\/edits\/(\d+)\/(unsubmit|undo)$/);
+  if (um && m === 'POST') {
+    const e = await env.DB.prepare('SELECT * FROM edits WHERE id = ?').bind(+um[1]).first();
+    if (!e) return fail(404, 'No such change.');
+    if (um[2] === 'unsubmit') {
+      if (e.status !== 'submitted') return fail(400, e.status === 'synced' ? 'That change is already in the game files. Use Undo instead.' : 'That change isn\'t submitted.');
+      await env.DB.prepare(`UPDATE edits SET status = 'draft', submitted_at = NULL, submitted_by = NULL WHERE id = ?`).bind(e.id).run();
+      dropLiveCache();
+      return json({ ok: true });
+    }
+    // Undo a change that's already in the files: add the opposite change to the drafts
+    if (e.status !== 'synced') return fail(400, e.status === 'submitted' ? 'That change isn\'t in the files yet. Send it back to drafts instead.' : 'Only changes already in the files can be undone this way.');
+    const p = parse(e).payload, undone = p.undoneBy;
+    if (undone) return fail(400, 'That change was already undone.');
+    const asGame = r => ({ date: String(r[0]), oppId: r[1] || '', oppName: r[1] ? '' : r[2] || '', pf: r[3], pa: r[4], round: r[5] || '', district: r[7] || '' });
+    let req2;
+    if (e.kind === 'game_add') req2 = { kind: 'game_delete', team: e.team, match: { date: p.game.date, oppId: p.game.oppId, oppName: p.game.oppName } };
+    else if (!p.before) return fail(400, 'That change was made before undo was available, so the old game details weren\'t saved. Fix the game in School history instead.');
+    else if (e.kind === 'game_delete') req2 = { kind: 'game_add', team: e.team, game: asGame(p.before) };
+    else req2 = { kind: 'game_edit', team: e.team, match: { date: p.game.date, oppId: p.game.oppId, oppName: p.game.oppName }, game: asGame(p.before) };
+    const r = await addDraft(env, user, now, req2);
+    if (r.error) return fail(r.status, r.error);
+    await env.DB.prepare('UPDATE edits SET payload = ? WHERE id = ?').bind(JSON.stringify({ ...p, undoneBy: r.id }), e.id).run();
+    return json({ ok: true, id: r.id, summary: r.summary }, 201);
+  }
+
   const em = path.match(/^\/api\/admin\/edits\/(\d+)$/);
   if (em && m === 'DELETE') {
     const e = await env.DB.prepare('SELECT * FROM edits WHERE id = ?').bind(+em[1]).first();
     if (!e) return fail(404, 'No such change.');
-    if (e.status !== 'draft') return fail(400, 'Only changes that haven\'t been submitted can be discarded. To undo a submitted change, make a new change.');
+    if (e.status !== 'draft') return fail(400, e.status === 'submitted' ? 'Send it back to drafts first, then discard it.' : 'That change is already in the game files. Use Undo instead.');
     await env.DB.prepare(`UPDATE edits SET status = 'discarded' WHERE id = ?`).bind(e.id).run();
     return json({ ok: true });
   }

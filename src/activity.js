@@ -67,6 +67,11 @@ export function describe(path, m, b, r, pre, byId) {
     const names = l => l.map(x => ({ facebook: 'Facebook', threads: 'Threads', bluesky: 'Bluesky', mastodon: 'Mastodon', x: 'X' }[x.platform] || x.platform)).join(', ');
     return { kind: 'share', action: 'share.post', summary: `${done.length ? `Shared “${r.title}” to ${names(done)}` : `Couldn't share “${r.title}”`}${bad.length && done.length ? `; failed on ${names(bad)}` : bad.length ? ` to ${names(bad)}` : ''}`, target: `${b.kind === 'story' ? 'article' : b.kind === 'final' ? 'game' : 'live'}:${b.id}`, link: (done[0] && done[0].post_url) || '' };
   }
+  if ((x = path.match(/^\/api\/admin\/share\/accounts\/([a-z]+)$/))) {
+    const label = { facebook: 'Facebook', threads: 'Threads', bluesky: 'Bluesky', mastodon: 'Mastodon', x: 'X' }[x[1]] || x[1];
+    return m === 'DELETE' ? { kind: 'share', action: 'share.disconnect', summary: `Disconnected ${label}`, target: 'share' } : { kind: 'share', action: 'share.connect', summary: `Connected ${label}${r.account ? ` (${r.account})` : ''}`, target: 'share' };
+  }
+  if (path === '/api/admin/share/meta') return { kind: 'share', action: 'share.meta', summary: `Saved the Meta app for ${r.which === 'threads' ? 'Threads' : 'Facebook'} sign-in`, target: 'share' };
   if (path === '/api/admin/share/settings') return { kind: 'share', action: 'share.settings', summary: `Changed automatic sharing: stories to ${(r.settings && r.settings.stories.join(', ')) || 'nowhere'}, finals to ${(r.settings && r.settings.finals.join(', ')) || 'nowhere'}`, target: 'share' };
   if (path === '/api/admin/media' && m === 'POST') return { kind: 'photo', action: 'photo.upload', summary: `Uploaded photos${b.credit ? ` (${b.credit})` : ''}`, target: b.articleId ? `article:${b.articleId}` : 'media', link: r.src || '' };
   if (path === '/api/admin/article-templates' && m === 'POST') return { kind: 'story', action: 'template.add', summary: `Saved a story template: “${b.name}”`, target: 'templates' };
@@ -106,7 +111,10 @@ export function describe(path, m, b, r, pre, byId) {
     return { kind: 'scores', action: 'scores.edit', summary: `Changed the date or details for ${g}`, target: `game:${x[1]}` };
   }
   if (path === '/api/admin/edits' && m === 'POST') return { kind: 'history', action: 'history.draft', summary: `Game history draft: ${r.summary || nm(byId, b.team)}`, target: `school:${b.team}`, link: `/admin/#history:${b.team}` };
-  if (path === '/api/admin/edits/submit') return r.submitted ? { kind: 'history', action: 'history.submit', summary: `Submitted ${r.submitted} game history change${r.submitted === 1 ? '' : 's'} (live now; in the files after the next build)`, target: 'history' } : null;
+  if (path === '/api/admin/edits/submit') return r.submitted ? { kind: 'history', action: 'history.submit', summary: `Submitted ${r.submitted} game history change${r.submitted === 1 ? '' : 's'} (in the ticker now; on pages after the next build)`, target: 'history' } : null;
+  if (path === '/api/admin/edits/unsubmit') return r.unsubmitted ? { kind: 'history', action: 'history.unsubmit', summary: `Sent ${r.unsubmitted} submitted game history change${r.unsubmitted === 1 ? '' : 's'} back to drafts`, target: 'history' } : null;
+  if ((x = path.match(/^\/api\/admin\/edits\/(\d+)\/unsubmit$/))) return { kind: 'history', action: 'history.unsubmit', summary: 'Sent a submitted game history change back to drafts', target: 'history' };
+  if ((x = path.match(/^\/api\/admin\/edits\/(\d+)\/undo$/))) return { kind: 'history', action: 'history.undo', summary: `Undo added to drafts: ${r.summary || ''}`, target: 'history' };
   if (path.startsWith('/api/admin/edits/') && m === 'DELETE') return { kind: 'history', action: 'history.discard', summary: `Discarded a game history draft${pre ? `: ${pre.summary}` : ''}`, target: pre ? `school:${pre.team}` : 'history' };
   if (path === '/api/live' && m === 'POST') return { kind: 'live', action: 'live.update', summary: `${b.status === 'final' ? 'Finished' : 'Broadcasting'} ${(b.a && b.a.name) || 'Team'} ${b.a ? b.a.score : ''}, ${(b.b && b.b.name) || 'Team'} ${b.b ? b.b.score : ''}`, target: `live:${b.id}` };
   if (path.startsWith('/api/live/') && m === 'DELETE') return { kind: 'live', action: 'live.remove', summary: `Took ${pre ? `${pre.a_name} vs ${pre.b_name}` : 'a game'} off live scores`, target: `live:${path.split('/').pop()}` };

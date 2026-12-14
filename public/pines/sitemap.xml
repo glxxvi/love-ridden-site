@@ -3,10 +3,21 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://pines.loveridden.com/stories/</loc>
-    <lastmod>2026-12-05T09:00:00-06:00</lastmod>
-  </url><url>
     <loc>https://pines.loveridden.com/</loc>
+    <lastmod>2026-12-10T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://pines.loveridden.com/schools/san-augustine-wolves/</loc>
+    <lastmod>2026-12-10T00:00:00+00:00</lastmod>
+    <priority>0</priority>
+  </url><url>
+    <loc>https://pines.loveridden.com/schools/shiner-comanches/</loc>
+    <lastmod>2026-12-10T00:00:00+00:00</lastmod>
+    <priority>0</priority>
+  </url><url>
+    <loc>https://pines.loveridden.com/schools/</loc>
+    <lastmod>2026-12-10T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://pines.loveridden.com/stories/</loc>
     <lastmod>2026-12-05T09:00:00-06:00</lastmod>
   </url><url>
     <loc>https://pines.loveridden.com/football/2026/san-augustine-carlisle-region-final/</loc>
@@ -15,13 +26,6 @@
     <loc>https://pines.loveridden.com/schools/price-carlisle-indians/</loc>
     <lastmod>2026-12-04T00:00:00+00:00</lastmod>
     <priority>0</priority>
-  </url><url>
-    <loc>https://pines.loveridden.com/schools/san-augustine-wolves/</loc>
-    <lastmod>2026-12-04T00:00:00+00:00</lastmod>
-    <priority>0</priority>
-  </url><url>
-    <loc>https://pines.loveridden.com/schools/</loc>
-    <lastmod>2026-12-04T00:00:00+00:00</lastmod>
   </url><url>
     <loc>https://pines.loveridden.com/schools/amarillo-sandies/</loc>
     <lastmod>2026-11-28T00:00:00+00:00</lastmod>
@@ -560,10 +564,6 @@
     <priority>0</priority>
   </url><url>
     <loc>https://pines.loveridden.com/schools/sheldon-king-panthers/</loc>
-    <lastmod>2026-11-27T00:00:00+00:00</lastmod>
-    <priority>0</priority>
-  </url><url>
-    <loc>https://pines.loveridden.com/schools/shiner-comanches/</loc>
     <lastmod>2026-11-27T00:00:00+00:00</lastmod>
     <priority>0</priority>
   </url><url>
