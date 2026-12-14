@@ -738,10 +738,14 @@ const MORE = {
     const team = teams.map(id => byId.get(id)).filter(Boolean)[0];
     const topics = LRMedium.topics(sp, team && team.n);
     const body = `${live ? '' : '<p class="msg bad">This story isn\'t published yet. Publish it on PINES first so Medium can point back to it.</p>'}${LRMedium.STEPS}${LRMedium.TOOLS}
-<p class="md-state" id="mdState"></p><div class="md-body" id="mdBody" contenteditable="true" spellcheck="true" aria-label="Medium version of the story"></div>
+${LRMedium.SEO}<p class="md-state" id="mdState"></p><div class="md-body" id="mdBody" contenteditable="true" spellcheck="true" aria-label="Medium version of the story"></div>
 <p class="muted" style="margin-top:8px">Topics: ${esc(topics.join(', '))}. Your edits here are saved with the story.</p>`;
     const p = dialog('Medium version', body, [{ label: 'Done', default: true }]);
-    LRMedium.wire($('#dlgBody'), { url, topics, build: mediumBuild, saved: medium, onSave: v => { medium = v; changed(); }, say: toast });
+    const g = gather(), d = g.data, opt = id => ($(id).selectedOptions[0] || {}).textContent || '';
+    const stage = d.round ? opt('#round').trim() : d.week != null ? `Week ${d.week}` : '';
+    const game = d.game && d.game.scores ? { a: (byId.get(d.game.teams[0]) || {}).n, b: (byId.get(d.game.teams[1]) || {}).n, sa: d.game.scores[0], sb: d.game.scores[1] } : null;
+    const seo = LRMedium.seo({ title: g.title, summary: d.summary, seoTitle: d.seoTitle, sport: sp, stage, game });
+    LRMedium.wire($('#dlgBody'), { url, topics, seo, slug: g.slug || cur.slug, build: mediumBuild, saved: medium, onSave: v => { medium = v; changed(); }, say: toast });
     await p;
     if (dirty) await save();
   },
@@ -802,7 +806,8 @@ $('#morePop').addEventListener('click', e => { const b = e.target.closest('[data
   $$('.prev-bar [data-th]').forEach(x => x.setAttribute('aria-pressed', x.dataset.th === theme));
   try { await loadSchools(); await loadList(); } catch (err) { $('#empty').hidden = false; $('#empty p').textContent = err.message; return; }
   const id = +new URLSearchParams(location.search).get('id');
-  if (id) { await open(id); if (cur && new URLSearchParams(location.search).has('medium')) MORE.medium().catch(err => toast(err.message)); }
+  const wantMedium = new URLSearchParams(location.search).has('medium'); // read before open() tidies the address
+  if (id) { await open(id); if (cur && wantMedium) MORE.medium().catch(err => toast(err.message)); }
   else if (new URLSearchParams(location.search).has('new')) { history.replaceState(null, '', location.pathname); $('#empty').hidden = false; await newStory(); }
   else { $('#empty').hidden = false; if (innerWidth > 1100) toggleSide(true); }
   if (!cur && list.length && innerWidth > 1100) toggleSide(true);

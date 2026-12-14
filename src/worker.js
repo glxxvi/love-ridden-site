@@ -572,7 +572,12 @@ async function handle(req, env) {
   }
 
   const lock = lockFor(url.pathname, await getLocks(env));
-  if (!lock) return env.ASSETS.fetch(assetReq);
+  if (!lock) {
+    const res = await env.ASSETS.fetch(assetReq);
+    // public photos can be read by the site's own pages on either host (the Medium tool turns them into JPEGs)
+    if (/\.(webp|jpe?g|png|gif|avif)$/i.test(url.pathname) && res.ok) { const out = new Response(res.body, res); out.headers.set('access-control-allow-origin', '*'); return out; }
+    return res;
+  }
 
   const { user } = await currentUser(req, env, url);
   if (!user) {

@@ -216,7 +216,7 @@ export async function mediaFile(env, path) {
   if (!m || !env.DB) return null;
   const r = await env.DB.prepare(`SELECT ${m[2] ? 'COALESCE(small, big)' : 'big'} AS b FROM media WHERE id = ?`).bind(+m[1]).first();
   if (!r || !r.b) return new Response('Not found', { status: 404 });
-  return new Response(r.b, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=31536000, immutable' } });
+  return new Response(r.b, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' } });
 }
 
 // Published articles for the front page, The Wolf Den and the ticker (newest first)

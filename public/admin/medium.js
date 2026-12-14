@@ -72,6 +72,76 @@ function topics(sport, team) {
   return [`High School ${sport}`, 'Texas', 'East Texas', sport === 'News' ? 'Sports' : sport, team].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 5);
 }
 
+// ---------- SEO title and description (Medium: ··· → More settings → SEO settings) ----------
+// title: 40–50 characters is best, over 60 gets cut off. description: 140–156 characters.
+// m: { title, summary, seoTitle, sport, stage, game: { a, b, sa, sb } }
+const cap1 = x => x.charAt(0).toUpperCase() + x.slice(1);
+function stageWords(label) { // 'Region final' → 'the region final', 'Bi-district' → 'the bi-district round', 'Week 7' → 'Week 7'
+  if (!label) return '';
+  if (/^week \d+/i.test(label)) return cap1(label.toLowerCase());
+  const l = label.toLowerCase(); return /final$/.test(l) ? `the ${l}` : `the ${l} round`;
+}
+function seo(m) {
+  const sp = m.sport && !/^(news|sports)$/i.test(m.sport) ? m.sport.toLowerCase() : '';
+  const stage = stageWords(m.stage);
+  const cands = [];
+  if (m.seoTitle) cands.push({ t: m.seoTitle, mine: true });
+  const g = m.game;
+  if (g && g.sa != null && g.sb != null && g.a && g.b) {
+    const tie = g.sa === g.sb, [W, L, ws, ls] = g.sa >= g.sb ? [g.a, g.b, g.sa, g.sb] : [g.b, g.a, g.sb, g.sa];
+    const core = `${W} ${tie ? 'ties' : 'beats'} ${L} ${ws}-${ls}`;
+    if (stage) cands.push({ t: `${core} in ${stage}`, stage: 1 }, { t: `${core}, ${stage}`, stage: 1 });
+    if (sp) cands.push({ t: `${core} | Texas HS ${sp}` }, { t: `${core} | HS ${sp}` }, { t: `${core} in high school ${sp}` });
+    cands.push({ t: core });
+  }
+  cands.push({ t: m.title || '' });
+  const len = n => (n >= 40 && n <= 50 ? 0 : n > 50 && n <= 60 ? 0.4 : n < 40 ? 1 + (40 - n) / 40 : 3);
+  const best = cands.filter(c => c.t).map(c => ({ ...c, score: (c.mine && c.t.length <= 60 ? -2 : 0) + len(c.t.length) - (c.stage ? 0.5 : 0) })).sort((a, b) => a.score - b.score)[0] || { t: '' };
+  let title = best.t;
+  if (title.length > 60) title = title.slice(0, 60).replace(/\s+\S*$/, '').replace(/[\s,;:|–-]+$/, '');
+
+  let d = String(m.summary || '').replace(/\s+/g, ' ').trim();
+  if (d.length > 156) {
+    const sent = d.slice(0, 156).match(/^.*[.!?](?=\s|$)/);
+    d = sent && sent[0].length >= 140 ? sent[0] : d.slice(0, 155).replace(/\s+\S*$/, '').replace(/[\s,;:–-]+$/, '') + '…';
+  }
+  const tails = [sp ? `Texas high school ${sp} coverage from PINES Network.` : 'Deep East Texas sports coverage from PINES Network.', sp ? `${cap1(sp)} recap from PINES.` : 'From PINES Network.', 'PINES Network.'];
+  if (d.length < 140) {
+    if (d && !/[.!?…]$/.test(d)) d += '.';
+    for (const t of tails) { const next = (d ? d + ' ' : '') + t; if (next.length <= 156) { d = next; if (d.length >= 140) break; } }
+  }
+  return { title, description: d };
+}
+
+// the photos in a Medium copy, in order, with their captions
+function photos(html) {
+  const box = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html').body.firstChild;
+  return [...box.querySelectorAll('img')].map((i, n) => { const f = i.closest('figure'), c = f && f.querySelector('figcaption'); return { n: n + 1, src: i.getAttribute('src'), alt: i.getAttribute('alt') || '', caption: c ? c.textContent.trim() : '' }; });
+}
+// what gets pasted: Medium can't bring photos in from a paste, so each one becomes a marker saying which photo goes there
+function forPaste(html) {
+  const box = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html').body.firstChild;
+  let n = 0;
+  box.querySelectorAll('figure, img').forEach(el => {
+    if (!el.isConnected || (el.tagName === 'IMG' && el.closest('figure'))) return;
+    n++;
+    const c = el.tagName === 'FIGURE' && el.querySelector('figcaption');
+    const p = document.createElement('p'); p.innerHTML = `<strong>[Photo ${n} goes here]</strong>${c && c.textContent.trim() ? ' Caption: ' + esc(c.textContent.trim()) : ''}`;
+    el.replaceWith(p);
+  });
+  return box.innerHTML;
+}
+// download a photo as a JPEG (Medium takes JPEG; the site's photos are WebP)
+async function saveJpeg(src, name) {
+  const r = await fetch(src, { mode: 'cors' }); if (!r.ok) throw new Error(`Couldn't load photo (${r.status}).`);
+  const bmp = await createImageBitmap(await r.blob());
+  const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0);
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
 // the story on the page being viewed (same layout for built and editor-made stories)
 function fromPage(doc = document) {
   const art = doc.querySelector('article'); if (!art) return null;
@@ -86,6 +156,9 @@ function fromPage(doc = document) {
     if (names.length === 2 && nums.length === 2 && nums.every(x => /^\d+$/.test(x))) score = `${status.charAt(0) + status.slice(1).toLowerCase()}: ${names[0]} ${nums[0]}, ${names[1]} ${nums[1]}`;
   }
   const crumbs = [...art.querySelectorAll('.story-crumbs a')];
+  let game = null;
+  if (m) { const names = [...m.querySelectorAll('.tm b')].map(b => b.textContent.trim()); const sc = m.querySelector('.score'); const nums = sc ? (sc.firstChild ? sc.textContent.match(/\d+/g) || [] : []) : []; if (names.length === 2 && nums.length >= 2) game = { a: names[0], b: names[1], sa: +nums[0], sb: +nums[1] }; }
+  const stage = crumbs.length > 3 ? crumbs[crumbs.length - 1].textContent.trim() : '';
   const teams = [...art.querySelectorAll('.story-schools a')].map(a => ({ name: a.textContent.trim(), url: a.getAttribute('href') }));
   const canon = doc.querySelector('link[rel=canonical]');
   const url = canon ? canon.href : PINES + location.pathname;
@@ -94,14 +167,15 @@ function fromPage(doc = document) {
     image: lead ? { src: (lead.getAttribute('src') || '').replace(/-800(\.\w+)$/, '$1'), alt: lead.getAttribute('alt'), caption: cap ? cap.textContent.replace(/\s+/g, ' ').trim() : '' } : null,
     score, body: (q('.prose') || {}).innerHTML || '', url, teams,
   };
-  return { parts, url, topics: topics(crumbs[1] && crumbs[1].textContent.trim(), teams[0] && teams[0].name) };
+  const meta = { title: parts.title, summary: parts.summary || (doc.querySelector('meta[name=description]') || {}).content || '', sport: crumbs[1] && crumbs[1].textContent.trim(), stage, game };
+  return { parts, url, meta, slug: location.pathname.split('/').filter(Boolean).pop() || 'story', topics: topics(crumbs[1] && crumbs[1].textContent.trim(), teams[0] && teams[0].name) };
 }
 
 async function copyRich(html, box) {
-  const text = box ? box.innerText : html.replace(/<[^>]+>/g, ' ');
+  const text = box ? box.innerText : new DOMParser().parseFromString(html, 'text/html').body.innerText || html.replace(/<[^>]+>/g, ' ');
   try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]); return true; }
   catch { // older browsers: copy the selection instead
-    if (!box) return false;
+    if (!box) { box = document.createElement('div'); box.innerHTML = html; box.style.cssText = 'position:fixed;left:-9999px'; document.body.append(box); setTimeout(() => box.remove(), 1000); }
     const r = document.createRange(); r.selectNodeContents(box); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     const ok = document.execCommand('copy'); s.removeAllRanges(); return ok;
   }
@@ -111,11 +185,14 @@ async function copyText(t) { try { await navigator.clipboard.writeText(t); retur
 const STEPS = `<ol class="md-steps">
 <li>Edit the copy below if you want Medium readers to get a different version.</li>
 <li><b>Copy story</b>, then <b>Open Medium</b> and paste into the new story. The first line becomes the title and the second the subtitle.</li>
-<li>Check the photos came through. If one didn't, add it with Medium's + button.</li>
+<li>Medium doesn't bring photos in from a paste, so each one is marked <b>[Photo 1 goes here]</b>. <b>Download photos</b> saves them as numbered JPEGs. Click a marker line, add the photo with Medium's + button, paste its caption under it, and delete the marker.</li>
+<li>Under <b>···</b> → <b>More settings</b> → <b>SEO settings</b>, paste the <b>SEO title</b> and <b>SEO description</b> from below.</li>
 <li>Before publishing: <b>···</b> → <b>More settings</b> → <b>Advanced Settings</b> → <b>Customize canonical link</b>, and paste the original link (<b>Copy original link</b>). This tells Google the story is PINES', so PINES keeps the search credit.</li>
 <li>Publish, and add up to five topics (<b>Copy topics</b>).</li></ol>`;
-const TOOLS = `<div class="md-tools"><button type="button" class="md-b solid" data-m="copy">Copy story</button><button type="button" class="md-b" data-m="link">Copy original link</button><button type="button" class="md-b" data-m="topics">Copy topics</button><button type="button" class="md-b" data-m="open">Open Medium</button><button type="button" class="md-b" data-m="reset">Rebuild from story</button></div>`;
+const TOOLS = `<div class="md-tools"><button type="button" class="md-b solid" data-m="copy">Copy story</button><button type="button" class="md-b" data-m="photos">Download photos</button><button type="button" class="md-b" data-m="link">Copy original link</button><button type="button" class="md-b" data-m="topics">Copy topics</button><button type="button" class="md-b" data-m="open">Open Medium</button><button type="button" class="md-b" data-m="reset">Rebuild from story</button></div>`;
 const EDITED = 'Edited for Medium. Changes to the story won\'t show here unless you rebuild it.';
+const SEO = `<div class="md-seo"><label>SEO title <span class="md-n" id="mdTn"></span><span class="md-row"><input id="mdT" maxlength="100"><button type="button" class="md-b" data-m="seoT">Copy</button></span></label>
+<label>SEO description <span class="md-n" id="mdDn"></span><span class="md-row"><textarea id="mdD" rows="3" maxlength="300"></textarea><button type="button" class="md-b" data-m="seoD">Copy</button></span></label></div>`;
 const FRESH = 'Built from the story. It follows story changes until you edit it here.';
 
 // wires the tools in a container holding STEPS/TOOLS, #mdState and #mdBody.
@@ -125,11 +202,35 @@ function wire(root, o) {
   let saved = o.saved || '';
   const draw = () => { box.innerHTML = saved ? clean(saved, true) : o.build(); st.textContent = saved ? EDITED : FRESH; };
   draw();
+  const T = root.querySelector('#mdT'), D = root.querySelector('#mdD');
+  if (T && o.seo) {
+    const count = () => {
+      const t = T.value.length, d = D.value.length;
+      root.querySelector('#mdTn').textContent = `${t} of 60${t > 60 ? ' (too long: gets cut off)' : t >= 40 && t <= 50 ? ' (best length)' : ''}`;
+      root.querySelector('#mdDn').textContent = `${d} of 156${d > 156 ? ' (too long)' : d >= 140 ? ' (good length)' : ' (aim for 140 to 156)'}`;
+    };
+    T.value = o.seo.title; D.value = o.seo.description; count();
+    T.addEventListener('input', count); D.addEventListener('input', count);
+  }
   box.addEventListener('input', () => { saved = box.innerHTML; st.textContent = EDITED; o.onSave(saved); });
   root.querySelector('.md-tools').addEventListener('click', async e => {
     const b = e.target.closest('[data-m]'); if (!b) return;
     const m = b.dataset.m;
-    if (m === 'copy') o.say(await copyRich(clean(box.innerHTML, true), box) ? 'Story copied. Paste it into Medium.' : 'Couldn\'t copy. Select the text and copy by hand.');
+    if (m === 'copy') o.say(await copyRich(forPaste(clean(box.innerHTML, true)), null) ? 'Story copied. Paste it into Medium.' : 'Couldn\'t copy. Select the text and copy by hand.');
+    if (m === 'seoT') o.say(await copyText(T.value) ? 'SEO title copied.' : T.value);
+    if (m === 'seoD') o.say(await copyText(D.value) ? 'SEO description copied.' : D.value);
+    if (m === 'photos') {
+      const list = photos(clean(box.innerHTML, true));
+      if (!list.length) return o.say('This story has no photos.');
+      b.disabled = true; let done = 0;
+      for (const p of list) {
+        try { o.say(`Saving photo ${p.n} of ${list.length}…`); await saveJpeg(p.src, `${o.slug || 'story'}-photo-${String(p.n).padStart(2, '0')}.jpg`); done++; await new Promise(r => setTimeout(r, 350)); }
+        catch (err) { o.say(`Photo ${p.n}: ${err.message} Open it here and save it by hand: ${p.src}`); }
+      }
+      b.disabled = false;
+      if (done === list.length) o.say(`Saved ${done} photo${done === 1 ? '' : 's'} to your downloads, numbered in story order. If your browser asks, allow it to download several files.`);
+      return;
+    }
     if (m === 'link') o.say(await copyText(o.url) ? 'Original link copied.' : o.url);
     if (m === 'topics') o.say(await copyText(o.topics.join(', ')) ? 'Topics copied.' : o.topics.join(', '));
     if (m === 'open') window.open('https://medium.com/new-story', '_blank', 'noopener');
@@ -161,7 +262,10 @@ const CSS = `
 .md-dlg .md-say{min-height:18px;font-size:13px;color:#9fd19a;margin-top:8px}
 .md-b{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border:1px solid #444;background:none;color:#ede9e2;font:600 13px inherit;cursor:pointer;border-radius:2px}
 .md-b.solid{background:#ede9e2;color:#111;border-color:#ede9e2}
-.md-acts{display:flex;justify-content:flex-end;margin-top:14px}`;
+.md-acts{display:flex;justify-content:flex-end;margin-top:14px}
+.md-seo{display:grid;gap:8px;margin:0 0 12px}.md-seo label{display:block;font-size:14px;font-weight:700}
+.md-row{display:flex;gap:6px;align-items:flex-start;margin-top:4px}.md-row input,.md-row textarea{flex:1;font:15px/1.4 system-ui,sans-serif;padding:8px;background:#fff;color:#242424;border:1px solid #444;resize:vertical}
+.md-n{font-weight:400;font-size:13px;opacity:.75;margin-left:6px}`;
 function style() { if (document.getElementById('md-css')) return; const s = document.createElement('style'); s.id = 'md-css'; s.textContent = CSS; document.head.append(s); }
 
 // a story page: standalone window. Edits to a built story's copy are kept in this browser.
@@ -172,16 +276,16 @@ function openFromPage() {
   const get = () => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
   const put = v => { try { v ? localStorage.setItem(key, v) : localStorage.removeItem(key); } catch {} };
   const d = document.createElement('dialog'); d.className = 'md-dlg';
-  d.innerHTML = `<h2 class="md-t">Medium version</h2>${STEPS}${TOOLS}<p class="md-state" id="mdState"></p><div class="md-body" id="mdBody" contenteditable="true" spellcheck="true" aria-label="Medium version of the story"></div>
+  d.innerHTML = `<h2 class="md-t">Medium version</h2>${STEPS}${TOOLS}${SEO}<p class="md-state" id="mdState"></p><div class="md-body" id="mdBody" contenteditable="true" spellcheck="true" aria-label="Medium version of the story"></div>
 <p class="md-note">Topics: ${esc(pg.topics.join(', '))}. Your edits here are kept in this browser.</p><div class="md-say" aria-live="polite"></div><div class="md-acts"><button type="button" class="md-b solid" data-close>Done</button></div>`;
   document.body.append(d);
   const sayEl = d.querySelector('.md-say');
-  wire(d, { url: pg.url, topics: pg.topics, build: () => compose(pg.parts), saved: get(), onSave: put, say: m => { sayEl.textContent = m; } });
+  wire(d, { url: pg.url, topics: pg.topics, slug: pg.slug, seo: seo(pg.meta), build: () => compose(pg.parts), saved: get(), onSave: put, say: m => { sayEl.textContent = m; } });
   d.querySelector('[data-close]').onclick = () => d.close();
   d.addEventListener('close', () => d.remove());
   d.showModal();
   return true;
 }
 
-window.LRMedium = { style, clean, compose, topics, fromPage, wire, openFromPage, STEPS, TOOLS, absUrl, PINES };
+window.LRMedium = { SEO, seo, photos, forPaste, style, clean, compose, topics, fromPage, wire, openFromPage, STEPS, TOOLS, absUrl, PINES };
 })();
