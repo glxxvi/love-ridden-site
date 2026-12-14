@@ -95,6 +95,8 @@ function cleanData(d, has) {
     teams, featured: !!d.featured, game, image: img, template: cleanText(d.template, 40), seoTitle: cleanText(d.seoTitle, 90), hideDate: !!d.hideDate,
     style: styleOf(d.style),
     theme: d.theme === 'none' ? 'none' : has(String(d.theme || '')) ? String(d.theme) : '',
+    // the hand-edited Medium copy (Story editor → More → Medium version); never shown on PINES
+    medium: typeof d.medium === 'string' ? d.medium.slice(0, 200000) : '',
   };
 }
 
