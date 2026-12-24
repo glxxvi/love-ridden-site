@@ -1,6 +1,6 @@
 # Automatic site updates. The site starts this (src/builds.js) when stories, game history or deleted pages are
 # waiting for a build, and Admin → Site updates can start it or roll back with it. It does what build.cmd and
-# deploy.cmd do on your computer, commits the synced files to main, and reports back to Admin → Site updates.
+# deploy.cmd do on your computer, commits the synced files to master, and reports back to Admin → Site updates.
 #
 # Repository secrets (Settings → Secrets and variables → Actions):
 #   CLOUDFLARE_API_TOKEN   Workers Scripts: Edit and D1: Edit on your account
@@ -83,7 +83,7 @@ jobs:
           hugo
           hugo -s pines --cleanDestinationDir
 
-      - name: Save the synced files to main
+      - name: Save the synced files to master
         if: env.KIND == 'update'
         run: |
           git config user.name "Site update"
@@ -97,11 +97,11 @@ jobs:
           echo "CHANGED=yes" >> "$GITHUB_ENV"
           git commit -q -m "Site update ${BUILD_ID:+#$BUILD_ID} (automatic)"
           # someone may have pushed while this ran; their commits go first
-          if ! git push origin HEAD:main; then
-            if git pull --rebase origin main && git push origin HEAD:main; then echo "Pushed after catching up."; else
+          if ! git push origin HEAD:master; then
+            if git pull --rebase origin master && git push origin HEAD:master; then echo "Pushed after catching up."; else
               git rebase --abort 2>/dev/null || true
               git push origin "HEAD:refs/heads/site-update-${BUILD_ID:-$GITHUB_RUN_ID}"
-              echo "::error::Couldn't add the update to main, so it's saved on the branch site-update-${BUILD_ID:-$GITHUB_RUN_ID}. Merge it, then build again."
+              echo "::error::Couldn't add the update to master, so it's saved on the branch site-update-${BUILD_ID:-$GITHUB_RUN_ID}. Merge it, then build again."
               exit 1
             fi
           fi
